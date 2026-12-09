@@ -1,0 +1,86 @@
+# Node 3 VPS Stack: Judge0 CE (Code Sandbox) + Python 3.12 FastAPI AI Worker
+# Target host: Ubuntu Linux VPS (4 vCPU, 8 GB RAM) with cgroups v1/v2 enabled for isolate
+
+x-judge0-logging: &judge0-logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "50m"
+      max-file: "3"
+
+services:
+  judge0-server:
+    image: judge0/judge0:1.13.1
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    ports:
+      - "2358:2358"
+    privileged: true
+    <<: *judge0-logging
+    restart: always
+    depends_on:
+      judge0-db:
+        condition: service_healthy
+      judge0-redis:
+        condition: service_healthy
+
+  judge0-workers:
+    image: judge0/judge0:1.13.1
+    command: ["./scripts/workers"]
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    privileged: true
+    <<: *judge0-logging
+    restart: always
+    deploy:
+      replicas: 2
+    depends_on:
+      - judge0-server
+      - judge0-db
+      - judge0-redis
+
+  judge0-db:
+    image: postgres:16-alpine
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${JUDGE0_POSTGRES_USER:-judge0}
+      POSTGRES_PASSWORD: ${JUDGE0_POSTGRES_PASSWORD:-judge0_change_me}
+      POSTGRES_DB: ${JUDGE0_POSTGRES_DB:-judge0}
+    volumes:
+      - judge0-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${JUDGE0_POSTGRES_USER:-judge0}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    <<: *judge0-logging
+    restart: always
+
+  judge0-redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${JUDGE0_REDIS_PASSWORD:-judge0_redis_change_me}"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${JUDGE0_REDIS_PASSWORD:-judge0_redis_change_me}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    <<: *judge0-logging
+    restart: always
+
+  ai-worker:
+    build:
+      context: ../workers/ai-worker
+      dockerfile: Dockerfile
+    env_file: .env
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    <<: *judge0-logging
+    restart: always
+
+volumes:
+  judge0-postgres-data:
