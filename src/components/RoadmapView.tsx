@@ -1,18 +1,17 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertCircle,
   BookOpen,
   CheckCircle2,
   ChevronRight,
+  Circle,
   Clock,
   ExternalLink,
   Flame,
-  GitBranch,
-  Lightbulb,
+  HelpCircle,
   Play,
   RotateCcw,
   Search,
-  Sparkles,
+  SlidersHorizontal,
   Users,
 } from 'lucide-react';
 import type {
@@ -21,41 +20,53 @@ import type {
   UserProblemProgress,
   WeekCurriculum,
 } from '@shared/types';
+import type { SpacedRepetitionItem } from '../api';
 
 interface RoadmapViewProps {
   weeks: WeekCurriculum[];
   problems: ProblemRecord[];
   progress: Record<string, UserProblemProgress>;
+  spacedRepetition: SpacedRepetitionItem[];
   selectedWeek: number;
   onSelectWeek: (week: number) => void;
-  onOpenProblem: (problemId: string) => void;
+  onOpenProblem: (
+    problemId: string,
+    initialTab?: 'learn' | 'walkthrough' | 'code' | 'interview' | 'mentor'
+  ) => void;
   onOpenCheatSheet: (sheetId: 'week-1' | 'week-6' | 'week-12') => void;
   onUpdateStatus: (problemId: string, status: ProblemStatus) => void;
 }
 
+const STATUS_ORDER: ProblemStatus[] = [
+  'unsolved',
+  'solved_with_hint',
+  'solved_independently',
+  'needs_revision',
+];
+
 const STATUS_META: Record<
   ProblemStatus,
-  { label: string; badgeClass: string; icon: typeof CheckCircle2 }
+  { label: string; shortLabel: string; pillClass: string }
 > = {
   unsolved: {
-    label: 'Unsolved',
-    badgeClass: 'border-slate-700 bg-slate-800/80 text-slate-400',
-    icon: AlertCircle,
+    label: 'Unsolved — click to change status',
+    shortLabel: 'Todo',
+    pillClass: 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300',
   },
   solved_independently: {
-    label: 'Solved Independently',
-    badgeClass: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-    icon: CheckCircle2,
+    label: 'Solved — click to change status',
+    shortLabel: 'Solved',
+    pillClass: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
   },
   solved_with_hint: {
-    label: 'Solved w/ Hint',
-    badgeClass: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-    icon: Lightbulb,
+    label: 'Solved with hint — click to change status',
+    shortLabel: 'With Hint',
+    pillClass: 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100',
   },
   needs_revision: {
-    label: 'Needs Revision',
-    badgeClass: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-    icon: RotateCcw,
+    label: 'Marked for revision — click to change status',
+    shortLabel: 'Revise',
+    pillClass: 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100',
   },
 };
 
@@ -63,6 +74,7 @@ export function RoadmapView({
   weeks,
   problems,
   progress,
+  spacedRepetition,
   selectedWeek,
   onSelectWeek,
   onOpenProblem,
@@ -73,12 +85,15 @@ export function RoadmapView({
   const [quotaFilter, setQuotaFilter] = useState<'all' | 'core' | 'stretch'>('all');
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | 'Easy' | 'Medium' | 'Hard'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showSkillTree, setShowSkillTree] = useState(true);
+  const [showFullMap, setShowFullMap] = useState(false);
 
   const activeWeekObj = weeks.find((w) => w.week_number === selectedWeek) ?? weeks[0];
 
   const weekStats = useMemo(() => {
-    const map = new Map<number, { solvedCore: number; totalCore: number; solvedAll: number; totalAll: number }>();
+    const map = new Map<
+      number,
+      { solvedCore: number; totalCore: number; solvedAll: number; totalAll: number }
+    >();
     for (const w of weeks) {
       map.set(w.week_number, { solvedCore: 0, totalCore: 0, solvedAll: 0, totalAll: 0 });
     }
@@ -101,9 +116,6 @@ export function RoadmapView({
     return problems.filter((p) => {
       if (!lastMinuteOnly && !searchQuery.trim() && p.week_number !== selectedWeek) return false;
       if (lastMinuteOnly && !p.is_last_minute_100) return false;
-      if (lastMinuteOnly && quotaFilter === 'all' && searchQuery.trim() === '') {
-        // When Last Minute 100 filter is on, allow viewing across selected week or all weeks
-      }
       if (quotaFilter === 'core' && !p.is_must_do) return false;
       if (quotaFilter === 'stretch' && p.is_must_do) return false;
       if (difficultyFilter !== 'all' && p.difficulty !== difficultyFilter) return false;
@@ -119,367 +131,395 @@ export function RoadmapView({
     });
   }, [problems, selectedWeek, lastMinuteOnly, quotaFilter, difficultyFilter, searchQuery]);
 
-  const lm100Count = useMemo(() => problems.filter((p) => p.is_last_minute_100).length, [problems]);
+  const lm100Count = useMemo(
+    () => problems.filter((p) => p.is_last_minute_100).length,
+    [problems]
+  );
+
+  const dueRevisions = useMemo(
+    () => spacedRepetition.filter((r) => r.is_due_now).slice(0, 4),
+    [spacedRepetition]
+  );
+
+  const cycleStatus = (problemId: string, current: ProblemStatus) => {
+    const next = STATUS_ORDER[(STATUS_ORDER.indexOf(current) + 1) % STATUS_ORDER.length];
+    onUpdateStatus(problemId, next);
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Top Filter & Mode Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+    <div className="space-y-4">
+      {/* Unified Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setLastMinuteOnly((v) => !v)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
               lastMinuteOnly
-                ? 'border-amber-500/60 bg-amber-500/20 text-amber-200 shadow-sm shadow-amber-500/10'
-                : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-800'
+                ? 'border-blue-300 bg-blue-50 text-blue-700'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
             }`}
           >
-            <Flame className="h-4 w-4 text-amber-400" />
-            Last Minute {lm100Count} Mode {lastMinuteOnly ? '(Active: All Weeks)' : ''}
+            <Flame className={`h-3.5 w-3.5 ${lastMinuteOnly ? 'text-blue-600' : 'text-slate-400'}`} />
+            <span>Top {lm100Count} Revision</span>
+            <span
+              className={`h-2 w-2 rounded-full ${
+                lastMinuteOnly ? 'bg-blue-600' : 'bg-slate-300'
+              }`}
+            />
           </button>
 
           <button
-            onClick={() => setShowSkillTree((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            onClick={() => setShowFullMap((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
           >
-            <GitBranch className="h-3.5 w-3.5 text-indigo-400" />
-            {showSkillTree ? 'Hide Skill Tree' : 'Show Skill Tree'}
-          </button>
-
-          <button
-            onClick={() =>
-              onOpenCheatSheet(
-                activeWeekObj?.cheat_sheet_id ??
-                  (selectedWeek >= 11 ? 'week-12' : selectedWeek >= 6 ? 'week-6' : 'week-1')
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            Concept &amp; Syntax Cheat Sheet
+            <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600" />
+            {showFullMap ? 'Compact Rail' : 'All Modules'}
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search problem, pattern, company..."
-              className="w-60 rounded-xl border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="w-60 rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
             />
           </div>
 
-          <select
-            value={quotaFilter}
-            onChange={(e) => setQuotaFilter(e.target.value as 'all' | 'core' | 'stretch')}
-            className="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
-          >
-            <option value="all">Core + Stretch (15/wk)</option>
-            <option value="core">Must-Do Core Only (10/wk)</option>
-            <option value="stretch">Stretch Only (5/wk)</option>
-          </select>
+          {/* Tier Segmented Pill Control */}
+          <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'core', label: 'Core' },
+                { id: 'stretch', label: 'Stretch' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setQuotaFilter(t.id)}
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  quotaFilter === t.id
+                    ? 'bg-white text-blue-600 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
 
-          <select
-            value={difficultyFilter}
-            onChange={(e) => setDifficultyFilter(e.target.value as 'all' | 'Easy' | 'Medium' | 'Hard')}
-            className="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
-          >
-            <option value="all">All Difficulties</option>
-            <option value="Easy">Easy</option>
-            <option value="Medium">Medium</option>
-            <option value="Hard">Hard</option>
-          </select>
+          {/* Difficulty Segmented Pill Control */}
+          <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+            {(
+              [
+                { id: 'all', label: 'Any Level' },
+                { id: 'Easy', label: 'Easy' },
+                { id: 'Medium', label: 'Med' },
+                { id: 'Hard', label: 'Hard' },
+              ] as const
+            ).map((d) => (
+              <button
+                key={d.id}
+                onClick={() => setDifficultyFilter(d.id)}
+                className={`rounded-md px-2.5 py-1 font-medium transition ${
+                  difficultyFilter === d.id
+                    ? 'bg-white text-blue-600 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* 12-Week Dependency Skill Tree */}
-      {showSkillTree && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-100">
-                12-Week Pattern Skill Tree (80/20 Placement Roadmap)
-              </h2>
-              <p className="text-xs text-slate-400">
-                120 Must-Do Core + 60 Stretch problems • Click any week to jump into its lessons &amp; pattern set
-              </p>
-            </div>
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-              ~15–18 hrs/week
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-            {weeks.map((w) => {
-              const st = weekStats.get(w.week_number) ?? {
-                solvedCore: 0,
-                totalCore: 10,
-                solvedAll: 0,
-                totalAll: 15,
-              };
-              const isSelected = w.week_number === selectedWeek && !lastMinuteOnly;
-              const corePct = st.totalCore > 0 ? Math.round((st.solvedCore / st.totalCore) * 100) : 0;
-
-              return (
-                <button
-                  key={w.week_number}
-                  onClick={() => {
-                    setLastMinuteOnly(false);
-                    onSelectWeek(w.week_number);
-                  }}
-                  className={`group flex flex-col justify-between rounded-xl border p-3 text-left transition ${
-                    isSelected
-                      ? 'border-indigo-500 bg-indigo-500/15 ring-1 ring-indigo-500/40'
-                      : 'border-slate-800 bg-slate-950/70 hover:border-slate-700 hover:bg-slate-900'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-400">
-                        Week {w.week_number}
-                      </span>
-                      <span className="text-[11px] font-mono text-slate-400">
-                        {st.solvedAll}/{st.totalAll}
-                      </span>
-                    </div>
-                    <div className="mt-1 line-clamp-2 text-xs font-semibold text-slate-100">
-                      {w.theme}
-                    </div>
-                    {w.unlock_dependencies.length > 0 && (
-                      <div className="mt-1 text-[10px] text-slate-500">
-                        Prereq: W{w.unlock_dependencies.join(', W')}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-2.5">
-                    <div className="mb-1 flex items-center justify-between text-[10px] text-slate-400">
-                      <span>Core</span>
-                      <span>{corePct}%</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-emerald-500 transition-all"
-                        style={{ width: `${corePct}%` }}
-                      />
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+      {/* Compact Topic Progression Rail */}
+      <section className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="mb-2.5 flex items-center justify-between">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Curriculum Topics
+          </span>
+          <span className="text-xs font-medium text-slate-500 tabular-nums">
+            {problems.length} Problems
+          </span>
         </div>
-      )}
 
-      {/* Active Week Banner & 80/20 Micro-Lessons */}
-      {!lastMinuteOnly && !searchQuery.trim() && activeWeekObj && (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-2">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 text-xs font-bold text-indigo-300">
-                    WEEK {activeWeekObj.week_number}
+        <div
+          className={
+            showFullMap
+              ? 'grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6'
+              : 'flex gap-2 overflow-x-auto pb-1.5'
+          }
+        >
+          {weeks.map((w) => {
+            const st = weekStats.get(w.week_number) ?? {
+              solvedCore: 0,
+              totalCore: 10,
+              solvedAll: 0,
+              totalAll: 15,
+            };
+            const isSelected = w.week_number === selectedWeek && !lastMinuteOnly;
+            const pct = st.totalAll > 0 ? Math.round((st.solvedAll / st.totalAll) * 100) : 0;
+
+            return (
+              <button
+                key={w.week_number}
+                onClick={() => {
+                  setLastMinuteOnly(false);
+                  onSelectWeek(w.week_number);
+                }}
+                className={`group flex min-w-[164px] shrink-0 flex-col justify-between rounded-lg border p-2.5 text-left transition ${
+                  isSelected
+                    ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/20'
+                    : 'border-slate-200 bg-slate-50/60 hover:border-blue-200 hover:bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between text-[11px]">
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      isSelected ? 'text-blue-700' : 'text-slate-500'
+                    }`}
+                  >
+                    {String(w.week_number).padStart(2, '0')}
                   </span>
-                  <span className="text-xs text-slate-400">
-                    {activeWeekObj.problem_quota.core} Core + {activeWeekObj.problem_quota.stretch} Stretch •{' '}
-                    {activeWeekObj.estimated_hours}
+                  <span className="font-mono text-slate-500 tabular-nums">
+                    {st.solvedAll}/{st.totalAll}
                   </span>
                 </div>
-                <h2 className="mt-1.5 text-xl font-bold text-slate-100">{activeWeekObj.theme}</h2>
-              </div>
-              {activeWeekObj.cheat_sheet_id && (
-                <button
-                  onClick={() => onOpenCheatSheet(activeWeekObj.cheat_sheet_id!)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                <p
+                  className={`mt-1 line-clamp-1 text-xs font-medium ${
+                    isSelected ? 'text-slate-900' : 'text-slate-700'
+                  }`}
                 >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  Week {activeWeekObj.week_number} Cheat Sheet
-                </button>
-              )}
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {activeWeekObj.core_patterns.map((pat) => (
-                <span
-                  key={pat}
-                  className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-[11px] text-slate-300"
-                >
-                  {pat}
-                </span>
-              ))}
-            </div>
-
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-indigo-500/25 bg-indigo-950/30 p-3">
-              <Users className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" />
-              <div className="text-xs">
-                <span className="font-semibold text-indigo-200">Weekend Mentor Class Focus: </span>
-                <span className="text-slate-300">{activeWeekObj.weekend_mentor_focus}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                80/20 Concept Micro-Lessons
-              </h3>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
-                <Clock className="h-3 w-3" />
-                {activeWeekObj.micro_lessons.reduce((acc, l) => acc + l.durationMinutes, 0)}m / 45m cap
-              </span>
-            </div>
-            <div className="mt-3 space-y-2.5">
-              {activeWeekObj.micro_lessons.map((lesson) => (
-                <a
-                  key={lesson.id}
-                  href={lesson.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block rounded-xl border border-slate-800 bg-slate-950/70 p-3 transition hover:border-indigo-500/50 hover:bg-slate-950"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-100">{lesson.title}</span>
-                    <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
-                  </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{lesson.summary}</p>
-                  <div className="mt-1.5 flex items-center gap-2 text-[10px] font-medium text-indigo-300">
-                    <span>{lesson.type === 'video' ? 'Whiteboard Video' : 'Visual Guide'}</span>
-                    <span>•</span>
-                    <span>{lesson.durationMinutes} min</span>
-                  </div>
-                </a>
-              ))}
-            </div>
-          </div>
+                  {w.theme}
+                </p>
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      pct > 0 ? 'bg-blue-600' : isSelected ? 'bg-blue-400' : 'bg-slate-300'
+                    }`}
+                    style={{ width: `${Math.max(pct, isSelected ? 8 : 0)}%` }}
+                  />
+                </div>
+              </button>
+            );
+          })}
         </div>
-      )}
+      </section>
 
-      {/* Problem List Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-indigo-400" />
-            <h3 className="text-sm font-semibold text-slate-100">
-              {lastMinuteOnly
-                ? `Last Minute ${lm100Count} High-Yield Sheet`
-                : searchQuery.trim()
-                  ? 'Search Results Across 180-Problem Sheet'
-                  : `Week ${selectedWeek} Practice Sheet`}
-            </h3>
-            <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-mono text-slate-300">
-              {filteredProblems.length} problems
-            </span>
-          </div>
-        </div>
-
-        <div className="divide-y divide-slate-800/80">
-          {filteredProblems.length === 0 ? (
-            <div className="px-6 py-12 text-center text-sm text-slate-400">
-              No problems match your current filters.
+      {/* Split Topic Workspace */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left 8 Cols: Active Topic Problem List */}
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-8">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+                {lastMinuteOnly
+                  ? `Top ${lm100Count} High-Yield Problems`
+                  : searchQuery.trim()
+                    ? `Search Results`
+                    : activeWeekObj?.theme}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                {filteredProblems.length} problems
+              </p>
             </div>
-          ) : (
-            filteredProblems.map((prob) => {
-              const prog = progress[prob.problem_id];
-              const status: ProblemStatus = prog?.status ?? 'unsolved';
-              const meta = STATUS_META[status];
-              const StatusIcon = meta.icon;
 
-              return (
-                <div
-                  key={prob.problem_id}
-                  className="flex flex-col gap-3 px-5 py-3.5 transition hover:bg-slate-800/35 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[11px] text-slate-500">W{prob.week_number}</span>
+            {!lastMinuteOnly && !searchQuery.trim() && activeWeekObj && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+                  <Users className="h-3.5 w-3.5 text-blue-600" />
+                  <span className="font-medium text-slate-700">
+                    {activeWeekObj.weekend_mentor_focus}
+                  </span>
+                </div>
+                {activeWeekObj.cheat_sheet_id && (
+                  <button
+                    onClick={() => onOpenCheatSheet(activeWeekObj.cheat_sheet_id!)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Reference Sheet
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {filteredProblems.length === 0 ? (
+              <div className="py-12 text-center text-xs text-slate-500">
+                No problems match your current filters.
+              </div>
+            ) : (
+              filteredProblems.map((prob) => {
+                const status: ProblemStatus = progress[prob.problem_id]?.status ?? 'unsolved';
+                const meta = STATUS_META[status];
+
+                return (
+                  <div
+                    key={prob.problem_id}
+                    className="group flex flex-col gap-2.5 py-3 transition hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
                       <button
-                        onClick={() => onOpenProblem(prob.problem_id)}
-                        className="text-left text-sm font-semibold text-slate-100 hover:text-indigo-300"
+                        onClick={() => cycleStatus(prob.problem_id, status)}
+                        title={meta.label}
+                        className="mt-0.5 shrink-0 text-slate-400 transition hover:text-blue-600"
                       >
-                        {prob.title}
+                        {status === 'solved_independently' ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        ) : status === 'solved_with_hint' ? (
+                          <HelpCircle className="h-4 w-4 text-amber-500" />
+                        ) : status === 'needs_revision' ? (
+                          <RotateCcw className="h-4 w-4 text-rose-500" />
+                        ) : (
+                          <Circle className="h-4 w-4 text-slate-300" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            onClick={() => onOpenProblem(prob.problem_id, 'learn')}
+                            className="text-left text-sm font-medium text-slate-900 transition group-hover:text-blue-600"
+                          >
+                            {prob.title}
+                          </button>
+                          <span className="rounded-md border border-blue-100 bg-blue-50/70 px-2 py-0.5 text-[11px] font-medium text-blue-700">
+                            {prob.pattern_tag}
+                          </span>
+                          {!prob.is_must_do && (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                              Stretch
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
+                          {prob.pattern_trigger}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2 pl-7 sm:pl-0">
+                      <button
+                        onClick={() => cycleStatus(prob.problem_id, status)}
+                        title={meta.label}
+                        className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${meta.pillClass}`}
+                      >
+                        {meta.shortLabel}
                       </button>
 
                       <span
-                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
                           prob.difficulty === 'Easy'
-                            ? 'bg-emerald-500/15 text-emerald-300'
+                            ? 'bg-emerald-50 text-emerald-700'
                             : prob.difficulty === 'Medium'
-                              ? 'bg-amber-500/15 text-amber-300'
-                              : 'bg-rose-500/15 text-rose-300'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-rose-50 text-rose-700'
                         }`}
                       >
                         {prob.difficulty}
                       </span>
 
-                      <span
-                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
-                          prob.is_must_do
-                            ? 'bg-indigo-500/15 text-indigo-300'
-                            : 'bg-purple-500/15 text-purple-300'
-                        }`}
+                      <button
+                        onClick={() => onOpenProblem(prob.problem_id, 'code')}
+                        className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white shadow-2xs transition hover:bg-blue-700"
                       >
-                        {prob.is_must_do ? 'Must-Do Core' : 'Stretch'}
-                      </span>
-
-                      {prob.is_last_minute_100 && (
-                        <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                          <Flame className="h-2.5 w-2.5" />
-                          LM-100
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                      <span className="rounded bg-slate-800/90 px-2 py-0.5 text-[11px] text-cyan-300">
-                        Pattern Clue: {prob.pattern_tag}
-                      </span>
-                      <span className="truncate text-[11px] text-slate-500">
-                        {prob.company_tags.slice(0, 4).join(' • ')}
-                      </span>
+                        <Play className="h-3 w-3 fill-current" />
+                        Solve
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
+                );
+              })
+            )}
+          </div>
+        </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className={`inline-flex items-center rounded-lg border p-1 ${meta.badgeClass}`} title={meta.label}>
-                      <StatusIcon className="h-3.5 w-3.5" />
-                    </span>
-                    <select
-                      value={status}
-                      onChange={(e) => onUpdateStatus(prob.problem_id, e.target.value as ProblemStatus)}
-                      className={`rounded-lg border px-2 py-1 text-[11px] font-medium focus:outline-none ${meta.badgeClass}`}
-                      title="4-State Progress Status"
-                    >
-                      <option value="unsolved" className="bg-slate-900 text-slate-200">
-                        Unsolved
-                      </option>
-                      <option value="solved_independently" className="bg-slate-900 text-emerald-300">
-                        Solved Independently
-                      </option>
-                      <option value="solved_with_hint" className="bg-slate-900 text-amber-300">
-                        Solved w/ Hint (SR Queue)
-                      </option>
-                      <option value="needs_revision" className="bg-slate-900 text-rose-300">
-                        Needs Revision (SR Queue)
-                      </option>
-                    </select>
+        {/* Right 4 Cols: Lessons + Due for Revision */}
+        <div className="space-y-4 lg:col-span-4">
+          {activeWeekObj && (
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Lessons
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 tabular-nums">
+                  <Clock className="h-3.5 w-3.5" />
+                  {activeWeekObj.micro_lessons.reduce((acc, l) => acc + l.durationMinutes, 0)} min
+                </span>
+              </div>
 
+              <div className="mt-3 space-y-2.5">
+                {activeWeekObj.micro_lessons.map((lesson) => (
+                  <a
+                    key={lesson.id}
+                    href={lesson.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block rounded-lg border border-slate-200 bg-slate-50/70 p-3 transition hover:border-blue-300 hover:bg-blue-50/30"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-xs font-semibold text-slate-900">{lesson.title}</h3>
+                      <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">{lesson.summary}</p>
+                    <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-500">
+                      <span className="rounded bg-white px-1.5 py-0.5 font-medium text-slate-700 ring-1 ring-slate-200">
+                        {lesson.type === 'video' ? 'Video' : 'Visual Guide'}
+                      </span>
+                      <span className="tabular-nums">{lesson.durationMinutes} min</span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Compact Due for Revision Widget */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Due for Revision
+              </span>
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 tabular-nums">
+                {spacedRepetition.filter((r) => r.is_due_now).length} Due
+              </span>
+            </div>
+
+            {dueRevisions.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-500">
+                All caught up. Problems solved with hints appear here for review.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {dueRevisions.map((rev) => (
+                  <div
+                    key={rev.problem_id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-slate-900">{rev.title}</p>
+                      <p className="text-[11px] text-slate-500">{rev.pattern_tag}</p>
+                    </div>
                     <button
-                      onClick={() => onOpenProblem(prob.problem_id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500"
+                      onClick={() => onOpenProblem(rev.problem_id, 'code')}
+                      className="shrink-0 rounded-md bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
                     >
-                      <Play className="h-3 w-3 fill-current" />
-                      Studio
-                      <ChevronRight className="h-3.5 w-3.5" />
+                      Re-solve
                     </button>
                   </div>
-                </div>
-              );
-            })
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
