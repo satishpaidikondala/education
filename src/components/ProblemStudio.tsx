@@ -31,7 +31,7 @@ import type {
   SupportedLanguage,
   UserProblemProgress,
 } from '@shared/types';
-import { executeCode, flagForMentor } from '@/api';
+import { executeCode, flagForMentor } from '../api';
 import { StateVisualizer } from './StateVisualizer';
 
 interface ProblemStudioProps {
