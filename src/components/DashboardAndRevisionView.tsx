@@ -4,7 +4,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Flame,
-  MessageSquareCode,
+  MessageSquare,
   Play,
   RotateCcw,
   Send,
@@ -18,7 +18,10 @@ interface DashboardAndRevisionViewProps {
   summary: StudentDashboardSummary;
   spacedRepetition: SpacedRepetitionItem[];
   mentorDoubts: MentorDoubtSnapshot[];
-  onOpenProblem: (problemId: string) => void;
+  onOpenProblem: (
+    problemId: string,
+    initialTab?: 'learn' | 'walkthrough' | 'code' | 'interview' | 'mentor'
+  ) => void;
   onResolveDoubt: (id: string, reply: string) => Promise<void>;
 }
 
@@ -32,118 +35,121 @@ export function DashboardAndRevisionView({
 }: DashboardAndRevisionViewProps) {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [resolvingId, setResolvingId] = useState<string | null>(null);
+  const [resolveError, setResolveError] = useState<string | null>(null);
 
   if (mode === 'mastery') {
     const corePct = summary.total_core
-      ? Math.round((summary.total_solved_core / summary.total_core) * 100)
-      : 0;
+      ? ((summary.total_solved_core / summary.total_core) * 100).toFixed(1)
+      : '0.0';
     const weakPatterns = summary.pattern_mastery.filter((p) => p.mastery_pct < 40);
 
     return (
-      <div className="space-y-6">
-        {/* KPI Cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Must-Do Core Readiness</span>
-              <Target className="h-4 w-4 text-indigo-400" />
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Core Solved</span>
+              <Target className="h-4 w-4 text-blue-600" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-100">
+            <div className="mt-1.5 text-2xl font-bold tracking-tight text-blue-600 tabular-nums">
               {summary.total_solved_core} / {summary.total_core}
             </div>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-              <div className="h-full bg-indigo-500" style={{ width: `${corePct}%` }} />
-            </div>
+            <p className="mt-1 text-[11px] text-slate-500 tabular-nums">{corePct}% complete</p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Stretch Product Depth</span>
-              <Award className="h-4 w-4 text-purple-400" />
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Stretch Solved</span>
+              <Award className="h-4 w-4 text-indigo-600" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-100">
+            <div className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
               {summary.total_solved_stretch} / {summary.total_stretch}
             </div>
-            <p className="mt-1 text-xs text-slate-500">Harder FAANG/Product variations</p>
+            <p className="mt-1 text-[11px] text-slate-500">Advanced problem variations</p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Daily Consistency Streak</span>
-              <Flame className="h-4 w-4 text-amber-400" />
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Daily Streak</span>
+              <Flame className="h-4 w-4 text-blue-600" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-amber-300">{summary.streak_days} days</div>
-            <p className="mt-1 text-xs text-slate-500">1+ problem solved per day</p>
+            <div className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              {summary.streak_days} days
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">Consistent daily practice</p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Revision &amp; Mentor Queue</span>
-              <CalendarClock className="h-4 w-4 text-rose-400" />
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Reviews &amp; Doubts</span>
+              <CalendarClock className="h-4 w-4 text-emerald-600" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-100">
-              {summary.due_revisions_count} due • {summary.flagged_doubts_count} doubts
+            <div className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              {summary.due_revisions_count} due • {summary.flagged_doubts_count} open
             </div>
-            <p className="mt-1 text-xs text-slate-500">3 / 7 / 21-day spaced repetition</p>
+            <p className="mt-1 text-[11px] text-slate-500">Active revision items</p>
           </div>
         </div>
 
-        {/* Pattern Mastery Matrix */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3.5">
             <div>
-              <h2 className="text-base font-bold text-slate-100">Pattern Mastery Score (Independent Solves)</h2>
-              <p className="text-xs text-slate-400">
-                Calculated from Must-Do Core problems solved independently without Hint 2/3 or editorial
+              <h2 className="text-sm font-semibold text-slate-900">Topic Mastery</h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Blue = Solved Independently • Amber = Solved with Hint
               </p>
             </div>
             {weakPatterns.length > 0 && (
-              <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
-                {weakPatterns.length} weak pattern(s) surfaced for focus
+              <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 tabular-nums">
+                {weakPatterns.length} topics need practice
               </span>
             )}
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
-            {summary.pattern_mastery.map((pm) => (
-              <div
-                key={pm.pattern}
-                className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-200">
-                    W{pm.week_numbers.join(',')} • {pm.pattern}
-                  </span>
-                  <span
-                    className={`font-mono font-bold ${
-                      pm.mastery_pct >= 70
-                        ? 'text-emerald-400'
-                        : pm.mastery_pct >= 30
-                          ? 'text-amber-300'
-                          : 'text-rose-400'
-                    }`}
-                  >
-                    {pm.mastery_pct}%
-                  </span>
+          <div className="divide-y divide-slate-100">
+            {summary.pattern_mastery.map((pm) => {
+              const indepPct = pm.must_do_total
+                ? (pm.solved_independently / pm.must_do_total) * 100
+                : 0;
+              const hintPct = pm.must_do_total
+                ? (pm.solved_with_hint / pm.must_do_total) * 100
+                : 0;
+
+              return (
+                <div
+                  key={pm.pattern}
+                  className="grid grid-cols-1 items-center gap-3 py-3 text-xs md:grid-cols-12"
+                >
+                  <div className="flex items-center gap-2.5 md:col-span-4">
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 tabular-nums">
+                      {String(pm.week_numbers[0] ?? 1).padStart(2, '0')}
+                    </span>
+                    <span className="font-medium text-slate-900">{pm.pattern}</span>
+                  </div>
+
+                  <div className="md:col-span-5">
+                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="bg-blue-600 transition-all"
+                        style={{ width: `${indepPct}%` }}
+                      />
+                      <div
+                        className="bg-amber-400 transition-all"
+                        style={{ width: `${hintPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 font-mono text-[11px] tabular-nums md:col-span-3 md:justify-end">
+                    <span className="text-blue-700">
+                      {pm.solved_independently}/{pm.must_do_total} solved
+                    </span>
+                    <span className="text-amber-600">{pm.solved_with_hint} hint</span>
+                    <span className="font-semibold text-slate-800">{pm.mastery_pct}%</span>
+                  </div>
                 </div>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                  <div
-                    className={`h-full transition-all ${
-                      pm.mastery_pct >= 70
-                        ? 'bg-emerald-500'
-                        : pm.mastery_pct >= 30
-                          ? 'bg-amber-500'
-                          : 'bg-rose-500'
-                    }`}
-                    style={{ width: `${pm.mastery_pct}%` }}
-                  />
-                </div>
-                <div className="mt-1.5 flex justify-between text-[11px] text-slate-500">
-                  <span>{pm.solved_independently} independent / {pm.must_do_total} core</span>
-                  <span>{pm.solved_with_hint} solved w/ hint</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -155,163 +161,163 @@ export function DashboardAndRevisionView({
     const upcoming = spacedRepetition.filter((r) => !r.is_due_now);
 
     return (
-      <div className="space-y-6">
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-amber-200">
-                Automated Spaced Repetition Warm-Up Queue
-              </h2>
-              <p className="mt-1 text-xs text-amber-100/80">
-                Any problem marked <code>solved_with_hint</code> or <code>needs_revision</code> resurfaces automatically at{' '}
-                <strong>3-day → 7-day → 21-day</strong> intervals until solved independently.
-              </p>
-            </div>
-            <span className="rounded-xl border border-amber-400/40 bg-slate-950/60 px-3 py-1.5 text-xs font-bold text-amber-300">
-              {dueNow.length} Due Today
-            </span>
+      <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Revision Queue</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Problems solved with hints or bookmarked for review resurface automatically until solved independently.
+            </p>
           </div>
+          <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 tabular-nums">
+            {dueNow.length} Due Today
+          </span>
         </div>
 
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-slate-200">Due for Re-Practice Now ({dueNow.length})</h3>
+        <div className="space-y-2.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Due Now ({dueNow.length})
+          </h3>
           {dueNow.length === 0 ? (
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-center text-xs text-slate-400">
-              All caught up for today! No revisions due right now.
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
+              All caught up! No revisions due right now.
             </div>
           ) : (
             dueNow.map((item) => (
               <div
                 key={item.problem_id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-slate-900/70 px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-3"
               >
                 <div>
-                  <div className="flex items-center gap-2">
-                    <RotateCcw className="h-4 w-4 text-rose-400" />
-                    <span className="text-sm font-semibold text-slate-100">{item.title}</span>
-                    <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-cyan-300">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <RotateCcw className="h-3.5 w-3.5 text-blue-600" />
+                    <span className="text-sm font-semibold text-slate-900">{item.title}</span>
+                    <span className="rounded border border-blue-100 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
                       {item.pattern_tag}
                     </span>
-                    <span className="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
-                      Stage {item.progress.revision_stage} ({[3, 7, 21][Math.max(0, item.progress.revision_stage - 1)]}d cycle)
-                    </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Status: {item.progress.status} • Hints used previously: {item.progress.hints_used}
+                  <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                    {item.difficulty} • Hints used previously: {item.progress.hints_used}
                   </p>
                 </div>
 
                 <button
-                  onClick={() => onOpenProblem(item.problem_id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+                  onClick={() => onOpenProblem(item.problem_id, 'code')}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
-                  Re-solve Without Hints
+                  Re-solve
                 </button>
               </div>
             ))
           )}
         </div>
 
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-slate-300">Scheduled Upcoming Revisions ({upcoming.length})</h3>
-          {upcoming.map((item) => (
-            <div
-              key={item.problem_id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-slate-200">{item.title}</span>
-                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
-                    Week {item.week_number} • {item.pattern_tag}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  Next due: {item.progress.next_revision_due?.slice(0, 10)} (Stage {item.progress.revision_stage})
-                </p>
-              </div>
-              <button
-                onClick={() => onOpenProblem(item.problem_id)}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+        {upcoming.length > 0 && (
+          <div className="space-y-2.5 pt-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Upcoming ({upcoming.length})
+            </h3>
+            {upcoming.map((item) => (
+              <div
+                key={item.problem_id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-2.5"
               >
-                Practice Early
-              </button>
-            </div>
-          ))}
-        </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-slate-900">{item.title}</span>
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">
+                      {item.pattern_tag}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                    Scheduled for {item.progress.next_revision_due?.slice(0, 10)}
+                  </p>
+                </div>
+                <button
+                  onClick={() => onOpenProblem(item.problem_id, 'code')}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-300 hover:text-blue-700"
+                >
+                  Practice Early
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
 
-  // Mentor Doubt Escalation Queue
+  // Mentor Doubt Queue
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-indigo-200">
-              Weekend Mentor Live Session Doubt Queue
-            </h2>
-            <p className="mt-1 text-xs text-indigo-100/80">
-              Snapshots submitted via the <strong>Ask Mentor</strong> tab in any problem studio appear here with the exact code, failing test case, and student question.
-            </p>
-          </div>
-          <span className="rounded-xl border border-indigo-400/40 bg-slate-950/70 px-3 py-1.5 text-xs font-bold text-indigo-300">
-            {mentorDoubts.filter((d) => d.status === 'queued').length} Open in Queue
-          </span>
+    <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">Mentor Doubt Queue</h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Code snapshots, failing test cases, and questions submitted from the studio.
+          </p>
         </div>
+        <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 tabular-nums">
+          {mentorDoubts.filter((d) => d.status === 'queued').length} Open
+        </span>
       </div>
 
-      <div className="space-y-4">
+      {resolveError && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          {resolveError}
+        </div>
+      )}
+
+      <div className="space-y-3">
         {mentorDoubts.map((doubt) => (
           <div
             key={doubt.id}
-            className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3"
+            className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <div className="flex items-center gap-2">
-                  <MessageSquareCode className="h-4 w-4 text-indigo-400" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-blue-600" />
                   <button
-                    onClick={() => onOpenProblem(doubt.problem_id)}
-                    className="text-sm font-bold text-slate-100 hover:text-indigo-300"
+                    onClick={() => onOpenProblem(doubt.problem_id, 'code')}
+                    className="text-sm font-semibold text-slate-900 hover:text-blue-600"
                   >
                     {doubt.problem_title}
                   </button>
-                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300">
-                    Week {doubt.week_number} • {doubt.language.toUpperCase()}
+                  <span className="rounded bg-slate-200/80 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                    {doubt.language.toUpperCase()}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-400">
-                  Student ({doubt.user_id}): <span className="text-slate-200">{doubt.student_note}</span>
+                <p className="mt-1 text-xs text-slate-600">
+                  <span className="font-medium text-slate-800">{doubt.student_note}</span>
                 </p>
               </div>
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   doubt.status === 'reviewed'
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-amber-500/15 text-amber-300'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-blue-50 text-blue-700'
                 }`}
               >
                 {doubt.status === 'reviewed' && <CheckCircle2 className="h-3 w-3" />}
-                {doubt.status === 'reviewed' ? 'Reviewed in Class' : 'Queued for Weekend'}
+                {doubt.status === 'reviewed' ? 'Reviewed' : 'Open'}
               </span>
             </div>
 
             {doubt.failing_test_case && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
                 <strong>Failing Test Case:</strong> {doubt.failing_test_case}
                 {doubt.error_output ? ` — ${doubt.error_output}` : ''}
               </div>
             )}
 
-            <pre className="max-h-48 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-slate-300">
+            <pre className="max-h-44 overflow-auto rounded-lg border border-slate-200 bg-slate-900 p-3 font-mono text-xs text-slate-100">
               <code>{doubt.code_snapshot}</code>
             </pre>
 
             {doubt.status === 'reviewed' && doubt.mentor_reply ? (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
                 <strong>Mentor Feedback:</strong> {doubt.mentor_reply}
               </div>
             ) : (
@@ -320,23 +326,28 @@ export function DashboardAndRevisionView({
                   type="text"
                   value={replyDrafts[doubt.id] ?? ''}
                   onChange={(e) => setReplyDrafts((p) => ({ ...p, [doubt.id]: e.target.value }))}
-                  placeholder="Add weekend mentor resolution note (e.g., use <= for single-element left half)..."
-                  className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+                  placeholder="Add mentor resolution note..."
+                  className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
                 />
                 <button
                   disabled={resolvingId === doubt.id}
                   onClick={async () => {
                     setResolvingId(doubt.id);
+                    setResolveError(null);
                     try {
                       await onResolveDoubt(
                         doubt.id,
-                        replyDrafts[doubt.id] || 'Discussed pointer boundary dry-run in weekend live class.'
+                        replyDrafts[doubt.id] || 'Reviewed and resolved.'
+                      );
+                    } catch (err) {
+                      setResolveError(
+                        err instanceof Error ? err.message : 'Failed to resolve doubt'
                       );
                     } finally {
                       setResolvingId(null);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
                   Mark Reviewed
