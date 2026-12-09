@@ -11,7 +11,7 @@ import {
   Target,
 } from 'lucide-react';
 import type { MentorDoubtSnapshot, StudentDashboardSummary } from '@shared/types';
-import type { SpacedRepetitionItem } from '@/api';
+import type { SpacedRepetitionItem } from '../api';
 
 interface DashboardAndRevisionViewProps {
   mode: 'mastery' | 'revision' | 'mentor';
