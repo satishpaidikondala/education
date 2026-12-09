@@ -186,8 +186,18 @@ test('API: 4-state progress + spaced repetition + mentor doubt snapshot loop', a
 
   assert.equal(upd.status, 200);
   assert.equal(upd.body.updated.status, 'solved_with_hint');
+  assert.equal(upd.body.updated.revision_stage, 1);
   assert.ok(upd.body.updated.next_revision_due, 'Expected spaced repetition due date');
   assert.ok(upd.body.spaced_repetition.some((item) => item.problem_id === 'dsa-w3-03'));
+
+  // Re-submitting before next_revision_due must NOT skip straight to stage 2
+  const updSameDay = await requestApp('POST', '/api/progress', {
+    problem_id: 'dsa-w3-03',
+    status: 'solved_with_hint',
+    hints_used: 2,
+    language: 'python',
+  });
+  assert.equal(updSameDay.body.updated.revision_stage, 1);
 
   const flagRes = await requestApp('POST', '/api/mentor/flag', {
     problem_id: 'dsa-w3-03',
