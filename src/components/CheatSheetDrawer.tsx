@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, Download, X } from 'lucide-react';
 import type { CheatSheet } from '@shared/types';
-import { fetchCheatSheet } from '@/api';
+import { fetchCheatSheet } from '../api';
 
 interface CheatSheetDrawerProps {
   open: boolean;
