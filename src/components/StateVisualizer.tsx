@@ -4,19 +4,24 @@ import type { VisualizerType } from '@shared/types';
 
 interface StepFrame {
   caption: string;
-  // Array / pointer frames
   items?: (string | number)[];
   pointers?: Record<string, number>;
   highlightRange?: [number, number];
   discardedMask?: boolean[];
   auxLabel?: string;
   auxData?: string;
-  // Grid BFS/DFS frames
   grid?: Array<Array<{ val: string; state: 'empty' | 'wall' | 'queued' | 'visited' | 'current' }>>;
-  // Recursion tree frames
-  treeNodes?: Array<{ id: string; label: string; x: number; y: number; parentId?: string; active?: boolean; done?: boolean }>;
+  treeNodes?: Array<{
+    id: string;
+    label: string;
+    x: number;
+    y: number;
+    parentId?: string;
+    active?: boolean;
+    done?: boolean;
+  }>;
   callStack?: string[];
-  // DP table frames
+  stackTitle?: string;
   dpCells?: Array<{ label: string; value: string | number; active?: boolean; dep?: boolean }>;
 }
 
@@ -49,7 +54,7 @@ function buildFrames(type: VisualizerType): StepFrame[] {
         auxData: 'seen={a:0, b:1, c:2} | len=3 | best=3',
       },
       {
-        caption: 'Duplicate "a" at right=3 (lastSeen["a"]=0 >= left=0): jump left = 0 + 1 = 1!',
+        caption: 'Duplicate "a" at right=3 (lastSeen["a"]=0 >= left=0): jump left = 0 + 1 = 1.',
         items: chars,
         pointers: { L: 1, R: 3 },
         highlightRange: [1, 3],
@@ -79,7 +84,7 @@ function buildFrames(type: VisualizerType): StepFrame[] {
     const arr = [1, 3, 5, 7, 9, 11, 13, 15];
     return [
       {
-        caption: 'Search target = 11 in [low=0, high=7]. mid = 0 + (7-0)//2 = 3 (val=7 < 11).',
+        caption: 'Search target = 11 in [low=0, high=7]. mid = 3 (val=7 < 11).',
         items: arr,
         pointers: { low: 0, mid: 3, high: 7 },
         discardedMask: arr.map(() => false),
@@ -87,20 +92,58 @@ function buildFrames(type: VisualizerType): StepFrame[] {
         auxData: '7 < 11 => discard left half, set low = mid + 1 = 4',
       },
       {
-        caption: 'Interval narrowed to [low=4, high=7]. mid = 4 + (7-4)//2 = 5 (val=11 == 11!).',
+        caption: 'Interval narrowed to [low=4, high=7]. mid = 5 (val=11 == 11).',
         items: arr,
         pointers: { low: 4, mid: 5, high: 7 },
         discardedMask: arr.map((_, i) => i < 4),
         auxLabel: 'Decision',
-        auxData: 'nums[5] == 11 => Match found at index 5!',
+        auxData: 'nums[5] == 11 => Match found at index 5',
       },
       {
-        caption: 'Boundary check demo (target=12): low=5, high=7 -> mid=6 (13 > 12) => high=5.',
+        caption: 'Boundary check (target=12): low=5, high=7 -> mid=6 (13 > 12) => high=5.',
         items: arr,
         pointers: { low: 5, mid: 6, high: 7 },
         discardedMask: arr.map((_, i) => i < 5),
         auxLabel: 'Bound Safety',
-        auxData: 'Closed bounds [low, high] with mid ± 1 never loop infinitely.',
+        auxData: 'Closed bounds [low, high] with mid ± 1 avoid infinite loops.',
+      },
+    ];
+  }
+
+  if (type === 'tree_traversal') {
+    const nodes = [
+      { id: '3', label: '3', x: 180, y: 26 },
+      { id: '9', label: '9', x: 95, y: 88, parentId: '3' },
+      { id: '20', label: '20', x: 265, y: 88, parentId: '3' },
+      { id: '15', label: '15', x: 220, y: 152, parentId: '20' },
+      { id: '7', label: '7', x: 310, y: 152, parentId: '20' },
+    ];
+    return [
+      {
+        caption: 'Level 0 (BFS Queue): Visit root [3], enqueue children 9 and 20.',
+        treeNodes: nodes.map((n) => ({ ...n, active: n.id === '3' })),
+        stackTitle: 'Queue / Levels',
+        callStack: ['Queue: [3]', 'Levels: [[3]]'],
+      },
+      {
+        caption: 'Level 1: Pop 9 and 20, enqueue 15 and 7 from node 20.',
+        treeNodes: nodes.map((n) => ({
+          ...n,
+          active: n.id === '9' || n.id === '20',
+          done: n.id === '3',
+        })),
+        stackTitle: 'Queue / Levels',
+        callStack: ['Queue: [15, 7]', 'Levels: [[3], [9, 20]]'],
+      },
+      {
+        caption: 'Level 2: Pop remaining leaves [15, 7]. Traversal complete.',
+        treeNodes: nodes.map((n) => ({
+          ...n,
+          active: n.id === '15' || n.id === '7',
+          done: ['3', '9', '20'].includes(n.id),
+        })),
+        stackTitle: 'Queue / Levels',
+        callStack: ['Queue: []', 'Levels: [[3], [9, 20], [15, 7]]'],
       },
     ];
   }
@@ -119,30 +162,34 @@ function buildFrames(type: VisualizerType): StepFrame[] {
       {
         caption: 'Choose -> Explore -> Unchoose: enter root dfs(0) with path=[].',
         treeNodes: nodes.map((n) => ({ ...n, active: n.id === 'r' })),
+        stackTitle: 'Call Stack',
         callStack: ['dfs(i=0, path=[])'],
       },
       {
         caption: 'Pick nums[0]=1 -> push 1, recurse dfs(1).',
         treeNodes: nodes.map((n) => ({ ...n, active: n.id === '1', done: n.id === 'r' })),
+        stackTitle: 'Call Stack',
         callStack: ['dfs(i=0, path=[])', 'dfs(i=1, path=[1])'],
       },
       {
-        caption: 'Pick nums[1]=2 -> leaf [1,2] recorded! Next we pop 2 (unchoose).',
+        caption: 'Pick nums[1]=2 -> leaf [1,2] recorded. Next pop 2.',
         treeNodes: nodes.map((n) => ({
           ...n,
           active: n.id === '12',
           done: n.id === 'r' || n.id === '1',
         })),
-        callStack: ['dfs(i=0, path=[])', 'dfs(i=1, path=[1])', 'dfs(i=2, path=[1,2]) -> emit'],
+        stackTitle: 'Call Stack',
+        callStack: ['dfs(i=0, path=[])', 'dfs(i=1, path=[1])', 'dfs(i=2, path=[1,2])'],
       },
       {
-        caption: 'Backtrack to i=1, skip 2 -> leaf [1] recorded, then unwind to root.',
+        caption: 'Backtrack to i=1, skip 2 -> leaf [1] recorded.',
         treeNodes: nodes.map((n) => ({
           ...n,
           active: n.id === '1x',
           done: ['r', '1', '12'].includes(n.id),
         })),
-        callStack: ['dfs(i=0, path=[])', 'dfs(i=1, path=[1]) -> emit [1]'],
+        stackTitle: 'Call Stack',
+        callStack: ['dfs(i=0, path=[])', 'dfs(i=1, path=[1])'],
       },
       {
         caption: 'Unchoose 1 at root -> explore right subtree [2] and [].',
@@ -151,6 +198,7 @@ function buildFrames(type: VisualizerType): StepFrame[] {
           active: n.id === 'n1' || n.id === '2',
           done: ['r', '1', '12', '1x'].includes(n.id),
         })),
+        stackTitle: 'Call Stack',
         callStack: ['dfs(i=0, path=[])', 'dfs(i=2, path=[2])'],
       },
     ];
@@ -171,19 +219,19 @@ function buildFrames(type: VisualizerType): StepFrame[] {
 
     return [
       {
-        caption: 'Wave 0 (t=0): Enqueue source cell (0,0) and mark visited immediately.',
+        caption: 'Wave 0: Enqueue source cell (0,0) and mark visited immediately.',
         grid: mk({ '0,0': 'current' }),
         auxLabel: 'BFS Queue',
         auxData: '[(0,0)] • dist=0',
       },
       {
-        caption: 'Wave 1 (t=1): Pop (0,0), enqueue 4-adjacent open neighbors (1,0) and (0,1).',
+        caption: 'Wave 1: Pop (0,0), enqueue 4-adjacent open neighbors (1,0) and (0,1).',
         grid: mk({ '0,0': 'visited', '1,0': 'queued', '0,1': 'queued' }),
         auxLabel: 'BFS Queue',
         auxData: '[(1,0), (0,1)] • dist=1',
       },
       {
-        caption: 'Wave 2 (t=2): Pop (1,0) and (0,1); expand to (2,0) and (1,1).',
+        caption: 'Wave 2: Pop (1,0) and (0,1); expand to (2,0) and (1,1).',
         grid: mk({
           '0,0': 'visited',
           '1,0': 'visited',
@@ -195,7 +243,7 @@ function buildFrames(type: VisualizerType): StepFrame[] {
         auxData: '[(2,0), (1,1)] • dist=2',
       },
       {
-        caption: 'Wave 3 (t=3): Frontier reaches (3,0) -> propagates around barrier #.',
+        caption: 'Wave 3: Frontier reaches (3,0), propagating around wall #.',
         grid: mk({
           '0,0': 'visited',
           '1,0': 'visited',
@@ -214,11 +262,15 @@ function buildFrames(type: VisualizerType): StepFrame[] {
     const coins = 'coins=[1, 2, 5], amount=6';
     return [
       {
-        caption: `Base case (${coins}): dp[0] = 0 coins needed to sum to 0; all others INF.`,
-        dpCells: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ label: `dp[${i}]`, value: i === 0 ? 0 : '∞', active: i === 0 })),
+        caption: `Base case (${coins}): dp[0] = 0 coins needed to sum to 0.`,
+        dpCells: [0, 1, 2, 3, 4, 5, 6].map((i) => ({
+          label: `dp[${i}]`,
+          value: i === 0 ? 0 : '∞',
+          active: i === 0,
+        })),
       },
       {
-        caption: 'Compute dp[1..2]: dp[1] = 1+dp[0]=1; dp[2] = min(1+dp[1], 1+dp[0]) = 1.',
+        caption: 'Compute dp[1..2]: dp[1] = 1, dp[2] = min(1+dp[1], 1+dp[0]) = 1.',
         dpCells: [
           { label: 'dp[0]', value: 0, dep: true },
           { label: 'dp[1]', value: 1 },
@@ -230,7 +282,7 @@ function buildFrames(type: VisualizerType): StepFrame[] {
         ],
       },
       {
-        caption: 'Compute dp[5] = 1 (single coin 5!), then dp[6] = min(1+dp[5], 1+dp[4], 1+dp[1]) = 2.',
+        caption: 'Compute dp[5] = 1, then dp[6] = min(1+dp[5], 1+dp[4], 1+dp[1]) = 2.',
         dpCells: [
           { label: 'dp[0]', value: 0 },
           { label: 'dp[1]', value: 1, dep: true },
@@ -251,28 +303,28 @@ function buildFrames(type: VisualizerType): StepFrame[] {
         caption: 'Monotonic Decreasing Stack: push idx 0 (73°).',
         items: temps,
         pointers: { i: 0 },
-        auxLabel: 'Stack (indices)',
+        auxLabel: 'Stack',
         auxData: '[0(73)] | ans=[0,0,0,0,0,0]',
       },
       {
-        caption: 'i=1 (74° > 73°): pop 0 => ans[0] = 1 - 0 = 1; push 1.',
+        caption: 'i=1 (74° > 73°): pop 0 => ans[0] = 1; push 1.',
         items: temps,
         pointers: { i: 1 },
-        auxLabel: 'Stack (indices)',
+        auxLabel: 'Stack',
         auxData: '[1(74)] | ans=[1,0,0,0,0,0]',
       },
       {
-        caption: 'i=3,4 (71°, 69°): strictly cooler -> push onto monotonic stack.',
+        caption: 'i=3,4 (71°, 69°): strictly cooler -> push onto stack.',
         items: temps,
         pointers: { i: 4 },
-        auxLabel: 'Stack (indices)',
+        auxLabel: 'Stack',
         auxData: '[2(75), 3(71), 4(69)] | ans=[1,1,0,0,0,0]',
       },
       {
-        caption: 'i=5 (72°): pops 4 (69°) -> ans[4]=1, pops 3 (71°) -> ans[3]=2!',
+        caption: 'i=5 (72°): pops 4 -> ans[4]=1, pops 3 -> ans[3]=2.',
         items: temps,
         pointers: { i: 5 },
-        auxLabel: 'Stack (indices)',
+        auxLabel: 'Stack',
         auxData: '[2(75), 5(72)] | ans=[1,1,0,2,1,0]',
       },
     ];
@@ -281,34 +333,33 @@ function buildFrames(type: VisualizerType): StepFrame[] {
   if (type === 'heap_priority_queue') {
     return [
       {
-        caption: 'Merge Intervals: Sort by start time -> [[1,3], [2,6], [8,10], [15,18]].',
+        caption: 'Sort intervals by start time: [[1,3], [2,6], [8,10], [15,18]].',
         items: ['[1,3]', '[2,6]', '[8,10]', '[15,18]'],
         pointers: { cur: 0 },
-        auxLabel: 'Merged Output',
+        auxLabel: 'Merged',
         auxData: '[[1,3]]',
       },
       {
-        caption: '[2,6] overlaps [1,3] (2 <= 3) -> extend end = max(3, 6) = 6.',
+        caption: '[2,6] overlaps [1,3] (2 <= 3) -> extend end = 6.',
         items: ['[1,3]', '[2,6]', '[8,10]', '[15,18]'],
         pointers: { cur: 1 },
-        auxLabel: 'Merged Output',
+        auxLabel: 'Merged',
         auxData: '[[1,6]]',
       },
       {
         caption: '[8,10] does not overlap [1,6] (8 > 6) -> push new interval.',
         items: ['[1,3]', '[2,6]', '[8,10]', '[15,18]'],
         pointers: { cur: 2 },
-        auxLabel: 'Merged Output',
+        auxLabel: 'Merged',
         auxData: '[[1,6], [8,10]]',
       },
     ];
   }
 
-  // two_pointers_array / tree_traversal default visual dry-run
   const vals = [-2, 1, -3, 4, -1, 2, 1];
   return [
     {
-      caption: 'Step 1: Initialize two pointers / running state at start of structure.',
+      caption: 'Step 1: Initialize pointers at start of array.',
       items: vals,
       pointers: { L: 0, R: 1 },
       highlightRange: [0, 1],
@@ -316,12 +367,12 @@ function buildFrames(type: VisualizerType): StepFrame[] {
       auxData: 'cur=-2 -> reset at +1',
     },
     {
-      caption: 'Step 2: Advance pointers maintaining invariant across subarray [3..6].',
+      caption: 'Step 2: Advance pointers maintaining invariant across [3..6].',
       items: vals,
       pointers: { L: 3, R: 6 },
       highlightRange: [3, 6],
       auxLabel: 'State',
-      auxData: 'sum([4,-1,2,1]) = 6 (best!)',
+      auxData: 'sum([4,-1,2,1]) = 6',
     },
   ];
 }
@@ -353,13 +404,13 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
   const frame = frames[Math.min(step, frames.length - 1)];
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-950/90 p-4">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-400">
-            Interactive State Dry-Run ({visualizerType.replace(/_/g, ' ')})
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">
+            Interactive Dry-Run
           </span>
-          <p className="mt-0.5 text-xs text-slate-300">{frame.caption}</p>
+          <p className="mt-0.5 text-xs text-slate-700">{frame.caption}</p>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -368,7 +419,7 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
               setPlaying(false);
               setStep(0);
             }}
-            className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:bg-slate-800"
+            className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 hover:bg-slate-100"
             title="Reset"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -379,7 +430,7 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
               setStep((s) => Math.max(0, s - 1));
             }}
             disabled={step === 0}
-            className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
             title="Previous Step"
           >
             <SkipBack className="h-3.5 w-3.5" />
@@ -389,7 +440,7 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
               if (step >= frames.length - 1) setStep(0);
               setPlaying((p) => !p);
             }}
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+            className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
             {playing ? 'Pause' : 'Play'}
@@ -400,18 +451,17 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
               setStep((s) => Math.min(frames.length - 1, s + 1));
             }}
             disabled={step >= frames.length - 1}
-            className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
             title="Next Step"
           >
             <SkipForward className="h-3.5 w-3.5" />
           </button>
-          <span className="ml-1 font-mono text-[11px] text-slate-500">
+          <span className="ml-1 font-mono text-[11px] text-slate-500 tabular-nums">
             {step + 1}/{frames.length}
           </span>
         </div>
       </div>
 
-      {/* Array / Pointer Strip */}
       {frame.items && (
         <div className="flex flex-wrap items-center justify-center gap-2 py-4">
           {frame.items.map((item, idx) => {
@@ -426,31 +476,33 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
 
             return (
               <div key={idx} className="flex flex-col items-center gap-1">
-                <div className="h-4 text-[10px] font-bold text-cyan-300">
+                <div className="h-4 text-[10px] font-bold text-blue-600">
                   {activePointers.join(',')}
                 </div>
                 <div
                   className={`flex h-11 min-w-11 items-center justify-center rounded-lg border px-2 font-mono text-sm font-bold transition-all ${
                     discarded
-                      ? 'border-slate-800 bg-slate-900/40 text-slate-600 opacity-45'
+                      ? 'border-slate-200 bg-slate-100 text-slate-400 opacity-50'
                       : inWindow || activePointers.length > 0
-                        ? 'border-indigo-400 bg-indigo-500/20 text-indigo-100 shadow-sm shadow-indigo-500/20'
-                        : 'border-slate-700 bg-slate-900 text-slate-200'
+                        ? 'border-blue-500 bg-blue-50 text-blue-900 shadow-2xs'
+                        : 'border-slate-200 bg-slate-50 text-slate-800'
                   }`}
                 >
                   {String(item)}
                 </div>
-                <span className="font-mono text-[10px] text-slate-500">{idx}</span>
+                <span className="font-mono text-[10px] text-slate-400">{idx}</span>
               </div>
             );
           })}
         </div>
       )}
 
-      {/* SVG Recursion Tree + Call Stack */}
       {frame.treeNodes && (
-        <div className="grid gap-3 md:grid-cols-3 items-center py-2">
-          <svg viewBox="0 0 360 185" className="h-44 w-full md:col-span-2 rounded-xl border border-slate-800 bg-slate-900/60">
+        <div className="grid items-center gap-3 py-2 md:grid-cols-3">
+          <svg
+            viewBox="0 0 360 185"
+            className="h-44 w-full rounded-xl border border-slate-200 bg-slate-50 md:col-span-2"
+          >
             {frame.treeNodes.map((node) => {
               if (!node.parentId) return null;
               const parent = frame.treeNodes!.find((n) => n.id === node.parentId);
@@ -462,7 +514,7 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
                   y1={parent.y + 14}
                   x2={node.x}
                   y2={node.y - 14}
-                  stroke="#334155"
+                  stroke="#cbd5e1"
                   strokeWidth="2"
                 />
               );
@@ -470,20 +522,20 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
             {frame.treeNodes.map((node) => (
               <g key={node.id}>
                 <rect
-                  x={node.x - 34}
+                  x={node.x - 32}
                   y={node.y - 14}
-                  width="68"
+                  width="64"
                   height="28"
                   rx="8"
-                  fill={node.active ? '#4f46e5' : node.done ? '#065f46' : '#0f172a'}
-                  stroke={node.active ? '#a5b4fc' : node.done ? '#34d399' : '#334155'}
+                  fill={node.active ? '#2563eb' : node.done ? '#ecfdf5' : '#ffffff'}
+                  stroke={node.active ? '#1d4ed8' : node.done ? '#10b981' : '#cbd5e1'}
                   strokeWidth="1.5"
                 />
                 <text
                   x={node.x}
                   y={node.y + 4}
                   textAnchor="middle"
-                  fill="#f8fafc"
+                  fill={node.active ? '#ffffff' : node.done ? '#065f46' : '#0f172a'}
                   fontSize="10"
                   fontFamily="monospace"
                 >
@@ -492,13 +544,15 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
               </g>
             ))}
           </svg>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-            <div className="mb-2 text-[11px] font-bold uppercase text-slate-400">Call Stack</div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="mb-2 text-[11px] font-semibold uppercase text-slate-500">
+              {frame.stackTitle ?? 'Call Stack'}
+            </div>
             <div className="flex flex-col-reverse gap-1.5">
               {(frame.callStack ?? []).map((cf, idx) => (
                 <div
                   key={idx}
-                  className="rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2 py-1 font-mono text-[11px] text-indigo-200"
+                  className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 font-mono text-[11px] text-blue-800"
                 >
                   {cf}
                 </div>
@@ -508,7 +562,6 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
         </div>
       )}
 
-      {/* Grid BFS/DFS */}
       {frame.grid && (
         <div className="flex justify-center py-3">
           <div className="grid grid-cols-4 gap-1.5">
@@ -518,14 +571,14 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
                   key={`${r}-${c}`}
                   className={`flex h-11 w-11 items-center justify-center rounded-lg border font-mono text-xs font-bold transition-all ${
                     cell.state === 'wall'
-                      ? 'border-slate-800 bg-slate-900 text-slate-600'
+                      ? 'border-slate-300 bg-slate-200 text-slate-500'
                       : cell.state === 'current'
-                        ? 'border-amber-400 bg-amber-500/25 text-amber-200'
+                        ? 'border-blue-600 bg-blue-600 text-white'
                         : cell.state === 'queued'
-                          ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                          ? 'border-blue-300 bg-blue-50 text-blue-700'
                           : cell.state === 'visited'
-                            ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-200'
-                            : 'border-slate-700 bg-slate-900 text-slate-400'
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                            : 'border-slate-200 bg-slate-50 text-slate-500'
                   }`}
                 >
                   {cell.val}
@@ -536,7 +589,6 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
         </div>
       )}
 
-      {/* DP Table */}
       {frame.dpCells && (
         <div className="flex flex-wrap justify-center gap-2 py-4">
           {frame.dpCells.map((cell) => (
@@ -544,13 +596,13 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
               key={cell.label}
               className={`rounded-xl border px-3 py-2 text-center font-mono transition ${
                 cell.active
-                  ? 'border-indigo-400 bg-indigo-500/25 text-indigo-100'
+                  ? 'border-blue-500 bg-blue-50 text-blue-900'
                   : cell.dep
-                    ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                    : 'border-slate-700 bg-slate-900 text-slate-300'
+                    ? 'border-amber-300 bg-amber-50 text-amber-800'
+                    : 'border-slate-200 bg-slate-50 text-slate-700'
               }`}
             >
-              <div className="text-[10px] text-slate-400">{cell.label}</div>
+              <div className="text-[10px] text-slate-500">{cell.label}</div>
               <div className="mt-0.5 text-sm font-bold">{cell.value}</div>
             </div>
           ))}
@@ -558,9 +610,9 @@ export function StateVisualizer({ visualizerType }: { visualizerType: Visualizer
       )}
 
       {frame.auxData && (
-        <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs">
-          <span className="font-semibold text-slate-400">{frame.auxLabel}:</span>
-          <span className="font-mono text-emerald-300">{frame.auxData}</span>
+        <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          <span className="font-semibold text-slate-500">{frame.auxLabel}:</span>
+          <span className="font-mono font-medium text-blue-700">{frame.auxData}</span>
         </div>
       )}
     </div>
