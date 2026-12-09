@@ -198,8 +198,13 @@ export function upsertProgress(input: {
     revisionStage = 0;
     nextRevisionDue = null;
   } else if (input.status === 'solved_with_hint' || input.status === 'needs_revision') {
-    // Escalate 3-day -> 7-day -> 21-day spaced repetition intervals
-    const nextStage = Math.min(revisionStage + 1, REVISION_INTERVALS_DAYS.length);
+    // Only escalate 3-day -> 7-day -> 21-day when completing a due revision (or entering from unsolved/independent).
+    const wasInRevision = prev?.status === 'solved_with_hint' || prev?.status === 'needs_revision';
+    const prevDueMs = prev?.next_revision_due ? new Date(prev.next_revision_due).getTime() : 0;
+    const isCompletingDueReview = wasInRevision && prevDueMs > 0 && now.getTime() >= prevDueMs;
+    const nextStage = isCompletingDueReview
+      ? Math.min(revisionStage + 1, REVISION_INTERVALS_DAYS.length)
+      : Math.max(1, revisionStage || 1);
     const intervalDays = REVISION_INTERVALS_DAYS[nextStage - 1];
     revisionStage = nextStage;
     nextRevisionDue = addDaysIso(now, intervalDays);
