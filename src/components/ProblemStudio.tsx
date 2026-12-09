@@ -10,12 +10,13 @@ import {
   BookOpen,
   Briefcase,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Code2,
   Eye,
   Flag,
-  Flame,
   Lightbulb,
-  MessageSquareCode,
+  MessageSquare,
   Play,
   RotateCcw,
   Send,
@@ -34,9 +35,16 @@ import type {
 import { executeCode, flagForMentor } from '../api';
 import { StateVisualizer } from './StateVisualizer';
 
+export type StudioTab = 'learn' | 'walkthrough' | 'code' | 'interview' | 'mentor';
+
 interface ProblemStudioProps {
   problem: ProblemRecord;
   progress?: UserProblemProgress;
+  initialTab?: StudioTab;
+  hasPrev?: boolean;
+  hasNext?: boolean;
+  onPrevProblem?: () => void;
+  onNextProblem?: () => void;
   onBack: () => void;
   onOpenCheatSheet: (sheetId: 'week-1' | 'week-6' | 'week-12') => void;
   onSaveProgress: (payload: {
@@ -50,56 +58,77 @@ interface ProblemStudioProps {
   onDoubtFlagged: () => Promise<void>;
 }
 
-type StudioTab = 'learn' | 'walkthrough' | 'code' | 'interview' | 'mentor';
+const DRAFT_KEY = (problemId: string, lang: SupportedLanguage) =>
+  `dsa_draft_${problemId}_${lang}`;
+
+function loadDraftOrStarter(
+  problem: ProblemRecord,
+  progress: UserProblemProgress | undefined,
+  lang: SupportedLanguage
+): string {
+  try {
+    const saved = localStorage.getItem(DRAFT_KEY(problem.problem_id, lang));
+    if (saved !== null) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return progress?.saved_code?.[lang] ?? problem.starter_code[lang];
+}
 
 export function ProblemStudio({
   problem,
   progress,
+  initialTab = 'code',
+  hasPrev = false,
+  hasNext = false,
+  onPrevProblem,
+  onNextProblem,
   onBack,
   onOpenCheatSheet,
   onSaveProgress,
   onDoubtFlagged,
 }: ProblemStudioProps) {
-  const [activeTab, setActiveTab] = useState<StudioTab>('code');
+  const [activeTab, setActiveTab] = useState<StudioTab>(initialTab);
   const [language, setLanguage] = useState<SupportedLanguage>(progress?.language ?? 'python');
   const [codeByLang, setCodeByLang] = useState<Record<SupportedLanguage, string>>(() => ({
-    python: progress?.saved_code?.python ?? problem.starter_code.python,
-    javascript: progress?.saved_code?.javascript ?? problem.starter_code.javascript,
-    cpp: progress?.saved_code?.cpp ?? problem.starter_code.cpp,
-    java: progress?.saved_code?.java ?? problem.starter_code.java,
+    python: loadDraftOrStarter(problem, progress, 'python'),
+    javascript: loadDraftOrStarter(problem, progress, 'javascript'),
+    cpp: loadDraftOrStarter(problem, progress, 'cpp'),
+    java: loadDraftOrStarter(problem, progress, 'java'),
   }));
 
-  // Reset editor state when switching problems
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab, problem.problem_id]);
+
   useEffect(() => {
     setLanguage(progress?.language ?? 'python');
     setCodeByLang({
-      python: progress?.saved_code?.python ?? problem.starter_code.python,
-      javascript: progress?.saved_code?.javascript ?? problem.starter_code.javascript,
-      cpp: progress?.saved_code?.cpp ?? problem.starter_code.cpp,
-      java: progress?.saved_code?.java ?? problem.starter_code.java,
+      python: loadDraftOrStarter(problem, progress, 'python'),
+      javascript: loadDraftOrStarter(problem, progress, 'javascript'),
+      cpp: loadDraftOrStarter(problem, progress, 'cpp'),
+      java: loadDraftOrStarter(problem, progress, 'java'),
     });
     setHintsUnlocked(progress?.hints_used ?? 0);
     setExecResult(null);
+    setExecError(null);
     setFlagSuccess(null);
+    setFlagError(null);
   }, [problem.problem_id]);
 
-  // 3-Level Hint Ladder
   const [hintsUnlocked, setHintsUnlocked] = useState<number>(progress?.hints_used ?? 0);
-
-  // Walkthrough approach & code language tabs
   const [approachTier, setApproachTier] = useState<'brute' | 'better' | 'optimal'>('optimal');
   const [walkthroughLang, setWalkthroughLang] = useState<'python' | 'cpp' | 'java'>('python');
 
-  // Execution state
   const [running, setRunning] = useState(false);
   const [execResult, setExecResult] = useState<ExecuteCodeResponse | null>(null);
   const [execError, setExecError] = useState<string | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
 
-  // Mentor flag state
   const [mentorNote, setMentorNote] = useState('');
   const [flagging, setFlagging] = useState(false);
   const [flagSuccess, setFlagSuccess] = useState<string | null>(null);
+  const [flagError, setFlagError] = useState<string | null>(null);
 
   useEffect(() => {
     setElapsedSec(0);
@@ -108,6 +137,15 @@ export function ProblemStudio({
   }, [problem.problem_id]);
 
   const currentCode = codeByLang[language];
+
+  const handleCodeChange = (val: string) => {
+    setCodeByLang((prev) => ({ ...prev, [language]: val }));
+    try {
+      localStorage.setItem(DRAFT_KEY(problem.problem_id, language), val);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const cmExtensions = useMemo(() => {
     switch (language) {
@@ -157,6 +195,7 @@ export function ProblemStudio({
   const handleFlagMentor = async () => {
     setFlagging(true);
     setFlagSuccess(null);
+    setFlagError(null);
     const failing = execResult?.results.find((r) => !r.passed);
     try {
       await flagForMentor({
@@ -168,12 +207,13 @@ export function ProblemStudio({
           : undefined,
         error_output: execResult?.compile_output || failing?.stderr || execResult?.status,
         student_note:
-          mentorNote.trim() ||
-          `Need help on Week ${problem.week_number} (${problem.pattern_tag}) during weekend class.`,
+          mentorNote.trim() || `Need help with ${problem.title} (${problem.pattern_tag}).`,
       });
       await onDoubtFlagged();
-      setFlagSuccess('Snapshot added to the Weekend Mentor Class Queue!');
+      setFlagSuccess('Snapshot added to the Mentor Doubt Queue.');
       setMentorNote('');
+    } catch (err) {
+      setFlagError(err instanceof Error ? err.message : 'Failed to submit doubt.');
     } finally {
       setFlagging(false);
     }
@@ -187,50 +227,60 @@ export function ProblemStudio({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Studio Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/80 px-4 py-3">
+      {/* Studio Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Roadmap
+            Back
           </button>
+
+          <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <button
+              onClick={onPrevProblem}
+              disabled={!hasPrev}
+              className="rounded-md p-1 text-slate-500 hover:bg-white hover:text-slate-900 disabled:opacity-30"
+              title="Previous problem"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              onClick={onNextProblem}
+              disabled={!hasNext}
+              className="rounded-md p-1 text-slate-500 hover:bg-white hover:text-slate-900 disabled:opacity-30"
+              title="Next problem"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-slate-400">
-                W{problem.week_number} • {problem.problem_id}
-              </span>
-              <h1 className="text-base font-bold text-slate-100">{problem.title}</h1>
+              <h1 className="text-sm font-semibold text-slate-900 sm:text-base">{problem.title}</h1>
               <span
-                className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                   problem.difficulty === 'Easy'
-                    ? 'bg-emerald-500/15 text-emerald-300'
+                    ? 'bg-emerald-50 text-emerald-700'
                     : problem.difficulty === 'Medium'
-                      ? 'bg-amber-500/15 text-amber-300'
-                      : 'bg-rose-500/15 text-rose-300'
+                      ? 'bg-amber-50 text-amber-700'
+                      : 'bg-rose-50 text-rose-700'
                 }`}
               >
                 {problem.difficulty}
               </span>
-              {problem.is_last_minute_100 && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                  <Flame className="h-3 w-3" />
-                  Last Minute 100
-                </span>
-              )}
-            </div>
-            <div className="mt-0.5 text-xs text-cyan-300">
-              Pattern Clue: {problem.pattern_tag}
+              <span className="rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
+                {problem.pattern_tag}
+              </span>
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-xs text-slate-300">
-            ⏱ {formatTimer(elapsedSec)}
+          <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 tabular-nums">
+            {formatTimer(elapsedSec)}
           </span>
 
           <button
@@ -246,13 +296,13 @@ export function ProblemStudio({
             }
             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
               progress?.status === 'needs_revision'
-                ? 'border-rose-500/50 bg-rose-500/20 text-rose-200'
-                : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                ? 'border-blue-300 bg-blue-50 text-blue-700'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
             }`}
-            title="Bookmark for 3/7/21-day spaced repetition"
+            title="Bookmark for revision"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            {progress?.status === 'needs_revision' ? 'Queued for Revision' : 'Needs Revision'}
+            {progress?.status === 'needs_revision' ? 'Bookmarked' : 'Bookmark'}
           </button>
 
           <button
@@ -265,23 +315,23 @@ export function ProblemStudio({
                     : 'week-1'
               )
             }
-            className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-300 hover:text-blue-700"
           >
-            <BookOpen className="h-3.5 w-3.5" />
+            <BookOpen className="h-3.5 w-3.5 text-blue-600" />
             Cheat Sheet
           </button>
         </div>
       </div>
 
-      {/* 5-Tab Studio Switcher */}
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 p-1.5">
+      {/* Clean 5-Tab Studio Switcher */}
+      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
         {(
           [
-            { id: 'learn', label: '1. Learn & Visualize', icon: Eye },
-            { id: 'walkthrough', label: '2. Walkthrough (Brute → Optimal)', icon: Video },
-            { id: 'code', label: '3. Code & Test', icon: Code2 },
-            { id: 'interview', label: '4. Real Interview Context', icon: Briefcase },
-            { id: 'mentor', label: '5. Ask Mentor', icon: MessageSquareCode },
+            { id: 'learn', label: 'Learn', icon: Eye },
+            { id: 'walkthrough', label: 'Walkthrough', icon: Video },
+            { id: 'code', label: 'Code & Test', icon: Code2 },
+            { id: 'interview', label: 'Interview', icon: Briefcase },
+            { id: 'mentor', label: 'Ask Mentor', icon: MessageSquare },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -290,10 +340,10 @@ export function ProblemStudio({
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
                 active
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  ? 'bg-blue-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -303,44 +353,49 @@ export function ProblemStudio({
         })}
       </div>
 
-      {/* TAB 1: Learn & Visualize */}
+      {/* TAB 1: Learn */}
       {activeTab === 'learn' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-            <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-4">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
+          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-blue-700">
                 <Sparkles className="h-4 w-4" />
-                Pattern Trigger Box
+                Pattern Cue
               </div>
-              <p className="mt-1.5 text-sm font-medium text-cyan-100">{problem.pattern_trigger}</p>
+              <p className="mt-1.5 text-sm font-medium text-slate-900">{problem.pattern_trigger}</p>
             </div>
 
             <div>
-              <h3 className="text-sm font-bold text-slate-100">5-Minute Concept Summary</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+              <h3 className="text-sm font-semibold text-slate-900">Key Concept</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                 {problem.concept_summary}
               </p>
             </div>
 
             <div>
-              <h3 className="text-sm font-bold text-slate-100">Problem Statement</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{problem.description}</p>
+              <h3 className="text-sm font-semibold text-slate-900">Problem Statement</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{problem.description}</p>
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Examples</h4>
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Examples
+              </h4>
               {problem.examples.map((ex, i) => (
-                <div key={i} className="rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-xs">
-                  <div className="text-slate-300">
+                <div
+                  key={i}
+                  className="rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs"
+                >
+                  <div className="text-slate-700">
                     <span className="text-slate-500">Input: </span>
                     {ex.input}
                   </div>
-                  <div className="mt-1 text-emerald-300">
+                  <div className="mt-1 font-medium text-blue-700">
                     <span className="text-slate-500">Output: </span>
                     {ex.output}
                   </div>
                   {ex.explanation && (
-                    <div className="mt-1 font-sans text-slate-400">{ex.explanation}</div>
+                    <div className="mt-1 font-sans text-slate-500">{ex.explanation}</div>
                   )}
                 </div>
               ))}
@@ -349,9 +404,11 @@ export function ProblemStudio({
 
           <div className="space-y-4">
             <StateVisualizer visualizerType={problem.visualizer_type} />
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Constraints</h4>
-              <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-slate-300">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Constraints
+              </h4>
+              <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-slate-700">
                 {problem.constraints.map((c, idx) => (
                   <li key={idx}>{c}</li>
                 ))}
@@ -363,28 +420,27 @@ export function ProblemStudio({
 
       {/* TAB 2: Walkthrough */}
       {activeTab === 'walkthrough' && (
-        <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-100">
-                Brute → Better → Optimal Intuition Walkthrough
+              <h2 className="text-base font-semibold text-slate-900">
+                Approach Comparison (Brute → Better → Optimal)
               </h2>
-              <p className="text-xs text-slate-400">
-                Compare time/space trade-offs step-by-step across C++, Java, and Python
+              <p className="text-xs text-slate-500">
+                Compare complexity and code across Python, C++, and Java
               </p>
             </div>
             <a
               href={problem.video_walkthrough_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
             >
               <Video className="h-4 w-4" />
-              Watch Whiteboard Video
+              Watch Walkthrough
             </a>
           </div>
 
-          {/* 3-Approach Comparison Cards */}
           <div className="grid gap-3 md:grid-cols-3">
             {(['brute', 'better', 'optimal'] as const).map((tier) => {
               const app = problem.approaches[tier];
@@ -395,39 +451,38 @@ export function ProblemStudio({
                   onClick={() => setApproachTier(tier)}
                   className={`rounded-xl border p-4 text-left transition ${
                     selected
-                      ? 'border-indigo-500 bg-indigo-500/15 ring-1 ring-indigo-500/40'
-                      : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                      ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/20'
+                      : 'border-slate-200 bg-slate-50/60 hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">
-                      {tier === 'brute' ? '1. Brute Force' : tier === 'better' ? '2. Better' : '3. Optimal'}
+                    <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                      {tier === 'brute' ? 'Brute Force' : tier === 'better' ? 'Better' : 'Optimal'}
                     </span>
-                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
+                    <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-700 ring-1 ring-slate-200">
                       {app.time}
                     </span>
                   </div>
-                  <div className="mt-1 font-mono text-[11px] text-slate-400">Space: {app.space}</div>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-200">{app.summary}</p>
+                  <div className="mt-1 font-mono text-[11px] text-slate-500">Space: {app.space}</div>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-700">{app.summary}</p>
                 </button>
               );
             })}
           </div>
 
-          {/* Multi-Language Editorial Code */}
-          <div className="rounded-xl border border-slate-800 bg-slate-950 overflow-hidden">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5">
-              <span className="text-xs font-semibold text-slate-300">
-                {approachTier.toUpperCase()} Implementation
+              <span className="text-xs font-semibold text-slate-200">
+                {approachTier.toUpperCase()} Solution
               </span>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1">
                 {(['python', 'cpp', 'java'] as const).map((lang) => (
                   <button
                     key={lang}
                     onClick={() => setWalkthroughLang(lang)}
                     className={`rounded-md px-2.5 py-1 text-xs font-semibold uppercase ${
                       walkthroughLang === lang
-                        ? 'bg-indigo-600 text-white'
+                        ? 'bg-blue-600 text-white'
                         : 'bg-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -443,42 +498,43 @@ export function ProblemStudio({
         </div>
       )}
 
-      {/* TAB 3: Split-Screen Code & Test Studio */}
+      {/* TAB 3: Code & Test */}
       {activeTab === 'code' && (
         <div className="grid gap-4 lg:grid-cols-12">
-          {/* Left Pane: Problem Prompt, Examples & 3-Level Hint Ladder */}
-          <div className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 lg:col-span-5">
+          <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:col-span-5">
             <div>
-              <h2 className="text-sm font-bold text-slate-100">Problem Prompt</h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{problem.description}</p>
+              <h2 className="text-sm font-semibold text-slate-900">Description</h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{problem.description}</p>
             </div>
 
-            <div className="rounded-xl border border-cyan-500/25 bg-cyan-500/10 p-3">
-              <div className="text-[11px] font-bold uppercase text-cyan-300">Pattern Clue</div>
-              <p className="mt-0.5 text-xs text-cyan-100">{problem.pattern_trigger}</p>
+            <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3">
+              <div className="text-[11px] font-semibold uppercase text-blue-700">Pattern Cue</div>
+              <p className="mt-0.5 text-xs text-slate-800">{problem.pattern_trigger}</p>
             </div>
 
             <div className="space-y-2">
-              <div className="text-[11px] font-bold uppercase text-slate-400">Sample Cases</div>
+              <div className="text-[11px] font-semibold uppercase text-slate-500">Examples</div>
               {problem.examples.map((ex, i) => (
-                <div key={i} className="rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px]">
-                  <div className="text-slate-300">In: {ex.input}</div>
-                  <div className="text-emerald-300">Out: {ex.output}</div>
+                <div
+                  key={i}
+                  className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px]"
+                >
+                  <div className="text-slate-700">In: {ex.input}</div>
+                  <div className="font-medium text-blue-700">Out: {ex.output}</div>
                 </div>
               ))}
             </div>
 
-            {/* 3-Level Hint Ladder */}
-            <div className="rounded-xl border border-amber-500/30 bg-slate-950/80 p-3.5 space-y-2.5">
+            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
-                  <Lightbulb className="h-4 w-4" />
-                  3-Level Hint Ladder ({hintsUnlocked}/3 unlocked)
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 tabular-nums">
+                  <Lightbulb className="h-4 w-4 text-blue-600" />
+                  Hints ({hintsUnlocked}/3)
                 </div>
                 {hintsUnlocked < 3 && (
                   <button
                     onClick={() => setHintsUnlocked((h) => Math.min(3, h + 1))}
-                    className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/30"
+                    className="rounded-md bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
                   >
                     Reveal Hint {hintsUnlocked + 1}
                   </button>
@@ -486,7 +542,7 @@ export function ProblemStudio({
               </div>
 
               <div className="space-y-2">
-                {(['Hint 1: Pattern Name', 'Hint 2: Key Data Structure', 'Hint 3: Step-by-Step Pseudocode'] as const).map(
+                {(['Hint 1: Pattern', 'Hint 2: Data Structure', 'Hint 3: Steps'] as const).map(
                   (label, idx) => {
                     const unlocked = idx < hintsUnlocked;
                     return (
@@ -494,52 +550,53 @@ export function ProblemStudio({
                         key={label}
                         className={`rounded-lg border p-2.5 text-xs ${
                           unlocked
-                            ? 'border-amber-500/30 bg-amber-500/10 text-amber-100'
-                            : 'border-slate-800 bg-slate-900/60 text-slate-500'
+                            ? 'border-blue-200 bg-blue-50 text-slate-800'
+                            : 'border-slate-200 bg-white text-slate-400'
                         }`}
                       >
-                        <div className="font-semibold text-[11px]">{label}</div>
+                        <div className="text-[11px] font-semibold">{label}</div>
                         <div className="mt-1">
-                          {unlocked ? problem.hints[idx] : 'Locked — try thinking before revealing.'}
+                          {unlocked ? problem.hints[idx] : 'Locked — try thinking first.'}
                         </div>
                       </div>
                     );
                   }
                 )}
               </div>
-              {hintsUnlocked >= 2 && (
-                <p className="text-[11px] text-amber-300/80">
-                  Note: Solving after Hint 2/3 marks this problem <code>solved_with_hint</code> and schedules a 3-day spaced repetition review.
-                </p>
-              )}
             </div>
           </div>
 
-          {/* Right Pane: Code Editor + Judge0/Sandbox Test Runner */}
           <div className="flex flex-col gap-3 lg:col-span-7">
-            <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  <select
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-                    className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-200 focus:border-indigo-500 focus:outline-none"
-                  >
-                    <option value="python">Python 3 (Live Sandbox)</option>
-                    <option value="javascript">JavaScript (Node 22 Sandbox)</option>
-                    <option value="cpp">C++17 (Judge0 CE)</option>
-                    <option value="java">Java 17 (Judge0 CE)</option>
-                  </select>
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px]">
+                    {(
+                      [
+                        { id: 'python', label: 'Python' },
+                        { id: 'javascript', label: 'JS' },
+                        { id: 'cpp', label: 'C++' },
+                        { id: 'java', label: 'Java' },
+                      ] as const
+                    ).map((lang) => (
+                      <button
+                        key={lang.id}
+                        onClick={() => setLanguage(lang.id)}
+                        className={`rounded-md px-2.5 py-1 font-medium transition ${
+                          language === lang.id
+                            ? 'bg-blue-600 text-white'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {lang.label}
+                      </button>
+                    ))}
+                  </div>
                   <button
-                    onClick={() =>
-                      setCodeByLang((prev) => ({
-                        ...prev,
-                        [language]: problem.starter_code[language],
-                      }))
-                    }
-                    className="rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                    onClick={() => handleCodeChange(problem.starter_code[language])}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
                   >
-                    Reset Starter
+                    Reset
                   </button>
                 </div>
 
@@ -547,18 +604,18 @@ export function ProblemStudio({
                   <button
                     onClick={() => handleRun('run')}
                     disabled={running}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
                   >
                     <Play className="h-3.5 w-3.5" />
-                    Run Samples
+                    Run
                   </button>
                   <button
                     onClick={() => handleRun('submit')}
                     disabled={running}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                   >
                     <Send className="h-3.5 w-3.5" />
-                    {running ? 'Executing...' : 'Submit All Tests'}
+                    {running ? 'Running...' : 'Submit'}
                   </button>
                 </div>
               </div>
@@ -568,54 +625,48 @@ export function ProblemStudio({
                 height="340px"
                 theme={oneDark}
                 extensions={cmExtensions}
-                onChange={(val) =>
-                  setCodeByLang((prev) => ({
-                    ...prev,
-                    [language]: val,
-                  }))
-                }
+                onChange={handleCodeChange}
               />
             </div>
 
-            {/* Execution Console & Test Results */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
-                  <Terminal className="h-4 w-4 text-indigo-400" />
-                  Test Execution Console
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                  <Terminal className="h-4 w-4 text-blue-600" />
+                  Test Results
                 </div>
                 {execResult && (
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-xs tabular-nums">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 font-bold ${
+                      className={`rounded-full px-2.5 py-0.5 font-semibold ${
                         execResult.status === 'Accepted'
-                          ? 'bg-emerald-500/20 text-emerald-300'
-                          : 'bg-rose-500/20 text-rose-300'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-rose-50 text-rose-700'
                       }`}
                     >
                       {execResult.status} ({execResult.passed_count}/{execResult.total_count})
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">
-                      {execResult.runtime_ms}ms • {execResult.engine}
+                    <span className="font-mono text-[11px] text-slate-500">
+                      {execResult.runtime_ms}ms
                     </span>
                   </div>
                 )}
               </div>
 
               {execError && (
-                <div className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+                <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                   {execError}
                 </div>
               )}
 
               {!execResult && !execError && (
-                <div className="py-6 text-center text-xs text-slate-500">
-                  Click <strong>Run Samples</strong> or <strong>Submit All Tests</strong> to execute against sample + hidden edge-case suites.
+                <div className="py-6 text-center text-xs text-slate-400">
+                  Run sample tests or submit to check all test cases.
                 </div>
               )}
 
               {execResult?.compile_output && (
-                <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-rose-500/30 bg-slate-950 p-3 font-mono text-xs text-rose-300">
+                <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 p-3 font-mono text-xs text-rose-800">
                   {execResult.compile_output}
                 </pre>
               )}
@@ -625,35 +676,37 @@ export function ProblemStudio({
                   {execResult.results.map((r) => (
                     <div
                       key={r.test_id}
-                      className={`rounded-xl border p-3 text-xs ${
+                      className={`rounded-lg border p-3 text-xs ${
                         r.passed
-                          ? 'border-emerald-500/30 bg-emerald-500/5'
-                          : 'border-rose-500/30 bg-rose-500/10'
+                          ? 'border-emerald-200 bg-emerald-50/60'
+                          : 'border-rose-200 bg-rose-50/70'
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 font-semibold">
                           {r.passed ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                           ) : (
-                            <XCircle className="h-4 w-4 text-rose-400" />
+                            <XCircle className="h-4 w-4 text-rose-600" />
                           )}
-                          <span className="text-slate-100">{r.label}</span>
+                          <span className="text-slate-900">{r.label}</span>
                           {r.is_hidden && (
-                            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
-                              Hidden Edge Case
+                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-slate-600 ring-1 ring-slate-200">
+                              Hidden
                             </span>
                           )}
                         </div>
-                        <span className="font-mono text-[11px] text-slate-400">{r.runtime_ms}ms</span>
+                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                          {r.runtime_ms}ms
+                        </span>
                       </div>
-                      <div className="mt-2 grid gap-1 font-mono text-[11px] text-slate-300">
+                      <div className="mt-2 grid gap-1 font-mono text-[11px] text-slate-700">
                         <div>Input: {r.input_display}</div>
                         <div>Expected: {r.expected_display}</div>
-                        <div className={r.passed ? 'text-emerald-300' : 'text-rose-300'}>
+                        <div className={r.passed ? 'text-emerald-700' : 'text-rose-700'}>
                           Actual: {r.actual_display}
                         </div>
-                        {r.stderr && <div className="text-rose-300">Stderr: {r.stderr}</div>}
+                        {r.stderr && <div className="text-rose-700">Stderr: {r.stderr}</div>}
                       </div>
                     </div>
                   ))}
@@ -664,18 +717,17 @@ export function ProblemStudio({
         </div>
       )}
 
-      {/* TAB 4: Real Interview Context */}
+      {/* TAB 4: Interview */}
       {activeTab === 'interview' && (
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
+          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
             <div>
-              <h2 className="text-base font-bold text-slate-100">Company Frequency Tags</h2>
-              <p className="text-xs text-slate-400">Reported in recent campus &amp; off-campus SDE-1 rounds</p>
+              <h2 className="text-sm font-semibold text-slate-900">Asked By</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {problem.company_tags.map((c) => (
                   <span
                     key={c}
-                    className="rounded-xl border border-indigo-500/30 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200"
+                    className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
                   >
                     {c}
                   </span>
@@ -683,26 +735,23 @@ export function ProblemStudio({
               </div>
             </div>
 
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                Primary Candidate Follow-Up Question
+            <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-4">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
+                Common Follow-Up
               </h3>
-              <p className="mt-1.5 text-sm text-amber-100">{problem.interview_followup}</p>
+              <p className="mt-1.5 text-sm text-slate-800">{problem.interview_followup}</p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-            <h2 className="text-base font-bold text-slate-100">Common Interview Twists &amp; Variations</h2>
-            <p className="text-xs text-slate-400">
-              Interviewers often add memory, streaming, or duplicate constraints after you pass the core prompt:
-            </p>
-            <ul className="mt-3 space-y-2.5">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+            <h2 className="text-sm font-semibold text-slate-900">Interview Variations</h2>
+            <ul className="mt-3 space-y-2">
               {problem.interview_variations.map((v, idx) => (
                 <li
                   key={idx}
-                  className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-200"
+                  className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700"
                 >
-                  <span className="mr-2 font-bold text-indigo-400">#{idx + 1}</span>
+                  <span className="mr-2 font-mono font-bold text-blue-600">#{idx + 1}</span>
                   {v}
                 </li>
               ))}
@@ -713,49 +762,51 @@ export function ProblemStudio({
 
       {/* TAB 5: Ask Mentor */}
       {activeTab === 'mentor' && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 max-w-3xl space-y-4">
+        <div className="max-w-3xl space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <Flag className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-100">
-                Flag for Weekend Mentor Live Class
-              </h2>
-              <p className="mt-1 text-xs text-slate-400">
-                One click snapshots your current <strong>{language.toUpperCase()}</strong> editor code
+              <h2 className="text-base font-semibold text-slate-900">Ask a Mentor</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Sends your current <strong>{language.toUpperCase()}</strong> code
                 {execResult?.results.some((r) => !r.passed)
-                  ? ' and your latest failing test case'
+                  ? ' and latest failing test case'
                   : ''}{' '}
-                directly into the cohort mentor&apos;s weekend doubt queue.
+                to the mentor queue.
               </p>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300">
-              What are you stuck on? (Edge case, TLE, or intuition gap)
-            </label>
+            <label className="block text-xs font-semibold text-slate-700">Your Question</label>
             <textarea
               rows={3}
               value={mentorNote}
               onChange={(e) => setMentorNote(e.target.value)}
-              placeholder="e.g., My sliding window fails on 'abba' when left jumps backward — why?"
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+              placeholder="Describe what edge case or step you are stuck on..."
+              className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
             />
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
+          <div className="rounded-lg border border-slate-200 bg-slate-900 p-3">
             <div className="mb-1.5 text-[11px] font-semibold text-slate-400">
-              Code Snapshot Preview ({language.toUpperCase()})
+              Code Snapshot ({language.toUpperCase()})
             </div>
-            <pre className="max-h-40 overflow-auto font-mono text-[11px] text-slate-300">
+            <pre className="max-h-40 overflow-auto font-mono text-[11px] text-slate-200">
               <code>{currentCode}</code>
             </pre>
           </div>
 
+          {flagError && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+              {flagError}
+            </div>
+          )}
+
           {flagSuccess && (
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 p-3 text-xs font-medium text-emerald-200">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-700">
               {flagSuccess}
             </div>
           )}
@@ -763,10 +814,10 @@ export function ProblemStudio({
           <button
             onClick={handleFlagMentor}
             disabled={flagging}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             <Flag className="h-4 w-4" />
-            {flagging ? 'Sending Snapshot...' : 'Flag for Weekend Class'}
+            {flagging ? 'Submitting...' : 'Submit Question'}
           </button>
         </div>
       )}
