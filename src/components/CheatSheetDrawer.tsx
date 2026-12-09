@@ -55,7 +55,7 @@ export function CheatSheetDrawer({ open, initialSheetId, onClose }: CheatSheetDr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[60] flex justify-end bg-slate-900/40 backdrop-blur-xs">
       <div className="flex h-full w-full max-w-2xl flex-col border-l border-slate-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div className="flex items-center gap-3">

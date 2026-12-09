@@ -204,12 +204,19 @@ test('API: 4-state progress + spaced repetition + mentor doubt snapshot loop', a
     language: 'python',
     code_snapshot: 'def characterReplacement(s, k): return 0',
     failing_test_case: '"ABAB", 2 -> expected 4, got 0',
+    error_tag: 'Edge Case',
     student_note: 'Test escalation from automated test',
   });
 
   assert.equal(flagRes.status, 201);
   assert.equal(flagRes.body.snapshot.problem_id, 'dsa-w3-03');
   assert.equal(flagRes.body.snapshot.status, 'queued');
+  assert.equal(flagRes.body.snapshot.error_tag, 'Edge Case');
+  assert.equal(flagRes.body.snapshot.upvotes, 1);
+
+  const upvoteRes = await requestApp('POST', `/api/mentor/upvote/${flagRes.body.snapshot.id}`);
+  assert.equal(upvoteRes.status, 200);
+  assert.equal(upvoteRes.body.snapshot.upvotes, 2);
 
   const resolveRes = await requestApp('POST', `/api/mentor/resolve/${flagRes.body.snapshot.id}`, {
     mentor_reply: 'Track maxFreq monotonically!',

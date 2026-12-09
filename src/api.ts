@@ -102,6 +102,7 @@ export async function flagForMentor(payload: {
   code_snapshot: string;
   failing_test_case?: string;
   error_output?: string;
+  error_tag?: string;
   student_note: string;
 }): Promise<{ snapshot: MentorDoubtSnapshot; summary: StudentDashboardSummary }> {
   const res = await fetch('/api/mentor/flag', {
@@ -109,7 +110,17 @@ export async function flagForMentor(payload: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error('Failed to flag doubt for weekend class');
+  if (!res.ok) throw new Error('Failed to flag doubt for class');
+  return res.json();
+}
+
+export async function upvoteMentorDoubt(
+  id: string
+): Promise<{ snapshot: MentorDoubtSnapshot }> {
+  const res = await fetch(`/api/mentor/upvote/${id}`, {
+    method: 'POST',
+  });
+  if (!res.ok) throw new Error('Failed to upvote mentor issue');
   return res.json();
 }
 

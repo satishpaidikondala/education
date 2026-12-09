@@ -11,6 +11,7 @@ import {
   getMentorQueue,
   getSpacedRepetitionQueue,
   resolveMentorDoubt,
+  upvoteMentorDoubt,
   upsertProgress,
 } from './store.js';
 import type { ProblemStatus, SupportedLanguage } from '../shared/types.js';
@@ -192,6 +193,7 @@ export function createApp() {
       code_snapshot?: string;
       failing_test_case?: string;
       error_output?: string;
+      error_tag?: string;
       student_note?: string;
     };
 
@@ -206,6 +208,7 @@ export function createApp() {
       code_snapshot: body.code_snapshot ?? '',
       failing_test_case: body.failing_test_case,
       error_output: body.error_output,
+      error_tag: body.error_tag,
       student_note: body.student_note ?? '',
     });
 
@@ -213,6 +216,15 @@ export function createApp() {
       snapshot,
       summary: getDashboardSummary(),
     });
+  });
+
+  app.post('/api/mentor/upvote/:id', (req, res) => {
+    const updated = upvoteMentorDoubt(req.params.id);
+    if (!updated) {
+      res.status(404).json({ error: 'Doubt snapshot not found' });
+      return;
+    }
+    res.json({ snapshot: updated });
   });
 
   app.post('/api/mentor/resolve/:id', (req, res) => {

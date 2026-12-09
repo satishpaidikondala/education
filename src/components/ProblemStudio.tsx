@@ -7,26 +7,28 @@ import { python } from '@codemirror/lang-python';
 import { oneDark } from '@codemirror/theme-one-dark';
 import {
   ArrowLeft,
+  Bookmark,
   BookOpen,
   Briefcase,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Code2,
   Eye,
-  Flag,
   Lightbulb,
-  MessageSquare,
+  Lock,
+  MessageSquareWarning,
   Play,
+  Plus,
   RotateCcw,
   Send,
-  Sparkles,
   Terminal,
-  Video,
+  ThumbsUp,
+  Unlock,
   XCircle,
 } from 'lucide-react';
 import type {
   ExecuteCodeResponse,
+  MentorDoubtSnapshot,
   ProblemRecord,
   ProblemStatus,
   SupportedLanguage,
@@ -35,12 +37,13 @@ import type {
 import { executeCode, flagForMentor } from '../api';
 import { StateVisualizer } from './StateVisualizer';
 
-export type StudioTab = 'learn' | 'walkthrough' | 'code' | 'interview' | 'mentor';
+export type StudioSection = 'problem' | 'code' | 'mentor_issues';
 
 interface ProblemStudioProps {
   problem: ProblemRecord;
   progress?: UserProblemProgress;
-  initialTab?: StudioTab;
+  mentorDoubts: MentorDoubtSnapshot[];
+  initialSection?: StudioSection;
   hasPrev?: boolean;
   hasNext?: boolean;
   onPrevProblem?: () => void;
@@ -55,6 +58,8 @@ interface ProblemStudioProps {
     language?: SupportedLanguage;
     code?: string;
   }) => Promise<void>;
+  onUpvoteDoubt: (id: string) => Promise<void>;
+  onResolveDoubt: (id: string, reply: string) => Promise<void>;
   onDoubtFlagged: () => Promise<void>;
 }
 
@@ -75,10 +80,13 @@ function loadDraftOrStarter(
   return progress?.saved_code?.[lang] ?? problem.starter_code[lang];
 }
 
+const ERROR_TAGS = ['Wrong Pattern', 'Edge Case', 'TLE', 'Syntax'] as const;
+
 export function ProblemStudio({
   problem,
   progress,
-  initialTab = 'code',
+  mentorDoubts,
+  initialSection = 'code',
   hasPrev = false,
   hasNext = false,
   onPrevProblem,
@@ -86,9 +94,11 @@ export function ProblemStudio({
   onBack,
   onOpenCheatSheet,
   onSaveProgress,
+  onUpvoteDoubt,
+  onResolveDoubt,
   onDoubtFlagged,
 }: ProblemStudioProps) {
-  const [activeTab, setActiveTab] = useState<StudioTab>(initialTab);
+  const [section, setSection] = useState<StudioSection>(initialSection);
   const [language, setLanguage] = useState<SupportedLanguage>(progress?.language ?? 'python');
   const [codeByLang, setCodeByLang] = useState<Record<SupportedLanguage, string>>(() => ({
     python: loadDraftOrStarter(problem, progress, 'python'),
@@ -98,8 +108,8 @@ export function ProblemStudio({
   }));
 
   useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab, problem.problem_id]);
+    setSection(initialSection);
+  }, [initialSection, problem.problem_id]);
 
   useEffect(() => {
     setLanguage(progress?.language ?? 'python');
@@ -112,23 +122,31 @@ export function ProblemStudio({
     setHintsUnlocked(progress?.hints_used ?? 0);
     setExecResult(null);
     setExecError(null);
+    setSelectedCaseTab(0);
+    setSelectedErrorTag('Edge Case');
+    setShowNewDoubtForm(false);
     setFlagSuccess(null);
     setFlagError(null);
   }, [problem.problem_id]);
 
   const [hintsUnlocked, setHintsUnlocked] = useState<number>(progress?.hints_used ?? 0);
-  const [approachTier, setApproachTier] = useState<'brute' | 'better' | 'optimal'>('optimal');
-  const [walkthroughLang, setWalkthroughLang] = useState<'python' | 'cpp' | 'java'>('python');
+  const [selectedCaseTab, setSelectedCaseTab] = useState<number>(0);
 
   const [running, setRunning] = useState(false);
   const [execResult, setExecResult] = useState<ExecuteCodeResponse | null>(null);
   const [execError, setExecError] = useState<string | null>(null);
+  const [selectedErrorTag, setSelectedErrorTag] = useState<string>('Edge Case');
   const [elapsedSec, setElapsedSec] = useState(0);
 
-  const [mentorNote, setMentorNote] = useState('');
+  // Mentor Issues inline doubt composer & replies
+  const [showNewDoubtForm, setShowNewDoubtForm] = useState(false);
+  const [doubtSummary, setDoubtSummary] = useState('');
+  const [doubtDetails, setDoubtDetails] = useState('');
   const [flagging, setFlagging] = useState(false);
   const [flagSuccess, setFlagSuccess] = useState<string | null>(null);
   const [flagError, setFlagError] = useState<string | null>(null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
 
   useEffect(() => {
     setElapsedSec(0);
@@ -161,9 +179,15 @@ export function ProblemStudio({
     }
   }, [language]);
 
+  const topicMentorIssues = useMemo(
+    () => mentorDoubts.filter((d) => d.week_number === problem.week_number),
+    [mentorDoubts, problem.week_number]
+  );
+
   const handleRun = async (mode: 'run' | 'submit') => {
     setRunning(true);
     setExecError(null);
+    setSelectedCaseTab(0);
     try {
       const res = await executeCode({
         problem_id: problem.problem_id,
@@ -173,9 +197,17 @@ export function ProblemStudio({
       });
       setExecResult(res);
 
+      if (res.status === 'Time Limit Exceeded') setSelectedErrorTag('TLE');
+      else if (res.status === 'Compilation Error') setSelectedErrorTag('Syntax');
+      else if (res.status === 'Wrong Answer') setSelectedErrorTag('Edge Case');
+
+      // Focus first failing test case tab when a failure occurs
+      const firstFailIdx = res.results.findIndex((r) => !r.passed);
+      if (firstFailIdx >= 0) setSelectedCaseTab(firstFailIdx);
+
       if (mode === 'submit' && res.status === 'Accepted') {
         const nextStatus: ProblemStatus =
-          hintsUnlocked >= 2 ? 'solved_with_hint' : 'solved_independently';
+          hintsUnlocked > 0 ? 'solved_with_hint' : 'solved_independently';
         await onSaveProgress({
           problem_id: problem.problem_id,
           status: nextStatus,
@@ -192,11 +224,16 @@ export function ProblemStudio({
     }
   };
 
-  const handleFlagMentor = async () => {
+  const handleFlagMentor = async (e: React.FormEvent) => {
+    e.preventDefault();
     setFlagging(true);
     setFlagSuccess(null);
     setFlagError(null);
     const failing = execResult?.results.find((r) => !r.passed);
+    const note = doubtDetails.trim()
+      ? `${doubtSummary.trim()} — ${doubtDetails.trim()}`
+      : doubtSummary.trim() || `Need help with ${problem.title} (${problem.pattern_tag}).`;
+
     try {
       await flagForMentor({
         problem_id: problem.problem_id,
@@ -206,14 +243,16 @@ export function ProblemStudio({
           ? `${failing.input_display} -> expected ${failing.expected_display}, got ${failing.actual_display}`
           : undefined,
         error_output: execResult?.compile_output || failing?.stderr || execResult?.status,
-        student_note:
-          mentorNote.trim() || `Need help with ${problem.title} (${problem.pattern_tag}).`,
+        error_tag: selectedErrorTag,
+        student_note: note,
       });
       await onDoubtFlagged();
-      setFlagSuccess('Snapshot added to the Mentor Doubt Queue.');
-      setMentorNote('');
+      setFlagSuccess('Doubt added to Mentor Issues queue.');
+      setDoubtSummary('');
+      setDoubtDetails('');
+      setShowNewDoubtForm(false);
     } catch (err) {
-      setFlagError(err instanceof Error ? err.message : 'Failed to submit doubt.');
+      setFlagError(err instanceof Error ? err.message : 'Failed to post issue.');
     } finally {
       setFlagging(false);
     }
@@ -226,23 +265,23 @@ export function ProblemStudio({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Studio Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+    <div className="flex h-screen w-screen flex-col bg-white">
+      {/* FULL-SCREEN STUDIO HEADER */}
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-2.5">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back
+            Back to Topics
           </button>
 
           <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             <button
               onClick={onPrevProblem}
               disabled={!hasPrev}
-              className="rounded-md p-1 text-slate-500 hover:bg-white hover:text-slate-900 disabled:opacity-30"
+              className="rounded-md p-1 text-slate-700 transition hover:bg-white hover:text-slate-900 disabled:opacity-35"
               title="Previous problem"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -250,38 +289,56 @@ export function ProblemStudio({
             <button
               onClick={onNextProblem}
               disabled={!hasNext}
-              className="rounded-md p-1 text-slate-500 hover:bg-white hover:text-slate-900 disabled:opacity-30"
+              className="rounded-md p-1 text-slate-700 transition hover:bg-white hover:text-slate-900 disabled:opacity-35"
               title="Next problem"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-sm font-semibold text-slate-900 sm:text-base">{problem.title}</h1>
-              <span
-                className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-                  problem.difficulty === 'Easy'
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : problem.difficulty === 'Medium'
-                      ? 'bg-amber-50 text-amber-700'
-                      : 'bg-rose-50 text-rose-700'
-                }`}
-              >
-                {problem.difficulty}
-              </span>
-              <span className="rounded-md border border-blue-100 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
-                {problem.pattern_tag}
-              </span>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-bold text-slate-900">{problem.title}</h2>
+            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-600">
+              {problem.pattern_tag}
+            </span>
+            <span
+              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                problem.difficulty === 'Easy'
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : problem.difficulty === 'Medium'
+                    ? 'bg-amber-50 text-amber-700'
+                    : 'bg-rose-50 text-rose-700'
+              }`}
+            >
+              {problem.difficulty}
+            </span>
+            <span className="hidden text-xs text-slate-400 md:inline">
+              • {problem.company_tags.slice(0, 4).join(' • ')}
+            </span>
           </div>
         </div>
 
+        {/* Right Studio Utilities */}
         <div className="flex items-center gap-2">
           <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 tabular-nums">
             {formatTimer(elapsedSec)}
           </span>
+
+          <button
+            onClick={() =>
+              onOpenCheatSheet(
+                problem.week_number >= 11
+                  ? 'week-12'
+                  : problem.week_number >= 6
+                    ? 'week-6'
+                    : 'week-1'
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-slate-50"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-blue-600" />
+            <span className="hidden sm:inline">Reference Sheet</span>
+          </button>
 
           <button
             onClick={() =>
@@ -294,533 +351,637 @@ export function ProblemStudio({
                 code: currentCode,
               })
             }
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
               progress?.status === 'needs_revision'
-                ? 'border-blue-300 bg-blue-50 text-blue-700'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                ? 'border-amber-300 bg-amber-50 text-amber-800'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
-            title="Bookmark for revision"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            {progress?.status === 'needs_revision' ? 'Bookmarked' : 'Bookmark'}
-          </button>
-
-          <button
-            onClick={() =>
-              onOpenCheatSheet(
-                problem.week_number >= 11
-                  ? 'week-12'
-                  : problem.week_number >= 6
-                    ? 'week-6'
-                    : 'week-1'
-              )
-            }
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-300 hover:text-blue-700"
-          >
-            <BookOpen className="h-3.5 w-3.5 text-blue-600" />
-            Cheat Sheet
+            <Bookmark className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              {progress?.status === 'needs_revision' ? 'Bookmarked' : 'Bookmark'}
+            </span>
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Clean 5-Tab Studio Switcher */}
-      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
-        {(
-          [
-            { id: 'learn', label: 'Learn', icon: Eye },
-            { id: 'walkthrough', label: 'Walkthrough', icon: Video },
-            { id: 'code', label: 'Code & Test', icon: Code2 },
-            { id: 'interview', label: 'Interview', icon: Briefcase },
-            { id: 'mentor', label: 'Ask Mentor', icon: MessageSquare },
-          ] as const
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
-                active
-                  ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* TAB 1: Learn */}
-      {activeTab === 'learn' && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-blue-700">
-                <Sparkles className="h-4 w-4" />
-                Pattern Cue
-              </div>
-              <p className="mt-1.5 text-sm font-medium text-slate-900">{problem.pattern_trigger}</p>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Key Concept</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                {problem.concept_summary}
-              </p>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Problem Statement</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{problem.description}</p>
-            </div>
-
-            <div className="space-y-2">
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Examples
-              </h4>
-              {problem.examples.map((ex, i) => (
-                <div
-                  key={i}
-                  className="rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs"
-                >
-                  <div className="text-slate-700">
-                    <span className="text-slate-500">Input: </span>
-                    {ex.input}
-                  </div>
-                  <div className="mt-1 font-medium text-blue-700">
-                    <span className="text-slate-500">Output: </span>
-                    {ex.output}
-                  </div>
-                  {ex.explanation && (
-                    <div className="mt-1 font-sans text-slate-500">{ex.explanation}</div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <StateVisualizer visualizerType={problem.visualizer_type} />
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Constraints
-              </h4>
-              <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-slate-700">
-                {problem.constraints.map((c, idx) => (
-                  <li key={idx}>{c}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 2: Walkthrough */}
-      {activeTab === 'walkthrough' && (
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                Approach Comparison (Brute → Better → Optimal)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Compare complexity and code across Python, C++, and Java
-              </p>
-            </div>
-            <a
-              href={problem.video_walkthrough_url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-            >
-              <Video className="h-4 w-4" />
-              Watch Walkthrough
-            </a>
-          </div>
-
-          <div className="grid gap-3 md:grid-cols-3">
-            {(['brute', 'better', 'optimal'] as const).map((tier) => {
-              const app = problem.approaches[tier];
-              const selected = approachTier === tier;
+      {/* FULL-SCREEN BODY: SLIM LEFT STUDIO RAIL + FULL-HEIGHT WORKSPACE */}
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+        <aside className="flex shrink-0 flex-col justify-between border-b border-slate-200 bg-slate-50/80 p-3 sm:w-48 sm:border-b-0 sm:border-r">
+          <div className="flex gap-1 overflow-x-auto sm:flex-col sm:space-y-1">
+            {(
+              [
+                { id: 'problem', label: 'Problem & Pattern', icon: Eye },
+                { id: 'code', label: 'Code & Test', icon: Terminal },
+                {
+                  id: 'mentor_issues',
+                  label: 'Mentor Issues',
+                  badge: topicMentorIssues.length,
+                  icon: MessageSquareWarning,
+                },
+              ] as const
+            ).map((nav) => {
+              const Icon = nav.icon;
+              const active = section === nav.id;
               return (
                 <button
-                  key={tier}
-                  onClick={() => setApproachTier(tier)}
-                  className={`rounded-xl border p-4 text-left transition ${
-                    selected
-                      ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/20'
-                      : 'border-slate-200 bg-slate-50/60 hover:border-slate-300'
+                  key={nav.id}
+                  onClick={() => setSection(nav.id)}
+                  className={`flex shrink-0 items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition sm:w-full ${
+                    active
+                      ? 'bg-blue-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
-                      {tier === 'brute' ? 'Brute Force' : tier === 'better' ? 'Better' : 'Optimal'}
+                  <span className="flex items-center gap-2">
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{nav.label}</span>
+                  </span>
+                  {'badge' in nav && nav.badge !== undefined && (
+                    <span
+                      className={`ml-1.5 rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                        active ? 'bg-blue-500 text-white' : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {nav.badge}
                     </span>
-                    <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-700 ring-1 ring-slate-200">
-                      {app.time}
-                    </span>
-                  </div>
-                  <div className="mt-1 font-mono text-[11px] text-slate-500">Space: {app.space}</div>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-700">{app.summary}</p>
+                  )}
                 </button>
               );
             })}
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5">
-              <span className="text-xs font-semibold text-slate-200">
-                {approachTier.toUpperCase()} Solution
-              </span>
-              <div className="flex gap-1">
-                {(['python', 'cpp', 'java'] as const).map((lang) => (
-                  <button
-                    key={lang}
-                    onClick={() => setWalkthroughLang(lang)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-semibold uppercase ${
-                      walkthroughLang === lang
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {lang === 'cpp' ? 'C++' : lang}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-emerald-300">
-              <code>{problem.approaches[approachTier].code[walkthroughLang]}</code>
-            </pre>
+          <div className="hidden rounded-xl border border-slate-200 bg-white p-3 text-[11px] leading-relaxed text-slate-500 sm:block">
+            <p className="font-bold text-slate-700">Live Mentor Loop</p>
+            <p className="mt-0.5">
+              Issues raised here sync your code snapshot to Sunday’s live class.
+            </p>
           </div>
-        </div>
-      )}
+        </aside>
 
-      {/* TAB 3: Code & Test */}
-      {activeTab === 'code' && (
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:col-span-5">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Description</h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{problem.description}</p>
-            </div>
-
-            <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3">
-              <div className="text-[11px] font-semibold uppercase text-blue-700">Pattern Cue</div>
-              <p className="mt-0.5 text-xs text-slate-800">{problem.pattern_trigger}</p>
-            </div>
-
-            <div className="space-y-2">
-              <div className="text-[11px] font-semibold uppercase text-slate-500">Examples</div>
-              {problem.examples.map((ex, i) => (
-                <div
-                  key={i}
-                  className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px]"
-                >
-                  <div className="text-slate-700">In: {ex.input}</div>
-                  <div className="font-medium text-blue-700">Out: {ex.output}</div>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 tabular-nums">
-                  <Lightbulb className="h-4 w-4 text-blue-600" />
-                  Hints ({hintsUnlocked}/3)
-                </div>
-                {hintsUnlocked < 3 && (
-                  <button
-                    onClick={() => setHintsUnlocked((h) => Math.min(3, h + 1))}
-                    className="rounded-md bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
-                  >
-                    Reveal Hint {hintsUnlocked + 1}
-                  </button>
-                )}
+        {/* Dynamic Section Body */}
+        <div className="min-w-0 flex-1 overflow-y-auto p-5">
+          {/* 1. PROBLEM & PATTERN */}
+          {section === 'problem' && (
+            <div className="mx-auto max-w-5xl space-y-4">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">
+                  Pattern Recognition Trigger
+                </p>
+                <p className="mt-1 text-sm font-medium text-slate-900">{problem.pattern_trigger}</p>
               </div>
 
-              <div className="space-y-2">
-                {(['Hint 1: Pattern', 'Hint 2: Data Structure', 'Hint 3: Steps'] as const).map(
-                  (label, idx) => {
-                    const unlocked = idx < hintsUnlocked;
-                    return (
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Problem Statement
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                      {problem.description}
+                    </p>
+                  </div>
+
+                  <div>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Key Concept
+                    </h4>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                      {problem.concept_summary}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Examples
+                    </h4>
+                    {problem.examples.map((ex, i) => (
                       <div
-                        key={label}
-                        className={`rounded-lg border p-2.5 text-xs ${
-                          unlocked
-                            ? 'border-blue-200 bg-blue-50 text-slate-800'
-                            : 'border-slate-200 bg-white text-slate-400'
-                        }`}
+                        key={i}
+                        className="rounded-lg border border-slate-200 bg-white p-3 font-mono text-xs"
                       >
-                        <div className="text-[11px] font-semibold">{label}</div>
-                        <div className="mt-1">
-                          {unlocked ? problem.hints[idx] : 'Locked — try thinking first.'}
+                        <div className="text-slate-700">Input: {ex.input}</div>
+                        <div className="mt-1 font-semibold text-blue-700">Output: {ex.output}</div>
+                        {ex.explanation && (
+                          <div className="mt-1 font-sans text-slate-500">{ex.explanation}</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <StateVisualizer visualizerType={problem.visualizer_type} />
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <Briefcase className="h-3.5 w-3.5 text-blue-600" />
+                      Interview Follow-Up &amp; Constraints
+                    </div>
+                    <p className="mt-2 text-xs font-medium text-slate-800">
+                      {problem.interview_followup}
+                    </p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-[11px] text-slate-600">
+                      {problem.constraints.map((c, idx) => (
+                        <li key={idx}>{c}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2. FULL-HEIGHT SPLIT CODE & TEST ARENA */}
+          {section === 'code' && (
+            <div className="grid h-full grid-cols-1 gap-5 lg:grid-cols-12">
+              <div className="flex flex-col gap-3 overflow-y-auto pr-1 lg:col-span-5">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Prompt
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                    {problem.description}
+                  </p>
+
+                  <div className="mt-3 space-y-2">
+                    {problem.examples.map((ex, i) => (
+                      <div
+                        key={i}
+                        className="rounded-lg border border-slate-200/90 bg-white px-3 py-2 font-mono text-[11px]"
+                      >
+                        <div className="text-slate-700">
+                          <span className="font-semibold text-slate-400">In: </span>
+                          {ex.input}
+                        </div>
+                        <div className="font-semibold text-blue-700">
+                          <span className="font-semibold text-slate-400">Out: </span>
+                          {ex.output}
                         </div>
                       </div>
-                    );
-                  }
-                )}
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 tabular-nums">
+                      <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
+                      Hint Ladder ({hintsUnlocked}/3)
+                    </span>
+                    {hintsUnlocked < 3 && (
+                      <button
+                        onClick={() => setHintsUnlocked((h) => Math.min(3, h + 1))}
+                        className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
+                      >
+                        Reveal Hint {hintsUnlocked + 1}
+                      </button>
+                    )}
+                  </div>
+                  {(['Hint 1: Pattern', 'Hint 2: Data Structure', 'Hint 3: Steps'] as const).map(
+                    (label, idx) => {
+                      const unlocked = idx < hintsUnlocked;
+                      return (
+                        <div
+                          key={label}
+                          className={`rounded-lg border p-2.5 text-xs ${
+                            unlocked
+                              ? 'border-amber-200 bg-amber-50/70 text-slate-800'
+                              : 'border-slate-200/80 bg-slate-50 text-slate-400'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between font-semibold">
+                            <span>{label}</span>
+                            {unlocked ? (
+                              <Unlock className="h-3 w-3 text-amber-600" />
+                            ) : (
+                              <Lock className="h-3 w-3 text-slate-400" />
+                            )}
+                          </div>
+                          <div className="mt-1 text-[11px]">
+                            {unlocked ? problem.hints[idx] : 'Locked — attempt independently first'}
+                          </div>
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+
+              <div className="flex min-h-[520px] flex-col gap-3 lg:col-span-7">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
+                    <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs">
+                      {(
+                        [
+                          { id: 'python', label: 'Python' },
+                          { id: 'cpp', label: 'C++' },
+                          { id: 'java', label: 'Java' },
+                          { id: 'javascript', label: 'JS' },
+                        ] as const
+                      ).map((lang) => (
+                        <button
+                          key={lang.id}
+                          onClick={() => setLanguage(lang.id)}
+                          className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                            language === lang.id
+                              ? 'bg-blue-600 text-white'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {lang.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          handleCodeChange(problem.starter_code[language]);
+                          setExecResult(null);
+                          setExecError(null);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Reset
+                      </button>
+                      <button
+                        onClick={() => handleRun('run')}
+                        disabled={running}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        Run
+                      </button>
+                      <button
+                        onClick={() => handleRun('submit')}
+                        disabled={running}
+                        className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        {running ? 'Running...' : 'Submit'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="min-h-[300px] flex-1 overflow-auto bg-[#282c34]">
+                    <CodeMirror
+                      value={currentCode}
+                      height="100%"
+                      minHeight="300px"
+                      theme={oneDark}
+                      extensions={cmExtensions}
+                      onChange={handleCodeChange}
+                    />
+                  </div>
+                </div>
+
+                {/* Structured Case 1 / Case 2 & Execution Diagnostic Console */}
+                <div className="shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Terminal className="h-3.5 w-3.5 text-slate-500" />
+                      <span className="text-xs font-bold text-slate-700">Test Cases:</span>
+                      {(execResult && execResult.results.length > 0
+                        ? execResult.results.map((r, idx) => ({
+                            idx,
+                            label: r.label,
+                            isHidden: r.is_hidden,
+                            passed: r.passed as boolean | undefined,
+                          }))
+                        : problem.examples.map((_, idx) => ({
+                            idx,
+                            label: `Case ${idx + 1}`,
+                            isHidden: false,
+                            passed: undefined as boolean | undefined,
+                          }))
+                      ).map((tab) => (
+                        <button
+                          key={tab.idx}
+                          onClick={() => setSelectedCaseTab(tab.idx)}
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                            selectedCaseTab === tab.idx
+                              ? 'bg-white text-blue-600 shadow-2xs ring-1 ring-slate-200'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {tab.passed === true && (
+                            <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                          )}
+                          {tab.passed === false && (
+                            <XCircle className="h-3 w-3 text-rose-600" />
+                          )}
+                          <span>{tab.label}</span>
+                          {tab.isHidden && (
+                            <span className="text-[9px] text-slate-400">Hidden</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+
+                    {execResult ? (
+                      <div className="flex items-center gap-2 text-xs tabular-nums">
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                            execResult.status === 'Accepted'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-rose-100 text-rose-800'
+                          }`}
+                        >
+                          {execResult.status} ({execResult.passed_count}/{execResult.total_count})
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {execResult.runtime_ms}ms
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">Multi-Language Sandbox</span>
+                    )}
+                  </div>
+
+                  {execError && (
+                    <div className="mt-2.5 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
+                      {execError}
+                    </div>
+                  )}
+
+                  {execResult?.compile_output && (
+                    <pre className="mt-2.5 whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 p-2.5 font-mono text-xs text-rose-800">
+                      {execResult.compile_output}
+                    </pre>
+                  )}
+
+                  {/* Selected Case Input / Expected / Actual */}
+                  {execResult && execResult.results.length > 0 ? (
+                    (() => {
+                      const activeCase =
+                        execResult.results[selectedCaseTab] ?? execResult.results[0];
+                      return (
+                        <div className="mt-2.5 grid grid-cols-1 gap-2 font-mono text-[11px] sm:grid-cols-3">
+                          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                            <span className="text-slate-400">Input: </span>
+                            <span className="text-slate-800">{activeCase.input_display}</span>
+                          </div>
+                          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                            <span className="text-slate-400">Expected: </span>
+                            <span className="text-emerald-700">{activeCase.expected_display}</span>
+                          </div>
+                          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                            <span className="text-slate-400">Actual: </span>
+                            <span
+                              className={
+                                activeCase.passed ? 'text-emerald-700' : 'text-rose-700'
+                              }
+                            >
+                              {activeCase.actual_display}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    problem.examples[selectedCaseTab] && (
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 font-mono text-[11px] sm:grid-cols-2">
+                        <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                          <span className="text-slate-400">Input: </span>
+                          <span className="text-slate-800">
+                            {problem.examples[selectedCaseTab].input}
+                          </span>
+                        </div>
+                        <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                          <span className="text-slate-400">Expected: </span>
+                          <span className="text-emerald-700">
+                            {problem.examples[selectedCaseTab].output}
+                          </span>
+                        </div>
+                      </div>
+                    )
+                  )}
+
+                  {/* 1-Click Error Root-Cause Tagging when tests fail */}
+                  {execResult && execResult.status !== 'Accepted' && (
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-semibold text-slate-700">
+                          Tag failure:
+                        </span>
+                        {ERROR_TAGS.map((tag) => (
+                          <button
+                            key={tag}
+                            onClick={() => setSelectedErrorTag(tag)}
+                            className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                              selectedErrorTag === tag
+                                ? 'border-blue-600 bg-blue-600 text-white'
+                                : 'border-slate-200 bg-white text-slate-600'
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        onClick={() => {
+                          setShowNewDoubtForm(true);
+                          setSection('mentor_issues');
+                        }}
+                        className="text-[11px] font-semibold text-blue-700 hover:underline"
+                      >
+                        + Raise in Mentor Issues →
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
-          <div className="flex flex-col gap-3 lg:col-span-7">
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3.5 py-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px]">
-                    {(
-                      [
-                        { id: 'python', label: 'Python' },
-                        { id: 'javascript', label: 'JS' },
-                        { id: 'cpp', label: 'C++' },
-                        { id: 'java', label: 'Java' },
-                      ] as const
-                    ).map((lang) => (
+          {/* 3. MENTOR ISSUES (Includes Inline + Raise Doubt Composer) */}
+          {section === 'mentor_issues' && (
+            <div className="mx-auto max-w-3xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Cohort Mentor Issues • {problem.pattern_tag}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Upvote common blockers or raise a doubt with your {language.toUpperCase()} code
+                    snapshot
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowNewDoubtForm((v) => !v);
+                    setFlagError(null);
+                    setFlagSuccess(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {showNewDoubtForm ? 'Cancel' : 'Raise Doubt'}
+                </button>
+              </div>
+
+              {flagSuccess && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">
+                  {flagSuccess}
+                </div>
+              )}
+
+              {showNewDoubtForm && (
+                <form
+                  onSubmit={handleFlagMentor}
+                  className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-4"
+                >
+                  <div className="flex flex-wrap gap-1.5">
+                    {ERROR_TAGS.map((tag) => (
                       <button
-                        key={lang.id}
-                        onClick={() => setLanguage(lang.id)}
-                        className={`rounded-md px-2.5 py-1 font-medium transition ${
-                          language === lang.id
-                            ? 'bg-blue-600 text-white'
-                            : 'text-slate-600 hover:text-slate-900'
+                        type="button"
+                        key={tag}
+                        onClick={() => setSelectedErrorTag(tag)}
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                          selectedErrorTag === tag
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : 'border-slate-200 bg-white text-slate-600'
                         }`}
                       >
-                        {lang.label}
+                        {tag}
                       </button>
                     ))}
                   </div>
-                  <button
-                    onClick={() => handleCodeChange(problem.starter_code[language])}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
-                  >
-                    Reset
-                  </button>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleRun('run')}
-                    disabled={running}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-                  >
-                    <Play className="h-3.5 w-3.5" />
-                    Run
-                  </button>
-                  <button
-                    onClick={() => handleRun('submit')}
-                    disabled={running}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    {running ? 'Running...' : 'Submit'}
-                  </button>
-                </div>
-              </div>
+                  <input
+                    type="text"
+                    required
+                    value={doubtSummary}
+                    onChange={(e) => setDoubtSummary(e.target.value)}
+                    placeholder={`Ask about ${problem.title} (auto-attaches your ${language.toUpperCase()} code snapshot)...`}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
 
-              <CodeMirror
-                value={currentCode}
-                height="340px"
-                theme={oneDark}
-                extensions={cmExtensions}
-                onChange={handleCodeChange}
-              />
-            </div>
+                  <textarea
+                    rows={2}
+                    value={doubtDetails}
+                    onChange={(e) => setDoubtDetails(e.target.value)}
+                    placeholder="Optional details: what have you tried or which edge case fails?"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                  <Terminal className="h-4 w-4 text-blue-600" />
-                  Test Results
-                </div>
-                {execResult && (
-                  <div className="flex items-center gap-2 text-xs tabular-nums">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                        execResult.status === 'Accepted'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-rose-50 text-rose-700'
-                      }`}
+                  {flagError && (
+                    <div className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
+                      {flagError}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-500">
+                      Attaches code snapshot
+                      {execResult?.results.some((r) => !r.passed) ? ' + failing test case' : ''}
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={flagging}
+                      className="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
                     >
-                      {execResult.status} ({execResult.passed_count}/{execResult.total_count})
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-500">
-                      {execResult.runtime_ms}ms
-                    </span>
+                      {flagging ? 'Submitting...' : 'Submit to Mentor Queue'}
+                    </button>
                   </div>
-                )}
-              </div>
+                </form>
+              )}
 
-              {execError && (
-                <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-                  {execError}
+              {topicMentorIssues.length === 0 ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
+                  No open doubts raised for this topic yet.
                 </div>
-              )}
-
-              {!execResult && !execError && (
-                <div className="py-6 text-center text-xs text-slate-400">
-                  Run sample tests or submit to check all test cases.
-                </div>
-              )}
-
-              {execResult?.compile_output && (
-                <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-rose-200 bg-rose-50 p-3 font-mono text-xs text-rose-800">
-                  {execResult.compile_output}
-                </pre>
-              )}
-
-              {execResult && execResult.results.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  {execResult.results.map((r) => (
-                    <div
-                      key={r.test_id}
-                      className={`rounded-lg border p-3 text-xs ${
-                        r.passed
-                          ? 'border-emerald-200 bg-emerald-50/60'
-                          : 'border-rose-200 bg-rose-50/70'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 font-semibold">
-                          {r.passed ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-rose-600" />
-                          )}
-                          <span className="text-slate-900">{r.label}</span>
-                          {r.is_hidden && (
-                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-slate-600 ring-1 ring-slate-200">
-                              Hidden
+              ) : (
+                topicMentorIssues.map((issue) => (
+                  <div
+                    key={issue.id}
+                    className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          <span className="font-bold text-blue-600">{issue.problem_title}</span>
+                          {issue.error_tag && (
+                            <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-semibold text-slate-700">
+                              {issue.error_tag}
                             </span>
                           )}
+                          <span
+                            className={`rounded px-1.5 py-0.5 font-semibold ${
+                              issue.status === 'reviewed'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {issue.status === 'reviewed'
+                              ? 'Resolved by Mentor'
+                              : 'Queued for Live Class'}
+                          </span>
                         </div>
-                        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                          {r.runtime_ms}ms
-                        </span>
+                        <p className="mt-1.5 text-xs font-bold text-slate-900">
+                          {issue.student_note}
+                        </p>
                       </div>
-                      <div className="mt-2 grid gap-1 font-mono text-[11px] text-slate-700">
-                        <div>Input: {r.input_display}</div>
-                        <div>Expected: {r.expected_display}</div>
-                        <div className={r.passed ? 'text-emerald-700' : 'text-rose-700'}>
-                          Actual: {r.actual_display}
-                        </div>
-                        {r.stderr && <div className="text-rose-700">Stderr: {r.stderr}</div>}
-                      </div>
+
+                      <button
+                        onClick={() => void onUpvoteDoubt(issue.id)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 tabular-nums"
+                      >
+                        <ThumbsUp className="h-3 w-3 text-blue-600" />
+                        {issue.upvotes ?? 1}
+                      </button>
                     </div>
-                  ))}
-                </div>
+
+                    {issue.failing_test_case && (
+                      <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 font-mono text-[11px] text-rose-800">
+                        Failing: {issue.failing_test_case}
+                      </div>
+                    )}
+
+                    {issue.mentor_reply ? (
+                      <div className="rounded-lg border border-emerald-200 bg-white p-3 text-xs text-slate-700">
+                        <span className="font-bold text-emerald-700">Mentor Resolution: </span>
+                        {issue.mentor_reply}
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={replyDrafts[issue.id] ?? ''}
+                          onChange={(e) =>
+                            setReplyDrafts((p) => ({ ...p, [issue.id]: e.target.value }))
+                          }
+                          placeholder="Add mentor resolution note..."
+                          className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                        />
+                        <button
+                          disabled={resolvingId === issue.id}
+                          onClick={async () => {
+                            setResolvingId(issue.id);
+                            try {
+                              await onResolveDoubt(
+                                issue.id,
+                                replyDrafts[issue.id] || 'Reviewed in live class.'
+                              );
+                            } finally {
+                              setResolvingId(null);
+                            }
+                          }}
+                          className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                        >
+                          Resolve
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))
               )}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: Interview */}
-      {activeTab === 'interview' && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Asked By</h2>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {problem.company_tags.map((c) => (
-                  <span
-                    key={c}
-                    className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
-                  >
-                    {c}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-4">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
-                Common Follow-Up
-              </h3>
-              <p className="mt-1.5 text-sm text-slate-800">{problem.interview_followup}</p>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <h2 className="text-sm font-semibold text-slate-900">Interview Variations</h2>
-            <ul className="mt-3 space-y-2">
-              {problem.interview_variations.map((v, idx) => (
-                <li
-                  key={idx}
-                  className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700"
-                >
-                  <span className="mr-2 font-mono font-bold text-blue-600">#{idx + 1}</span>
-                  {v}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 5: Ask Mentor */}
-      {activeTab === 'mentor' && (
-        <div className="max-w-3xl space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Flag className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">Ask a Mentor</h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Sends your current <strong>{language.toUpperCase()}</strong> code
-                {execResult?.results.some((r) => !r.passed)
-                  ? ' and latest failing test case'
-                  : ''}{' '}
-                to the mentor queue.
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700">Your Question</label>
-            <textarea
-              rows={3}
-              value={mentorNote}
-              onChange={(e) => setMentorNote(e.target.value)}
-              placeholder="Describe what edge case or step you are stuck on..."
-              className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div className="rounded-lg border border-slate-200 bg-slate-900 p-3">
-            <div className="mb-1.5 text-[11px] font-semibold text-slate-400">
-              Code Snapshot ({language.toUpperCase()})
-            </div>
-            <pre className="max-h-40 overflow-auto font-mono text-[11px] text-slate-200">
-              <code>{currentCode}</code>
-            </pre>
-          </div>
-
-          {flagError && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-              {flagError}
-            </div>
           )}
-
-          {flagSuccess && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-700">
-              {flagSuccess}
-            </div>
-          )}
-
-          <button
-            onClick={handleFlagMentor}
-            disabled={flagging}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            <Flag className="h-4 w-4" />
-            {flagging ? 'Submitting...' : 'Submit Question'}
-          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

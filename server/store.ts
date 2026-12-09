@@ -138,9 +138,30 @@ function createInitialSeed(): DatabaseState {
       code_snapshot: `def searchRotated(nums, target):\n    l, r = 0, len(nums) - 1\n    while l <= r:\n        m = (l + r) // 2\n        if nums[m] == target:\n            return m\n        if nums[l] < nums[m]:  # Bug: should be <= when l == m\n            if nums[l] <= target < nums[m]: r = m - 1\n            else: l = m + 1\n        else:\n            if nums[m] < target <= nums[r]: l = m + 1\n            else: r = m - 1\n    return -1`,
       failing_test_case: '[3, 1], target = 1 -> expected 1, got -1',
       error_output: 'Wrong Answer on 2-element rotated array',
+      error_tag: 'Edge Case',
+      upvotes: 11,
       student_note: 'Why does nums[l] < nums[m] fail on [3, 1] when l=0, r=1, m=0?',
       created_at: yesterday.toISOString(),
       status: 'queued',
+    },
+    {
+      id: 'doubt-seed-2',
+      user_id: 'stu_1018',
+      problem_id: 'dsa-w1-01',
+      problem_title: 'Two Sum',
+      week_number: 1,
+      pattern_tag: 'Hashing & Complement Lookup',
+      language: 'python',
+      code_snapshot: `def twoSum(nums, target):\n    seen = {x: i for i, x in enumerate(nums)}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [i, seen[target - x]]`,
+      failing_test_case: '[3, 2, 4], target = 6 -> returned [0, 0]',
+      error_output: 'Wrong Answer: reused index 0 twice',
+      error_tag: 'Edge Case',
+      upvotes: 14,
+      student_note: 'Why do we insert into HashMap AFTER checking (target - nums[i]) instead of pre-populating?',
+      created_at: twoDaysAgo.toISOString(),
+      status: 'reviewed',
+      mentor_reply:
+        'Pre-populating or inserting before checking lets index i match with itself when target = 2 * nums[i]. Checking first and inserting after guarantees distinct indices.',
     },
   ];
 
@@ -256,6 +277,7 @@ export function addMentorDoubt(input: {
   code_snapshot: string;
   failing_test_case?: string;
   error_output?: string;
+  error_tag?: string;
   student_note: string;
 }): MentorDoubtSnapshot {
   const db = loadDb();
@@ -271,6 +293,8 @@ export function addMentorDoubt(input: {
     code_snapshot: input.code_snapshot,
     failing_test_case: input.failing_test_case,
     error_output: input.error_output,
+    error_tag: input.error_tag,
+    upvotes: 1,
     student_note: input.student_note.trim() || 'Need help debugging this edge case.',
     created_at: new Date().toISOString(),
     status: 'queued',
@@ -306,6 +330,15 @@ export function resolveMentorDoubt(id: string, mentor_reply: string): MentorDoub
   if (!item) return null;
   item.status = 'reviewed';
   item.mentor_reply = mentor_reply;
+  saveDb(db);
+  return item;
+}
+
+export function upvoteMentorDoubt(id: string): MentorDoubtSnapshot | null {
+  const db = loadDb();
+  const item = db.mentorQueue.find((d) => d.id === id);
+  if (!item) return null;
+  item.upvotes = (item.upvotes ?? 1) + 1;
   saveDb(db);
   return item;
 }

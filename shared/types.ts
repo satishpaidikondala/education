@@ -135,6 +135,8 @@ export interface MentorDoubtSnapshot {
   code_snapshot: string;
   failing_test_case?: string;
   error_output?: string;
+  error_tag?: string;
+  upvotes: number;
   student_note: string;
   created_at: string;
   status: 'queued' | 'reviewed';
