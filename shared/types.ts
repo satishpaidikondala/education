@@ -71,15 +71,6 @@ export interface ProblemRecord {
   test_cases: TestCase[];
 }
 
-export interface MicroLesson {
-  id: string;
-  title: string;
-  type: 'video' | 'visual_guide';
-  durationMinutes: number;
-  url: string;
-  summary: string;
-}
-
 export interface WeekCurriculum {
   week_number: number;
   theme: string;
@@ -90,7 +81,6 @@ export interface WeekCurriculum {
   };
   estimated_hours: string;
   weekend_mentor_focus: string;
-  micro_lessons: MicroLesson[];
   cheat_sheet_id?: 'week-1' | 'week-6' | 'week-12';
   unlock_dependencies: number[];
 }

@@ -16,7 +16,6 @@ import {
   resolveMentorDoubt,
   updateProblemProgress,
   upvoteMentorDoubt,
-  type SpacedRepetitionItem,
 } from './api';
 import { CheatSheetDrawer } from './components/CheatSheetDrawer';
 import { RoadmapView } from './components/RoadmapView';
@@ -26,35 +25,17 @@ const ProblemStudio = lazy(() =>
   import('./components/ProblemStudio').then((m) => ({ default: m.ProblemStudio }))
 );
 
-const LESSONS_STORAGE_KEY = 'dsa_completed_lessons_v1';
-
-function loadCompletedLessons(): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(LESSONS_STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as Record<string, boolean>;
-  } catch {
-    // ignore storage failures
-  }
-  return { 'w1-l1': true, 'w2-l1': true };
-}
-
 export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [weeks, setWeeks] = useState<WeekCurriculum[]>([]);
   const [problems, setProblems] = useState<ProblemRecord[]>([]);
   const [progress, setProgress] = useState<Record<string, UserProblemProgress>>({});
-  const [spacedRepetition, setSpacedRepetition] = useState<SpacedRepetitionItem[]>([]);
   const [mentorDoubts, setMentorDoubts] = useState<MentorDoubtSnapshot[]>([]);
 
   const [selectedTopic, setSelectedTopic] = useState<number>(1);
-  const [workspaceView, setWorkspaceView] = useState<'problems' | 'lessons'>('problems');
-  const [completedLessons, setCompletedLessons] =
-    useState<Record<string, boolean>>(loadCompletedLessons);
 
   // Global cross-topic filters
   const [top100Only, setTop100Only] = useState(false);
-  const [revisionOnly, setRevisionOnly] = useState(false);
-  const [quotaFilter, setQuotaFilter] = useState<'core' | 'stretch' | null>(null);
   const [difficultyFilter, setDifficultyFilter] = useState<'Easy' | 'Medium' | 'Hard' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -76,7 +57,6 @@ export function App() {
       setWeeks(curr.weeks);
       setProblems(probs.problems);
       setProgress(prog.progress);
-      setSpacedRepetition(prog.spaced_repetition);
       setMentorDoubts(mentor.doubts);
       setError(null);
     } catch (err) {
@@ -100,22 +80,8 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const toggleLessonDone = (lessonId: string) => {
-    setCompletedLessons((prev) => {
-      const next = { ...prev, [lessonId]: !prev[lessonId] };
-      try {
-        localStorage.setItem(LESSONS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
-
   const resetAllFilters = useCallback(() => {
     setTop100Only(false);
-    setRevisionOnly(false);
-    setQuotaFilter(null);
     setDifficultyFilter(null);
     setSearchQuery('');
   }, []);
@@ -123,7 +89,6 @@ export function App() {
   const handleSelectTopic = (topic: number) => {
     resetAllFilters();
     setSelectedTopic(topic);
-    setWorkspaceView('problems');
   };
 
   const topicThemeMap = useMemo(() => {
@@ -132,53 +97,31 @@ export function App() {
     return map;
   }, [weeks]);
 
-  const dueRevisionIds = useMemo(
-    () => new Set(spacedRepetition.filter((r) => r.is_due_now).map((r) => r.problem_id)),
-    [spacedRepetition]
-  );
-
-  const isRevisionProblem = useCallback(
-    (problemId: string) => {
-      const st = progress[problemId]?.status ?? 'unsolved';
-      return (
-        dueRevisionIds.has(problemId) ||
-        st === 'solved_with_hint' ||
-        st === 'needs_revision'
-      );
-    },
-    [dueRevisionIds, progress]
-  );
-
   const topicStats = useMemo(() => {
-    const map = new Map<number, { solved: number; inReview: number; total: number }>();
+    const map = new Map<number, { solved: number; total: number }>();
     for (const w of weeks) {
-      map.set(w.week_number, { solved: 0, inReview: 0, total: 0 });
+      map.set(w.week_number, { solved: 0, total: 0 });
     }
     for (const p of problems) {
       const s = map.get(p.week_number);
       if (!s) continue;
       s.total++;
       const st = progress[p.problem_id]?.status ?? 'unsolved';
-      if (st === 'solved_independently') s.solved++;
-      else if (isRevisionProblem(p.problem_id)) s.inReview++;
+      if (st === 'solved_independently' || st === 'solved_with_hint') s.solved++;
     }
     return map;
-  }, [weeks, problems, progress, isRevisionProblem]);
+  }, [weeks, problems, progress]);
 
-  const globalStats = useMemo(() => {
-    let mastered = 0;
-    let inReview = 0;
+  const globalSolvedCount = useMemo(() => {
+    let solved = 0;
     for (const p of problems) {
       const st = progress[p.problem_id]?.status ?? 'unsolved';
-      if (st === 'solved_independently') mastered++;
-      else if (isRevisionProblem(p.problem_id)) inReview++;
+      if (st === 'solved_independently' || st === 'solved_with_hint') solved++;
     }
-    return { mastered, inReview };
-  }, [problems, progress, isRevisionProblem]);
+    return solved;
+  }, [problems, progress]);
 
-  const isGlobalFilterActive = Boolean(
-    top100Only || revisionOnly || quotaFilter || difficultyFilter || searchQuery.trim()
-  );
+  const isGlobalFilterActive = Boolean(top100Only || difficultyFilter || searchQuery.trim());
 
   const displayedProblems = useMemo(() => {
     const sourceList = isGlobalFilterActive
@@ -187,9 +130,6 @@ export function App() {
 
     return sourceList.filter((p) => {
       if (top100Only && !p.is_last_minute_100) return false;
-      if (revisionOnly && !isRevisionProblem(p.problem_id)) return false;
-      if (quotaFilter === 'core' && !p.is_must_do) return false;
-      if (quotaFilter === 'stretch' && p.is_must_do) return false;
       if (difficultyFilter && p.difficulty !== difficultyFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -208,9 +148,6 @@ export function App() {
     problems,
     selectedTopic,
     top100Only,
-    revisionOnly,
-    isRevisionProblem,
-    quotaFilter,
     difficultyFilter,
     searchQuery,
     topicThemeMap,
@@ -243,7 +180,6 @@ export function App() {
   }) => {
     const res = await updateProblemProgress(payload);
     setProgress((prev) => ({ ...prev, [payload.problem_id]: res.updated }));
-    setSpacedRepetition(res.spaced_repetition);
   };
 
   const handleOpenCheatSheet = (id: 'week-1' | 'week-6' | 'week-12') => {
@@ -316,19 +252,8 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            {globalStats.inReview > 0 && (
-              <button
-                onClick={() => {
-                  setRevisionOnly((v) => !v);
-                  setWorkspaceView('problems');
-                }}
-                className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 tabular-nums transition hover:bg-amber-100"
-              >
-                {globalStats.inReview} In Review
-              </button>
-            )}
             <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 tabular-nums">
-              {globalStats.mastered} / {problems.length} Solved
+              {globalSolvedCount} / {problems.length} Solved
             </span>
           </div>
         </div>
@@ -347,7 +272,6 @@ export function App() {
               {weeks.map((w) => {
                 const st = topicStats.get(w.week_number) ?? {
                   solved: 0,
-                  inReview: 0,
                   total: 15,
                 };
                 const isSelected = !isGlobalFilterActive && w.week_number === selectedTopic;
@@ -371,17 +295,12 @@ export function App() {
                           {st.solved}/{st.total}
                         </span>
                       )}
-                      {allSolved ? (
+                      {allSolved && (
                         <span
                           title="Topic mastered"
                           className="h-2 w-2 rounded-full bg-emerald-500"
                         />
-                      ) : st.inReview > 0 ? (
-                        <span
-                          title={`${st.inReview} problem(s) due for revision`}
-                          className="h-2 w-2 rounded-full bg-amber-400"
-                        />
-                      ) : null}
+                      )}
                     </div>
                   </button>
                 );
@@ -398,45 +317,18 @@ export function App() {
             progress={progress}
             topicThemeMap={topicThemeMap}
             selectedTopic={selectedTopic}
-            workspaceView={workspaceView}
-            completedLessons={completedLessons}
             studioOpen={Boolean(activeProblem)}
             isGlobalFilterActive={isGlobalFilterActive}
-            globalInReviewCount={globalStats.inReview}
             top100Only={top100Only}
-            revisionOnly={revisionOnly}
-            quotaFilter={quotaFilter}
             difficultyFilter={difficultyFilter}
             searchQuery={searchQuery}
-            onToggleTop100={() => {
-              setTop100Only((v) => !v);
-              setWorkspaceView('problems');
-            }}
-            onToggleRevision={() => {
-              setRevisionOnly((v) => !v);
-              setWorkspaceView('problems');
-            }}
-            onChangeQuota={(q) => {
-              setQuotaFilter(q);
-              setWorkspaceView('problems');
-            }}
-            onChangeDifficulty={(d) => {
-              setDifficultyFilter(d);
-              setWorkspaceView('problems');
-            }}
-            onChangeSearch={(q) => {
-              setSearchQuery(q);
-              setWorkspaceView('problems');
-            }}
+            onToggleTop100={() => setTop100Only((v) => !v)}
+            onChangeDifficulty={setDifficultyFilter}
+            onChangeSearch={setSearchQuery}
             onResetFilters={resetAllFilters}
             onSelectTopic={handleSelectTopic}
-            onChangeWorkspaceView={setWorkspaceView}
-            onToggleLessonDone={toggleLessonDone}
             onOpenProblem={handleOpenProblem}
             onOpenCheatSheet={handleOpenCheatSheet}
-            onUpdateStatus={(problem_id, status) =>
-              void handleSaveProgress({ problem_id, status })
-            }
           />
         </main>
       </div>
@@ -480,7 +372,6 @@ export function App() {
               onDoubtFlagged={async () => {
                 const [prog, mentor] = await Promise.all([fetchProgress(), fetchMentorQueue()]);
                 setProgress(prog.progress);
-                setSpacedRepetition(prog.spaced_repetition);
                 setMentorDoubts(mentor.doubts);
               }}
             />
