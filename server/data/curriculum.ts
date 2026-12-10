@@ -15,24 +15,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     weekend_mentor_focus: 'Calculating time limits (10^8 ops rule) & avoiding TLE',
     cheat_sheet_id: 'week-1',
     unlock_dependencies: [],
-    micro_lessons: [
-      {
-        id: 'w1-l1',
-        title: 'The 10^8 Operations Rule & Constraint-to-Complexity Mapping',
-        type: 'video',
-        durationMinutes: 18,
-        url: 'https://www.youtube.com/watch?v=9TlHvipP5yA',
-        summary: 'Learn how to infer the target time complexity directly from input constraints N <= 10^5 vs N <= 20.',
-      },
-      {
-        id: 'w1-l2',
-        title: 'Bitwise Tricks & Fast Hashing Visual Guide',
-        type: 'visual_guide',
-        durationMinutes: 22,
-        url: 'https://visualgo.net/en/hashtable',
-        summary: 'Understand XOR cancellation, bitmasks, GCD/Euclidean algorithm, and O(1) hash map lookups.',
-      },
-    ],
   },
   {
     week_number: 2,
@@ -47,24 +29,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     estimated_hours: '15–18 hrs',
     weekend_mentor_focus: 'Turning O(N^2) brute force into O(N)',
     unlock_dependencies: [1],
-    micro_lessons: [
-      {
-        id: 'w2-l1',
-        title: 'Two Pointers & In-Place Array Partitioning',
-        type: 'video',
-        durationMinutes: 20,
-        url: 'https://www.youtube.com/watch?v=On03HWe2tZM',
-        summary: 'Master opposite-end pointers, slow/fast write pointers, and 3-way Dutch National Flag swaps.',
-      },
-      {
-        id: 'w2-l2',
-        title: "Prefix Sum + HashMap & Kadane's Intuition",
-        type: 'visual_guide',
-        durationMinutes: 20,
-        url: 'https://visualgo.net/en/sorting',
-        summary: 'Why dropping negative prefix sums yields maximum subarray sum in one pass.',
-      },
-    ],
   },
   {
     week_number: 3,
@@ -79,24 +43,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     estimated_hours: '15–18 hrs',
     weekend_mentor_focus: 'Identifying sliding window shrink/expand conditions',
     unlock_dependencies: [2],
-    micro_lessons: [
-      {
-        id: 'w3-l1',
-        title: 'Variable Sliding Window Template & Window Invariants',
-        type: 'video',
-        durationMinutes: 22,
-        url: 'https://www.youtube.com/watch?v=wiGpQwVHdE0',
-        summary: 'When to expand right, when to shrink left with while vs if, and tracking valid character counts.',
-      },
-      {
-        id: 'w3-l2',
-        title: 'Substring & Anagram Frequency Array Patterns',
-        type: 'visual_guide',
-        durationMinutes: 18,
-        url: 'https://visualgo.net/en',
-        summary: 'Replace HashMap overhead with fixed 26/128-length frequency arrays for O(N) string scans.',
-      },
-    ],
   },
   {
     week_number: 4,
@@ -111,24 +57,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     estimated_hours: '15–18 hrs',
     weekend_mentor_focus: 'Handling strict inequality vs. inclusive bounds and avoiding infinite loops',
     unlock_dependencies: [2],
-    micro_lessons: [
-      {
-        id: 'w4-l1',
-        title: 'Loop Invariants: low <= high vs low < high',
-        type: 'video',
-        durationMinutes: 24,
-        url: 'https://www.youtube.com/watch?v=GU7DpgHINWQ',
-        summary: 'Eliminate off-by-one bugs and infinite loops forever using monotonic predicate thinking.',
-      },
-      {
-        id: 'w4-l2',
-        title: 'Binary Search on Answer Space (Min-Max Optimization)',
-        type: 'visual_guide',
-        durationMinutes: 18,
-        url: 'https://visualgo.net/en/bst',
-        summary: 'Recognize "minimize the maximum" or "maximize the minimum" cues and write a clean isPossible(mid) helper.',
-      },
-    ],
   },
   {
     week_number: 5,
@@ -143,24 +71,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     estimated_hours: '15–18 hrs',
     weekend_mentor_focus: 'Dry-running pointer edge cases (null checks)',
     unlock_dependencies: [2, 3],
-    micro_lessons: [
-      {
-        id: 'w5-l1',
-        title: 'Dummy Nodes, Cycle Detection & Pointer Rewiring',
-        type: 'video',
-        durationMinutes: 22,
-        url: 'https://www.youtube.com/watch?v=G0_I-ZF0S38',
-        summary: 'Use dummy heads and fast/slow pointers to solve cycle, middle, and K-group reversal cleanly.',
-      },
-      {
-        id: 'w5-l2',
-        title: 'Monotonic Stack Dry-Run: Next Greater & Histogram',
-        type: 'visual_guide',
-        durationMinutes: 20,
-        url: 'https://visualgo.net/en/list',
-        summary: 'Why each index enters and leaves the stack at most once, guaranteeing O(N) time.',
-      },
-    ],
   },
   {
     week_number: 6,
@@ -176,24 +86,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     weekend_mentor_focus: 'Drawing recursion trees & pruning branches',
     cheat_sheet_id: 'week-6',
     unlock_dependencies: [1, 4],
-    micro_lessons: [
-      {
-        id: 'w6-l1',
-        title: 'Pick / Not-Pick & For-Loop Backtracking Templates',
-        type: 'video',
-        durationMinutes: 25,
-        url: 'https://www.youtube.com/watch?v=REOH22Xwdkk',
-        summary: 'Choose between binary pick/skip recursion and loop-based choice generation with duplicate skipping.',
-      },
-      {
-        id: 'w6-l2',
-        title: 'Recursion Call Stack & State Restoration Visualizer',
-        type: 'visual_guide',
-        durationMinutes: 18,
-        url: 'https://visualgo.net/en/recursion',
-        summary: 'Trace choose → explore → unchoose across trees, grids, and constraint-satisfaction boards.',
-      },
-    ],
   },
   {
     week_number: 7,
@@ -208,24 +100,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     estimated_hours: '15–18 hrs',
     weekend_mentor_focus: 'Thinking recursively at a single tree node',
     unlock_dependencies: [5, 6],
-    micro_lessons: [
-      {
-        id: 'w7-l1',
-        title: 'Bottom-Up vs Top-Down Tree Recursion',
-        type: 'video',
-        durationMinutes: 22,
-        url: 'https://www.youtube.com/watch?v=fAAZixBzIAI',
-        summary: 'Decide what information each node needs from its parent vs what it returns from left/right subtrees.',
-      },
-      {
-        id: 'w7-l2',
-        title: 'BST Inorder Property & Boundary Propagation',
-        type: 'visual_guide',
-        durationMinutes: 20,
-        url: 'https://visualgo.net/en/bst',
-        summary: 'Validate BSTs with (min, max) bounds and exploit sorted inorder sequences.',
-      },
-    ],
   },
   {
     week_number: 8,
@@ -240,24 +114,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     estimated_hours: '15–18 hrs',
     weekend_mentor_focus: 'Proving why a greedy choice is safe',
     unlock_dependencies: [4, 5],
-    micro_lessons: [
-      {
-        id: 'w8-l1',
-        title: 'Heap Invariants: Kth Largest vs Running Median',
-        type: 'video',
-        durationMinutes: 20,
-        url: 'https://www.youtube.com/watch?v=t0Cq6tVNRBA',
-        summary: 'Maintain size-K min-heaps for Top-K and dual heaps for streaming medians.',
-      },
-      {
-        id: 'w8-l2',
-        title: 'Interval Sorting & Greedy Safety Proofs',
-        type: 'visual_guide',
-        durationMinutes: 20,
-        url: 'https://visualgo.net/en/heap',
-        summary: 'Sort by end-time vs start-time for meeting rooms, jump game, and task scheduling.',
-      },
-    ],
   },
   {
     week_number: 9,
@@ -272,24 +128,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     estimated_hours: '15–18 hrs',
     weekend_mentor_focus: 'Modeling matrix/network problems as graphs',
     unlock_dependencies: [6, 7],
-    micro_lessons: [
-      {
-        id: 'w9-l1',
-        title: 'Grid-to-Graph BFS/DFS & Multi-Source Propagation',
-        type: 'video',
-        durationMinutes: 24,
-        url: 'https://www.youtube.com/watch?v=tWVWeAqZ0WU',
-        summary: 'Solve Rotting Oranges, Islands, and Pacific Atlantic with clean visited sets and 4-dir deltas.',
-      },
-      {
-        id: 'w9-l2',
-        title: "Kahn's Algorithm (Indegree Queue) & DAG Detection",
-        type: 'visual_guide',
-        durationMinutes: 18,
-        url: 'https://visualgo.net/en/dfsbfs',
-        summary: 'Resolve course prerequisites and build orders using BFS indegree peeling.',
-      },
-    ],
   },
   {
     week_number: 10,
@@ -304,24 +142,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     estimated_hours: '15–18 hrs',
     weekend_mentor_focus: 'Choosing between BFS, Dijkstra, and DSU',
     unlock_dependencies: [8, 9],
-    micro_lessons: [
-      {
-        id: 'w10-l1',
-        title: "Dijkstra's Relaxation & State-Space Shortest Path",
-        type: 'video',
-        durationMinutes: 23,
-        url: 'https://www.youtube.com/watch?v=pSqmAO-m7Lk',
-        summary: 'Track (dist, node, stops) states in min-heaps and understand why Dijkstra fails on negative weights.',
-      },
-      {
-        id: 'w10-l2',
-        title: 'Disjoint Set Union (Union-Find) in 15 Lines',
-        type: 'visual_guide',
-        durationMinutes: 18,
-        url: 'https://visualgo.net/en/ufds',
-        summary: 'Connected components, redundant edges, and Kruskal MST in nearly O(1) amortized per operation.',
-      },
-    ],
   },
   {
     week_number: 11,
@@ -336,24 +156,6 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     estimated_hours: '15–18 hrs',
     weekend_mentor_focus: 'Defining DP states and base cases cleanly',
     unlock_dependencies: [6, 7],
-    micro_lessons: [
-      {
-        id: 'w11-l1',
-        title: 'From Recursion Tree to Memoization & Space-Optimized DP',
-        type: 'video',
-        durationMinutes: 26,
-        url: 'https://www.youtube.com/watch?v=oBt53YbR9Kk',
-        summary: 'Identify overlapping subproblems, write recurrence relations, and compress 2D tables to 1D.',
-      },
-      {
-        id: 'w11-l2',
-        title: 'Knapsack vs LCS Transition Matrix Guide',
-        type: 'visual_guide',
-        durationMinutes: 18,
-        url: 'https://visualgo.net/en/dp',
-        summary: 'Recognize subset-sum, coin change, and two-string alignment state transitions.',
-      },
-    ],
   },
   {
     week_number: 12,
@@ -369,23 +171,5 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     weekend_mentor_focus: 'Live timed mock coding & approach communication',
     cheat_sheet_id: 'week-12',
     unlock_dependencies: [9, 10, 11],
-    micro_lessons: [
-      {
-        id: 'w12-l1',
-        title: 'Trie Node Design & Bitwise XOR Trie Patterns',
-        type: 'video',
-        durationMinutes: 20,
-        url: 'https://www.youtube.com/watch?v=oobqoCJlHA0',
-        summary: 'Build compact Trie arrays/maps for autocomplete, word search II, and max-XOR queries.',
-      },
-      {
-        id: 'w12-l2',
-        title: 'Placement Interview Playbook: Brute → Optimal in 35 Mins',
-        type: 'visual_guide',
-        durationMinutes: 22,
-        url: 'https://visualgo.net/en',
-        summary: 'Structure clarifying questions, dry-run examples, complexity analysis, and edge-case testing under pressure.',
-      },
-    ],
   },
 ];
