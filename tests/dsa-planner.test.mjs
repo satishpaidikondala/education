@@ -4,11 +4,11 @@ import http from 'node:http';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
-import { createApp } from '../dist-server/server/app.js';
-import { ALL_PROBLEMS } from '../dist-server/server/data/problems.js';
-import { CURRICULUM_WEEKS } from '../dist-server/server/data/curriculum.js';
+import { createApp } from '../dist-server/src/modules/dsa/app.js';
+import { ALL_PROBLEMS } from '../dist-server/src/modules/dsa/data/problems.js';
+import { CURRICULUM_WEEKS } from '../dist-server/src/modules/dsa/data/curriculum.js';
 
-const DB_PATH = path.resolve(process.cwd(), 'server', 'data', 'db.json');
+const DB_PATH = path.resolve(process.cwd(), 'data', 'db.json');
 let prevDbBackup = null;
 if (fs.existsSync(DB_PATH)) {
   prevDbBackup = fs.readFileSync(DB_PATH, 'utf8');
