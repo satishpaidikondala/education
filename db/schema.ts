@@ -1,6 +1,6 @@
 /**
- * Tier 3: PostgreSQL 16 (Supabase) + Drizzle ORM Schema across Modules 1–6
- * Ready for Next.js 16 Modular Monolith Route Handlers (`apps/web`).
+ * Unified PostgreSQL 16 (Supabase) + Drizzle ORM Schema
+ * Aligned with supabase/migrations/001_core_platform_schema.sql & 002_track01_mentor_and_sync.sql
  */
 import {
   boolean,
@@ -13,125 +13,113 @@ import {
   text,
   timestamp,
   uuid,
+  varchar,
 } from 'drizzle-orm/pg-core';
 
 // --- Enums ---
-export const userRoleEnum = pgEnum('user_role', ['student', 'mentor', 'admin']);
-export const targetTierEnum = pgEnum('target_tier', ['core_100', 'product_pro_180']);
-export const problemStatusEnum = pgEnum('problem_status', [
-  'unsolved',
-  'solved_with_hint',
-  'solved_independently',
-  'needs_revision',
-]);
-export const trackCodeEnum = pgEnum('track_code', [
-  'track_01_dsa',
-  'track_02_aptitude',
-  'track_03_english',
-  'track_04_cs_sql_git',
-  'track_05_capstones',
-]);
-export const doubtStatusEnum = pgEnum('doubt_status', ['queued', 'in_class', 'reviewed']);
+export const userRoleEnum = pgEnum('user_role', ['student', 'admin']);
 
-// --- Module 1: Onboarding & Cohort Identity ---
-export const cohorts = pgTable('cohorts', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  name: text('name').notNull(),
-  startDate: date('start_date').notNull(),
-  weekendSessionUrl: text('weekend_session_url'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
-
-export const users = pgTable('users', {
-  id: uuid('id').primaryKey(), // Matches Supabase auth.users.id
-  email: text('email').notNull().unique(),
-  fullName: text('full_name').notNull(),
+// --- Module A: Identity, Profiles & Onboarding ---
+export const profiles = pgTable('profiles', {
+  id: uuid('id').primaryKey(), // References auth.users(id)
+  fullName: varchar('full_name', { length: 120 }).notNull(),
+  email: varchar('email', { length: 180 }).notNull().unique(),
   role: userRoleEnum('role').default('student').notNull(),
-  cohortId: uuid('cohort_id').references(() => cohorts.id),
-  targetTier: targetTierEnum('target_tier').default('product_pro_180').notNull(),
-  streakDays: integer('streak_days').default(0).notNull(),
-  lastActiveDate: date('last_active_date'),
+  avatarUrl: text('avatar_url'),
+  onboardingCompleted: boolean('onboarding_completed').default(false).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  lastActiveAt: timestamp('last_active_at', { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const studentProfiles = pgTable('student_profiles', {
+  userId: uuid('user_id')
+    .references(() => profiles.id, { onDelete: 'cascade' })
+    .primaryKey(),
+  collegeName: varchar('college_name', { length: 180 }).notNull(),
+  graduationYear: integer('graduation_year').notNull(),
+  skillLevel: varchar('skill_level', { length: 24 }).default('beginner').notNull(),
+  targetRole: varchar('target_role', { length: 80 }).notNull(),
+  weeklyStudyHours: integer('weekly_study_hours').default(15).notNull(),
+  paceTier: varchar('pace_tier', { length: 32 }).default('standard').notNull(),
+  dailyProblemTarget: integer('daily_problem_target').default(2).notNull(),
+  diagnosticScore: integer('diagnostic_score').default(0).notNull(),
+  diagnosticBreakdown: jsonb('diagnostic_breakdown').default({}).notNull(),
+  lessonProgress: jsonb('lesson_progress').default({}).notNull(),
+  dailyStreak: integer('daily_streak').default(0).notNull(),
+  lastSolvedDate: date('last_solved_date'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// --- Track 01: DSA Catalog, 4-State Progress & Mentor Doubts ---
+export const dsaProblems = pgTable('dsa_problems', {
+  id: varchar('id', { length: 64 }).primaryKey(),
+  weekNumber: integer('week_number').notNull(),
+  topicTitle: varchar('topic_title', { length: 120 }).notNull(),
+  title: varchar('title', { length: 200 }).notNull(),
+  difficulty: varchar('difficulty', { length: 16 }).notNull(),
+  isCore120: boolean('is_core_120').default(true).notNull(),
+  isTop100: boolean('is_top_100').default(false).notNull(),
+  patternTag: varchar('pattern_tag', { length: 100 }).notNull(),
+  patternTrigger: text('pattern_trigger').notNull(),
+  visualizerType: varchar('visualizer_type', { length: 64 }),
+  statementMd: text('statement_md').notNull(),
+  constraintsMd: text('constraints_md'),
+  hints: jsonb('hints').default([]).notNull(),
+  approaches: jsonb('approaches').default({}).notNull(),
+  testCases: jsonb('test_cases').default([]).notNull(),
+  companyTags: text('company_tags').array().default([]),
+  interviewFollowup: text('interview_followup'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-// --- Module 2: Curriculum, Problems, Spaced Repetition & Telemetry ---
-export const curriculumProblems = pgTable('curriculum_problems', {
-  problemId: text('problem_id').primaryKey(),
-  track: trackCodeEnum('track').default('track_01_dsa').notNull(),
-  weekNumber: integer('week_number').notNull(),
-  title: text('title').notNull(),
-  difficulty: text('difficulty').notNull(),
-  isMustDo: boolean('is_must_do').default(true).notNull(),
-  isLastMinute100: boolean('is_last_minute_100').default(false).notNull(),
-  patternTag: text('pattern_tag').notNull(),
-  patternTrigger: text('pattern_trigger').notNull(),
-  visualizerType: text('visualizer_type').notNull(),
-  approachesJson: jsonb('approaches_json').notNull(), // Brute / Better / Optimal in C++/Java/Py
-  hintsJson: jsonb('hints_json').notNull(),
-  testCasesJson: jsonb('test_cases_json').notNull(),
-  companyTags: text('company_tags').array().default([]).notNull(),
-  interviewFollowup: text('interview_followup').notNull(),
-});
-
-export const userProblemProgress = pgTable(
-  'user_problem_progress',
+export const userDsaProgress = pgTable(
+  'user_dsa_progress',
   {
     userId: uuid('user_id')
-      .references(() => users.id, { onDelete: 'cascade' })
+      .references(() => profiles.id, { onDelete: 'cascade' })
       .notNull(),
-    problemId: text('problem_id')
-      .references(() => curriculumProblems.problemId, { onDelete: 'cascade' })
+    problemId: varchar('problem_id', { length: 64 })
+      .references(() => dsaProblems.id, { onDelete: 'cascade' })
       .notNull(),
-    status: problemStatusEnum('status').default('unsolved').notNull(),
+    status: varchar('status', { length: 24 }).default('unsolved').notNull(),
     hintsUsed: integer('hints_used').default(0).notNull(),
+    revisionStage: integer('revision_stage').default(0).notNull(),
+    attemptsCount: integer('attempts_count').default(0).notNull(),
     timeTakenSec: integer('time_taken_sec').default(0).notNull(),
-    language: text('language').default('python').notNull(),
-    revisionStage: integer('revision_stage').default(0).notNull(), // 0 -> 3d -> 7d -> 21d
-    nextRevisionDue: timestamp('next_revision_due', { withTimezone: true }),
-    flaggedForMentor: boolean('flagged_for_mentor').default(false).notNull(),
+    lastLanguage: varchar('last_language', { length: 16 }).default('python'),
+    savedCode: text('saved_code'),
     savedCodeJson: jsonb('saved_code_json').default({}).notNull(),
-    lastAttemptedAt: timestamp('last_attempted_at', { withTimezone: true }).defaultNow().notNull(),
+    personalNotes: text('personal_notes'),
+    lastErrorTag: varchar('last_error_tag', { length: 40 }),
+    flaggedForMentor: boolean('flagged_for_mentor').default(false).notNull(),
+    nextRevisionDue: timestamp('next_revision_due', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.problemId] })]
 );
 
-export const submissionAttempts = pgTable('submission_attempts', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id')
-    .references(() => users.id, { onDelete: 'cascade' })
-    .notNull(),
-  problemId: text('problem_id')
-    .references(() => curriculumProblems.problemId, { onDelete: 'cascade' })
-    .notNull(),
-  track: trackCodeEnum('track').default('track_01_dsa').notNull(),
-  language: text('language').notNull(),
-  codeOrPayload: text('code_or_payload').notNull(),
-  verdict: text('verdict').notNull(),
-  errorRootCause: text('error_root_cause'), // 'wrong_pattern' | 'edge_case' | 'tle' | 'syntax_bug'
-  runtimeMs: integer('runtime_ms'),
-  memoryKb: integer('memory_kb'),
-  telemetryJson: jsonb('telemetry_json').default({}).notNull(), // Track 03 speech 4-pillar scores, etc.
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
-
-// --- Module 3: Pre-Class Doubt Queue (Supabase Realtime + Upvotes) ---
 export const mentorDoubts = pgTable('mentor_doubts', {
   id: uuid('id').defaultRandom().primaryKey(),
   userId: uuid('user_id')
-    .references(() => users.id, { onDelete: 'cascade' })
+    .references(() => profiles.id, { onDelete: 'cascade' })
     .notNull(),
-  cohortId: uuid('cohort_id').references(() => cohorts.id),
-  problemId: text('problem_id')
-    .references(() => curriculumProblems.problemId, { onDelete: 'cascade' })
-    .notNull(),
-  track: trackCodeEnum('track').default('track_01_dsa').notNull(),
-  contextSnapshotJson: jsonb('context_snapshot_json').notNull(), // code, failing test, SQL rows, audio URL
+  problemId: varchar('problem_id', { length: 64 }).notNull(),
+  problemTitle: varchar('problem_title', { length: 200 }).notNull(),
+  weekNumber: integer('week_number').notNull(),
+  language: varchar('language', { length: 24 }).default('python').notNull(),
+  codeSnapshot: text('code_snapshot').default('').notNull(),
+  failingTestCase: text('failing_test_case'),
+  errorOutput: text('error_output'),
+  errorTag: varchar('error_tag', { length: 40 }),
   studentNote: text('student_note').notNull(),
-  upvoteCount: integer('upvote_count').default(1).notNull(),
-  status: doubtStatusEnum('status').default('queued').notNull(),
+  status: varchar('status', { length: 24 }).default('queued').notNull(),
+  upvotes: integer('upvotes').default(1).notNull(),
   mentorReply: text('mentor_reply'),
-  resolvedBy: uuid('resolved_by').references(() => users.id),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
 });
 
 export const mentorDoubtUpvotes = pgTable(
@@ -141,51 +129,52 @@ export const mentorDoubtUpvotes = pgTable(
       .references(() => mentorDoubts.id, { onDelete: 'cascade' })
       .notNull(),
     userId: uuid('user_id')
-      .references(() => users.id, { onDelete: 'cascade' })
+      .references(() => profiles.id, { onDelete: 'cascade' })
       .notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.doubtId, t.userId] })]
 );
 
-// --- Module 4: Capstones (Track 05A–05E) ---
-export const capstoneSubmissions = pgTable('capstone_submissions', {
+// --- Track 05 & Career ---
+export const capstoneBriefs = pgTable('capstone_briefs', {
   id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id')
-    .references(() => users.id, { onDelete: 'cascade' })
-    .notNull(),
-  roleTrack: text('role_track').notNull(), // fullstack_next | java_spring | ai_fastapi | devops_aws | data_bi
-  githubRepoUrl: text('github_repo_url').notNull(),
-  liveDemoUrl: text('live_demo_url'),
-  ciStatus: text('ci_status').default('pending').notNull(),
-  rubricJson: jsonb('rubric_json').default({}).notNull(),
+  title: varchar('title', { length: 160 }).notNull(),
+  targetRole: varchar('target_role', { length: 80 }).notNull(),
+  difficulty: varchar('difficulty', { length: 24 }).default('Intermediate'),
+  summary: text('summary').notNull(),
+  requirementsMd: text('requirements_md').notNull(),
+  checklistItems: jsonb('checklist_items').default([]).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-// --- Module 5: Career & Mock Interviews ---
-export const mockInterviews = pgTable('mock_interviews', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  studentId: uuid('student_id')
-    .references(() => users.id, { onDelete: 'cascade' })
-    .notNull(),
-  mentorId: uuid('mentor_id').references(() => users.id),
-  calBookingUid: text('cal_booking_uid'),
-  meetingRoomUrl: text('meeting_room_url'),
-  scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
-  scorecardJson: jsonb('scorecard_json').default({}).notNull(),
-  status: text('status').default('scheduled').notNull(),
-});
-
-// --- Module 6: Billing & Retention Alerts ---
-export const payments = pgTable('payments', {
+export const userCapstoneSubmissions = pgTable('user_capstone_submissions', {
   id: uuid('id').defaultRandom().primaryKey(),
   userId: uuid('user_id')
-    .references(() => users.id, { onDelete: 'cascade' })
+    .references(() => profiles.id, { onDelete: 'cascade' })
     .notNull(),
-  razorpayOrderId: text('razorpay_order_id').notNull().unique(),
-  razorpayPaymentId: text('razorpay_payment_id'),
-  amountPaise: integer('amount_paise').notNull(),
-  currency: text('currency').default('INR').notNull(),
-  status: text('status').default('created').notNull(),
+  briefId: uuid('brief_id')
+    .references(() => capstoneBriefs.id, { onDelete: 'cascade' })
+    .notNull(),
+  githubRepoUrl: text('github_repo_url').notNull(),
+  liveDemoUrl: text('live_demo_url'),
+  repoVerified: boolean('repo_verified').default(false).notNull(),
+  liveUrlVerified: boolean('live_url_verified').default(false).notNull(),
+  checklistCompleted: jsonb('checklist_completed').default([]).notNull(),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const jobListings = pgTable('job_listings', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  companyName: varchar('company_name', { length: 120 }).notNull(),
+  roleTitle: varchar('role_title', { length: 120 }).notNull(),
+  requiredStack: text('required_stack').array().default([]),
+  ctcLpaRange: varchar('ctc_lpa_range', { length: 50 }),
+  location: varchar('location', { length: 100 }),
+  applyUrl: text('apply_url').notNull(),
+  minCompletionPct: integer('min_completion_pct').default(75).notNull(),
+  deadline: date('deadline'),
+  isActive: boolean('is_active').default(true).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
