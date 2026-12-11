@@ -4,8 +4,14 @@ node_modules/
 # Build outputs
 dist/
 dist-server/
+.next/
+next-env.d.ts
+tsconfig.tsbuildinfo
 
 # Local runtime state & env secrets
+data/db.json
+data/capstones.json
+data/career.json
 server/data/db.json
 *.tmp
 .env
