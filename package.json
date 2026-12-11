@@ -5,13 +5,12 @@
   "description": "Module 2: DSA Curriculum & Study Planner — 12-Week Placement Mastery Workspace",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:server": "tsx watch server/index.ts",
-    "dev:client": "vite",
-    "build": "tsc -p tsconfig.server.json && vite build",
-    "start": "node dist-server/server/index.js",
+    "dev": "next dev --webpack",
+    "build": "tsc -p tsconfig.server.json && next build --webpack",
+    "start": "next start",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "test": "node --test tests/*.test.mjs"
+    "test": "tsc -p tsconfig.server.json && node --test tests/*.test.mjs",
+    "db:seed-sql": "tsx scripts/generate-seed-sql.ts"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.2",
@@ -21,11 +20,13 @@
     "@codemirror/theme-one-dark": "^6.1.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tanstack/react-query": "^5.108.7",
     "@uiw/react-codemirror": "^4.23.6",
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "lucide-react": "^0.468.0",
+    "next": "^16.5.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zod": "^4.6.7",
