@@ -1,0 +1,50 @@
+import Link from 'next/link';
+import { Code2 } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+interface AuthShellProps {
+  title: string;
+  subtitle: string;
+  isConfigured: boolean;
+  children: ReactNode;
+  footer: ReactNode;
+}
+
+export function AuthShell({ title, subtitle, isConfigured, children, footer }: AuthShellProps) {
+  return (
+    <div className="flex min-h-screen flex-col justify-center bg-[#F8FAFC] px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-md">
+        <Link href="/" className="mb-6 flex items-center justify-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+            <Code2 className="h-5 w-5" />
+          </div>
+          <span className="text-base font-bold tracking-tight text-slate-900">
+            DSA &amp; Placement Prep
+          </span>
+        </Link>
+
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-7 shadow-xs">
+          <div className="mb-6">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900">{title}</h1>
+            <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
+          </div>
+
+          {!isConfigured && (
+            <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <p className="font-semibold">Supabase credentials not configured</p>
+              <p className="mt-1 text-amber-800">
+                Add <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+                <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{' '}
+                <code className="font-mono">.env.local</code> to enable authentication.
+              </p>
+            </div>
+          )}
+
+          {children}
+        </div>
+
+        <div className="mt-5 text-center text-xs text-slate-500">{footer}</div>
+      </div>
+    </div>
+  );
+}
