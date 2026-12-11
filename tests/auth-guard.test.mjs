@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveRouteRedirect } from '../dist-server/lib/auth/route-guard.js';
+import {
+  getSafeRedirectTarget,
+  resolveRouteRedirect,
+} from '../dist-server/src/lib/auth/route-guard.js';
 
 const UNAUTH = { authenticated: false, role: 'student', onboardingCompleted: false };
 const STUDENT_PENDING = { authenticated: true, role: 'student', onboardingCompleted: false };
@@ -66,4 +69,13 @@ test('proxy route-guard: student with onboarding_completed = true', () => {
 test('proxy route-guard: suspended accounts redirect to /login', () => {
   assert.equal(resolveRouteRedirect('/dashboard', SUSPENDED), '/login');
   assert.equal(resolveRouteRedirect('/login', SUSPENDED), null);
+});
+
+test('proxy route-guard: safe redirect targets block open redirects and admin escalation', () => {
+  assert.equal(getSafeRedirectTarget('/tracks/dsa', 'student'), '/tracks/dsa');
+  assert.equal(getSafeRedirectTarget('/admin/dashboard', 'student'), null);
+  assert.equal(getSafeRedirectTarget('https://evil.com', 'student'), null);
+  assert.equal(getSafeRedirectTarget('//evil.com', 'student'), null);
+  assert.equal(getSafeRedirectTarget('/admin/users', 'admin'), '/admin/users');
+  assert.equal(getSafeRedirectTarget('/dashboard', 'admin'), null);
 });
