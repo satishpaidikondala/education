@@ -8,6 +8,7 @@ import {
   Calculator,
   ChevronDown,
   Code2,
+  Database,
   Flame,
   FolderGit2,
   LayoutDashboard,
@@ -84,6 +85,7 @@ export function StudentNavbar({
     { href: '/tracks/dsa', label: 'Track 01: DSA', icon: Code2, locked: false },
     { href: '/tracks/aptitude', label: 'Track 02: Aptitude', icon: Calculator, locked: false },
     { href: '/tracks/communication', label: 'Track 03: English', icon: Mic, locked: false },
+    { href: '/tracks/core-cs', label: 'Track 04: Core CS', icon: Database, locked: false },
     { href: '/projects', label: 'Capstones', icon: FolderGit2, locked: false },
     { href: '/career', label: 'Career & Jobs', icon: Briefcase, locked: !jobBoardUnlocked },
   ] as const;
