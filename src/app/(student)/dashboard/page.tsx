@@ -4,6 +4,8 @@ import { DailyGoalBanner } from '@/components/student/DailyGoalBanner';
 import { PlacementMilestoneCard } from '@/components/student/PlacementMilestoneCard';
 import { SpacedRepetitionCard } from '@/components/student/SpacedRepetitionCard';
 import { Track01MasteryCard } from '@/components/student/Track01MasteryCard';
+import { Track02SpeedReadinessCard } from '@/components/student/Track02SpeedReadinessCard';
+import { getAptitudeWorkspaceData } from '@/lib/queries/aptitude';
 import {
   getFirstProblemFallback,
   getStudentDashboardData,
@@ -12,7 +14,10 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function StudentDashboardPage() {
-  const data = await getStudentDashboardData();
+  const [data, aptitude] = await Promise.all([
+    getStudentDashboardData(),
+    getAptitudeWorkspaceData().catch(() => null),
+  ]);
   if (!data) {
     redirect('/login?redirectTo=/dashboard');
   }
@@ -47,6 +52,7 @@ export default async function StudentDashboardPage() {
             stats={data.dsa_stats}
             weakestPattern={data.weakest_pattern}
           />
+          {aptitude && <Track02SpeedReadinessCard stats={aptitude.summary} />}
           <PlacementMilestoneCard
             stats={data.dsa_stats}
             capstonesVerified={data.capstones_verified}
