@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Briefcase,
+  Calculator,
   ChevronDown,
   Code2,
   Flame,
@@ -80,6 +81,7 @@ export function StudentNavbar({
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, locked: false },
     { href: '/tracks/dsa', label: 'Track 01: DSA', icon: Code2, locked: false },
+    { href: '/tracks/aptitude', label: 'Track 02: Aptitude', icon: Calculator, locked: false },
     { href: '/projects', label: 'Capstones', icon: FolderGit2, locked: false },
     { href: '/career', label: 'Career & Jobs', icon: Briefcase, locked: !jobBoardUnlocked },
   ] as const;
