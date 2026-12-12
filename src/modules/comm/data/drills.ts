@@ -1,0 +1,406 @@
+import type { CommDrill } from '../types.js';
+
+export const COMM_DRILLS: CommDrill[] = [
+  // Week 1
+  {
+    id: 'comm-d1-01',
+    drill_code: 'comm-w1-a1-intro',
+    week_number: 1,
+    cefr_level: 'A1',
+    skill_type: 'grammar',
+    rule_tag: 'self_intro_pronoun',
+    rule_title: 'Subject Pronoun vs Reflexive Pronoun in Openings',
+    rule_explanation_md:
+      'Never start an interview introduction with `"Myself <Name>"`. Always use `"I am <Name>"` or `"My name is <Name>"`. Reflexive pronouns (`myself`) only reflect back on a subject already named in the same clause.',
+    audio_transcript: null,
+    question_text: 'Choose the most professional opening line for a corporate interview:',
+    options: [
+      'Myself Rohan Verma from Pune.',
+      'I am Rohan Verma, a Computer Science graduate from Pune.',
+      'Me Rohan Verma completing engineering from Pune.',
+      'My self is Rohan Verma studying in Pune.',
+    ],
+    correct_index: 1,
+    option_explanations: [
+      'Incorrect: Reflexive "Myself" cannot act as the standalone subject.',
+      'Correct: Uses standard subject pronoun "I am" with clear credential framing.',
+      'Incorrect: Object pronoun "Me" cannot replace subject "I".',
+      'Incorrect: "My self" is ungrammatical in formal English.',
+    ],
+  },
+  {
+    id: 'comm-d1-02',
+    drill_code: 'comm-w1-a2-stative',
+    week_number: 1,
+    cefr_level: 'A2',
+    skill_type: 'grammar',
+    rule_tag: 'stative_verb_tense',
+    rule_title: 'Stative Verbs (Have / Know / Understand) Avoid Continuous Tense',
+    rule_explanation_md:
+      'Verbs describing possession, state, or knowledge (`have`, `know`, `believe`, `belong`) stay in simple present (`I have experience in SQL`), not continuous (`I am having...`).',
+    audio_transcript: null,
+    question_text: 'Select the grammatically correct sentence for a resume walkthrough:',
+    options: [
+      'I am having two years of internship experience in Java.',
+      'I am knowing Python and TypeScript very well.',
+      'I have hands-on experience building REST APIs with Node.js.',
+      'This project is belonging to my final semester.',
+    ],
+    correct_index: 2,
+    option_explanations: [
+      'Incorrect: Possession "have" should not take "-ing" here.',
+      'Incorrect: Cognitive verb "know" stays in simple present.',
+      'Correct: Simple present "I have" expresses ongoing capability cleanly.',
+      'Incorrect: "Belong" is stative ("This project belongs to...").',
+    ],
+  },
+  {
+    id: 'comm-d1-03',
+    drill_code: 'comm-w1-b1-listen',
+    week_number: 1,
+    cefr_level: 'B1',
+    skill_type: 'listening',
+    rule_tag: 'listening_milestone_detail',
+    rule_title: 'Listening Comprehension: Tracking Dates & Constraints',
+    rule_explanation_md:
+      'In corporate status briefings, distinguish tentative proposals from hard sign-off deadlines.',
+    audio_transcript:
+      'Audio Briefing: "The client requested an updated load-test report by Thursday noon, though final production cutover stays scheduled for Monday morning after QA sign-off."',
+    question_text: 'When is the updated load-test report due to the client?',
+    options: [
+      'Monday morning',
+      'Thursday noon',
+      'Friday evening',
+      'After production cutover',
+    ],
+    correct_index: 1,
+    option_explanations: [
+      'Incorrect: Monday morning is production cutover, not the load-test report.',
+      'Correct: Thursday noon is explicitly stated for the load-test report.',
+      'Incorrect: Friday is not mentioned.',
+      'Incorrect: Load testing happens before Monday production cutover.',
+    ],
+  },
+
+  // Week 2
+  {
+    id: 'comm-d2-01',
+    drill_code: 'comm-w2-a2-aux',
+    week_number: 2,
+    cefr_level: 'A2',
+    skill_type: 'grammar',
+    rule_tag: 'tense_auxiliary_consistency',
+    rule_title: 'Auxiliary `did / didn\'t` + Base Verb (V1)',
+    rule_explanation_md:
+      'Because `"did"` already carries past tense, the main verb MUST stay in base infinitive form (`didn\'t know`, `did go`, NOT `didn\'t knew`).',
+    audio_transcript: null,
+    question_text: 'Fix the underlined error: "Our QA script didn\'t ran on the staging container."',
+    options: [
+      "Our QA script didn't run on the staging container.",
+      "Our QA script didn't runs on the staging container.",
+      "Our QA script didn't running on the staging container.",
+      "Our QA script wasn't ran on the staging container.",
+    ],
+    correct_index: 0,
+    option_explanations: [
+      'Correct: "didn\'t" + base verb "run".',
+      'Incorrect: Never add "-s" after "didn\'t".',
+      'Incorrect: Continuous participle cannot follow "didn\'t".',
+      'Incorrect: "wasn\'t run" is passive and alters intended agent sense awkwardly.',
+    ],
+  },
+  {
+    id: 'comm-d2-02',
+    drill_code: 'comm-w2-b1-redundancy',
+    week_number: 2,
+    cefr_level: 'B1',
+    skill_type: 'grammar',
+    rule_tag: 'redundancy_traps',
+    rule_title: 'Eliminating Indian-English Email Redundancies',
+    rule_explanation_md:
+      'Avoid `revert back`, `return back`, `discuss about`, `despite of`, and `comprise of` in client emails and Versant writing checks.',
+    audio_transcript: null,
+    question_text: 'Which email line is completely free of redundancy errors?',
+    options: [
+      'Please revert back once you discuss about the database schema.',
+      'Please reply once you discuss the database schema.',
+      'Despite of the delay, we will return back the signed NDA.',
+      'The release notes comprise of three security patches.',
+    ],
+    correct_index: 1,
+    option_explanations: [
+      'Incorrect: Contains both "revert back" and "discuss about".',
+      'Correct: Crisp, transitive "discuss" and clean "reply".',
+      'Incorrect: Contains "Despite of" and "return back".',
+      'Incorrect: "Comprise" does not take "of" ("comprise three patches" or "consist of").',
+    ],
+  },
+  {
+    id: 'comm-d2-03',
+    drill_code: 'comm-w2-b2-prep',
+    week_number: 2,
+    cefr_level: 'B2',
+    skill_type: 'grammar',
+    rule_tag: 'preposition_redundancy',
+    rule_title: 'Preposition Precision with `cope with` & `emphasize`',
+    rule_explanation_md:
+      'Use `cope with` (never `cope up with`), `emphasize <noun>` (never `emphasize on`), and `despite <noun>` (no `of`).',
+    audio_transcript: null,
+    question_text: 'Choose the sentence with accurate corporate preposition usage:',
+    options: [
+      'The autoscaler struggled to cope up with sudden traffic spikes.',
+      'The architect emphasized on decoupling the billing worker.',
+      'The autoscaler coped with sudden traffic spikes despite the memory cap.',
+      'In spite the memory cap, throughput doubled.',
+    ],
+    correct_index: 2,
+    option_explanations: [
+      'Incorrect: "cope up with" is a common trap; use "cope with".',
+      'Incorrect: Transitive verb "emphasize" takes no "on".',
+      'Correct: Uses "coped with" and "despite" accurately.',
+      'Incorrect: Needs "of" after "In spite" ("In spite of").',
+    ],
+  },
+
+  // Week 3
+  {
+    id: 'comm-d3-01',
+    drill_code: 'comm-w3-b1-sva',
+    week_number: 3,
+    cefr_level: 'B1',
+    skill_type: 'grammar',
+    rule_tag: 'subject_verb_proximity',
+    rule_title: 'Subject-Verb Agreement with `Each / One of / Neither...nor`',
+    rule_explanation_md:
+      '`One of the <plural noun>` takes a **singular** verb (`One of the microservices fails`), whereas `Neither A nor B` matches the **closer** subject.',
+    audio_transcript: null,
+    question_text: 'Select the sentence with correct subject-verb agreement:',
+    options: [
+      'One of our staging endpoints are returning 502 errors.',
+      'Each of the test suites pass on every pull request.',
+      'One of our staging endpoints is returning 502 errors.',
+      'Neither the tech lead nor the interns was notified.',
+    ],
+    correct_index: 2,
+    option_explanations: [
+      'Incorrect: Subject head is singular "One", requiring "is".',
+      'Incorrect: "Each" requires singular "passes".',
+      'Correct: "One ... is returning" matches singular subject head.',
+      'Incorrect: Closer subject "interns" is plural, requiring "were".',
+    ],
+  },
+  {
+    id: 'comm-d3-02',
+    drill_code: 'comm-w3-b2-vocab',
+    week_number: 3,
+    cefr_level: 'B2',
+    skill_type: 'vocabulary',
+    rule_tag: 'corporate_tone',
+    rule_title: 'Executive Vocabulary for System Trade-Offs',
+    rule_explanation_md:
+      'Replace vague filler phrases ("very big problem", "made it fast") with precise verbs (`mitigated`, `throttled`, `decoupled`, `indexed`).',
+    audio_transcript: null,
+    question_text: 'Which sentence communicates an architectural fix with B2 executive precision?',
+    options: [
+      'We did some tweaks so the page became really fast.',
+      'We eliminated N+1 queries through eager loading, cutting p95 response time by 48%.',
+      'The backend was very slow so we changed many things inside database.',
+      'We got better speed after making code short.',
+    ],
+    correct_index: 1,
+    option_explanations: [
+      'Incorrect: Vague ("tweaks", "really fast").',
+      'Correct: Names specific mechanism ("N+1", "eager loading") and quantified metric ("48%").',
+      'Incorrect: Informal phrasing and missing determiner ("inside the database").',
+      'Incorrect: Lacks technical specificity.',
+    ],
+  },
+  {
+    id: 'comm-d3-03',
+    drill_code: 'comm-w3-b1-read',
+    week_number: 3,
+    cefr_level: 'B1',
+    skill_type: 'reading',
+    rule_tag: 'reading_inference',
+    rule_title: 'Reading Technical RFC Summaries',
+    rule_explanation_md:
+      'Focus on primary constraints and risk mitigations when summarizing technical excerpts.',
+    audio_transcript: null,
+    question_text:
+      'Excerpt: "Migrating audio grading off the main web server onto Redis-backed workers ensures file transcription spikes never starve student authentication requests."\nWhy did the team separate audio grading from the main server?',
+    options: [
+      'To replace PostgreSQL with Redis permanently.',
+      'To isolate heavy audio workloads so login/API traffic stays responsive.',
+      'To delete student recordings before grading starts.',
+      'To eliminate browser microphone recording.',
+    ],
+    correct_index: 1,
+    option_explanations: [
+      'Incorrect: Redis queues jobs; it does not replace PostgreSQL.',
+      'Correct: Prevents heavy transcription workloads from starving core auth/API requests.',
+      'Incorrect: Recordings are needed for grading.',
+      'Incorrect: Capture still runs in the browser.',
+    ],
+  },
+
+  // Week 4
+  {
+    id: 'comm-d4-01',
+    drill_code: 'comm-w4-b1-cond',
+    week_number: 4,
+    cefr_level: 'B1',
+    skill_type: 'grammar',
+    rule_tag: 'conditional_past_perfect',
+    rule_title: 'Third Conditional for Post-Mortem Reflection',
+    rule_explanation_md:
+      'Use `If + had + V3, ... would have + V3` when reflecting on past outcomes in STAR interviews (`If we had run load tests earlier, we would have caught the bottleneck`).',
+    audio_transcript: null,
+    question_text: 'Complete the interview reflection accurately:',
+    options: [
+      'If we would have validated payloads earlier, the bug would not happen.',
+      'If we validated payloads earlier, the outage would have been prevented.',
+      'If we had validated payloads in CI, we would have caught the regression before release.',
+      'Had we validate payloads earlier, staging stayed green.',
+    ],
+    correct_index: 2,
+    option_explanations: [
+      'Incorrect: Avoid "would have" inside the "If" clause.',
+      'Incorrect: Mixes simple past condition with past hypothetical outcome.',
+      'Correct: Clean Type-3 conditional ("had validated ... would have caught").',
+      'Incorrect: Requires past participle "validated" and "would have stayed".',
+    ],
+  },
+  {
+    id: 'comm-d4-02',
+    drill_code: 'comm-w4-b2-listen',
+    week_number: 4,
+    cefr_level: 'B2',
+    skill_type: 'listening',
+    rule_tag: 'listening_action_item',
+    rule_title: 'Identifying Ownership in HR/Manager Audio Clips',
+    rule_explanation_md:
+      'Listen for who owns the next action item versus who provides advisory sign-off.',
+    audio_transcript:
+      'Audio Briefing: "Priya will draft the rollback checklist by 3 PM; once DevOps confirms staging parity, Rohan can trigger the canary rollout."',
+    question_text: 'Who is responsible for drafting the rollback checklist?',
+    options: ['Rohan', 'Priya', 'DevOps alone', 'The client lead'],
+    correct_index: 1,
+    option_explanations: [
+      'Incorrect: Rohan triggers the canary rollout afterward.',
+      'Correct: Priya drafts the rollback checklist by 3 PM.',
+      'Incorrect: DevOps confirms staging parity.',
+      'Incorrect: Not mentioned.',
+    ],
+  },
+
+  // Week 5
+  {
+    id: 'comm-d5-01',
+    drill_code: 'comm-w5-b1-art',
+    week_number: 5,
+    cefr_level: 'B1',
+    skill_type: 'grammar',
+    rule_tag: 'article_precision',
+    rule_title: 'Articles (`a / an / the`) Before Acronyms & Uncountable Nouns',
+    rule_explanation_md:
+      'Choose `a` vs `an` by **sound**, not spelling: `an HTTP endpoint` ("aitch" starts with vowel sound), `a URL` ("yoo" starts with consonant sound). Never put `a/an` before uncountables (`feedback`, `advice`, `information`).',
+    audio_transcript: null,
+    question_text: 'Pick the sentence with flawless article usage:',
+    options: [
+      'The mentor gave me an useful feedback on a HTTP endpoint.',
+      'The mentor gave me helpful feedback on an HTTP endpoint.',
+      'Please share an URL for the SLA document.',
+      'We received a good advices after mock interview.',
+    ],
+    correct_index: 1,
+    option_explanations: [
+      'Incorrect: "feedback" is uncountable (no "an") and "useful" sounds like "yoo" ("a useful").',
+      'Correct: Uncountable "feedback" has no indefinite article; "an HTTP" matches vowel sound "aitch".',
+      'Incorrect: "URL" starts with "yoo" consonant sound -> "a URL".',
+      'Incorrect: "advice" is uncountable and never pluralized.',
+    ],
+  },
+  {
+    id: 'comm-d5-02',
+    drill_code: 'comm-w5-b2-tone',
+    week_number: 5,
+    cefr_level: 'B2',
+    skill_type: 'vocabulary',
+    rule_tag: 'diplomatic_disagreement',
+    rule_title: 'Diplomatic Disagreement in Group Discussions',
+    rule_explanation_md:
+      'Validate the kernel of merit in a peer\'s point before pivoting (`While I see the cost advantage, reliability requires...`).',
+    audio_transcript: null,
+    question_text: 'Which GD contribution demonstrates collaborative B2 corporate poise?',
+    options: [
+      'Your point makes zero sense for enterprise clients.',
+      'Everyone is ignoring the real issue which only I noticed.',
+      'I appreciate the emphasis on rapid shipping; however, skipping automated checks increases rollback risk later.',
+      'Let us stop arguing and accept my idea right now.',
+    ],
+    correct_index: 2,
+    option_explanations: [
+      'Incorrect: Confrontational and dismissive.',
+      'Incorrect: Alienates group participants.',
+      'Correct: Acknowledges peer intent before introducing a balanced engineering risk.',
+      'Incorrect: Authoritarian tone hurts GD leadership scores.',
+    ],
+  },
+
+  // Week 6
+  {
+    id: 'comm-d6-01',
+    drill_code: 'comm-w6-b2-comp',
+    week_number: 6,
+    cefr_level: 'B2',
+    skill_type: 'grammar',
+    rule_tag: 'double_comparative',
+    rule_title: 'Avoid Double Comparatives & Superlatives',
+    rule_explanation_md:
+      'Never combine `more` + `-er` (`more better`, `more faster`) or `most` + `-est`. Use `much better` or `far faster`.',
+    audio_transcript: null,
+    question_text: 'Select the error-free sentence for Versant reading/writing checks:',
+    options: [
+      'Indexed lookups are much faster than sequential table scans.',
+      'Indexed lookups are more faster than sequential scans.',
+      'This implementation is the most cleanest design.',
+      'Her presentation sounded more clearer in the second pass.',
+    ],
+    correct_index: 0,
+    option_explanations: [
+      'Correct: Uses intensifier "much" + comparative "faster".',
+      'Incorrect: Double comparative "more faster".',
+      'Incorrect: Double superlative "most cleanest".',
+      'Incorrect: Double comparative "more clearer".',
+    ],
+  },
+  {
+    id: 'comm-d6-02',
+    drill_code: 'comm-w6-b2-read',
+    week_number: 6,
+    cefr_level: 'B2',
+    skill_type: 'reading',
+    rule_tag: 'email_conciseness',
+    rule_title: 'Versant Part F: Crisp Workplace Email Action Lines',
+    rule_explanation_md:
+      'Effective corporate emails place the request, owner, and deadline clearly in the first two sentences.',
+    audio_transcript: null,
+    question_text:
+      'Which closing sentence sets the clearest next step for an escalation email?',
+    options: [
+      'Kindly do the needful at the earliest convenience.',
+      'Please approve the updated staging permissions by 4 PM today so QA can complete regression testing.',
+      'Waiting for your reply soon regarding the same.',
+      'Hope you understand and revert back positively.',
+    ],
+    correct_index: 1,
+    option_explanations: [
+      'Incorrect: Dated phrase ("do the needful") lacks specific action or deadline.',
+      'Correct: States exact action, deadline ("4 PM today"), and reason.',
+      'Incorrect: Passive fragment missing clear owner/deadline.',
+      'Incorrect: Contains "revert back" redundancy.',
+    ],
+  },
+];
+
+export const COMM_DRILL_MAP = new Map(COMM_DRILLS.map((d) => [d.id, d]));
