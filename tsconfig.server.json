@@ -18,6 +18,7 @@
     "src/lib/dsa/spaced-repetition.ts",
     "src/lib/aptitude/*.ts",
     "src/lib/comm/*.ts",
+    "src/lib/core-cs/*.ts",
     "src/lib/github/parser.ts",
     "src/lib/career/eligibility.ts",
     "src/lib/validations/admin-cms.ts"
