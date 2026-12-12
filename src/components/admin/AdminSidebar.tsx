@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   Briefcase,
   Code2,
+  Database,
   FolderGit2,
   LayoutDashboard,
   ShieldCheck,
@@ -16,6 +17,7 @@ const ADMIN_NAV = [
   { href: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/curriculum', label: 'Curriculum', icon: Code2 },
+  { href: '/admin/curriculum/core-cs', label: 'Core CS CMS', icon: Database },
   { href: '/admin/projects', label: 'Projects', icon: FolderGit2 },
   { href: '/admin/jobs', label: 'Jobs & Mocks', icon: Briefcase },
 ] as const;

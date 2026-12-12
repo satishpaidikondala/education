@@ -14,6 +14,7 @@ data/capstones.json
 data/career.json
 data/aptitude.json
 data/comm.json
+data/core-cs.json
 server/data/db.json
 *.tmp
 .env
