@@ -13,6 +13,7 @@ data/db.json
 data/capstones.json
 data/career.json
 data/aptitude.json
+data/comm.json
 server/data/db.json
 *.tmp
 .env
