@@ -12,6 +12,7 @@ tsconfig.tsbuildinfo
 data/db.json
 data/capstones.json
 data/career.json
+data/aptitude.json
 server/data/db.json
 *.tmp
 .env
