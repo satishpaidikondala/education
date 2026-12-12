@@ -16,6 +16,7 @@
     "src/shared/**/*.ts",
     "src/lib/auth/route-guard.ts",
     "src/lib/dsa/spaced-repetition.ts",
+    "src/lib/aptitude/*.ts",
     "src/lib/github/parser.ts",
     "src/lib/career/eligibility.ts",
     "src/lib/validations/admin-cms.ts"
