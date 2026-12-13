@@ -4,7 +4,7 @@ import type {
   UserAptitudeAttempt,
   UserAptitudeMock,
   UserAptitudeProgress,
-} from './types.js';
+} from './types';
 
 interface AptitudeLocalDb {
   progress: Record<string, UserAptitudeProgress>;
