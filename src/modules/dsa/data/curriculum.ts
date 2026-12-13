@@ -1,4 +1,4 @@
-import type { WeekCurriculum } from '../../../shared/types.js';
+import type { WeekCurriculum } from '../../../shared/types';
 
 export const CURRICULUM_WEEKS: WeekCurriculum[] = [
   {
