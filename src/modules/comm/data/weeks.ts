@@ -1,4 +1,4 @@
-import type { CommWeek } from '../types.js';
+import type { CommWeek } from '../types';
 
 export const COMM_WEEKS: CommWeek[] = [
   {
