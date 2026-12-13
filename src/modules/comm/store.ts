@@ -4,7 +4,7 @@ import type {
   CefrBenchmarkRecord,
   CommAttemptRecord,
   CommSrEntry,
-} from './types.js';
+} from './types';
 
 export interface CommLocalDb {
   attempts: CommAttemptRecord[];
