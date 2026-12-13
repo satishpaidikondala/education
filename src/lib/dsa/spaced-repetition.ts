@@ -1,4 +1,4 @@
-import type { ExecuteCodeResponse, ProblemStatus } from '../../shared/types.js';
+import type { ExecuteCodeResponse, ProblemStatus } from '../../shared/types';
 
 export const REVISION_INTERVALS_DAYS = [3, 7, 21] as const;
 
