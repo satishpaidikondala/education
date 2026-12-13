@@ -16,21 +16,28 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => ({}))) as {
-    mode?: 'student' | 'student_onboarding' | 'admin';
+    mode?: 'student' | 'admin';
     redirectTo?: string;
+    fullName?: string;
+    email?: string;
   };
 
-  const mode =
-    body.mode === 'admin' || body.mode === 'student_onboarding' ? body.mode : 'student';
-  const session = createDemoSessionForMode(mode);
+  const mode = body.mode === 'admin' ? 'admin' : 'student';
+  const baseSession = createDemoSessionForMode(mode);
+  const customName = typeof body.fullName === 'string' ? body.fullName.trim().slice(0, 120) : '';
+  const customEmail = typeof body.email === 'string' ? body.email.trim().slice(0, 160) : '';
+  const session =
+    mode === 'student'
+      ? {
+          ...baseSession,
+          fullName: customName.length >= 2 ? customName : baseSession.fullName,
+          email: customEmail.includes('@') ? customEmail : baseSession.email,
+        }
+      : baseSession;
 
   const safeTarget = getSafeRedirectTarget(body.redirectTo, session.role);
   const destination =
-    mode === 'admin'
-      ? safeTarget ?? '/admin/dashboard'
-      : mode === 'student_onboarding'
-        ? '/onboarding'
-        : safeTarget ?? '/dashboard';
+    mode === 'admin' ? safeTarget ?? '/admin/dashboard' : safeTarget ?? '/dashboard';
 
   const response = NextResponse.json({
     ok: true,
