@@ -1,14 +1,11 @@
 'use client';
 
-import { RotateCcw, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import type { AptitudeDifficulty, AptitudeQuestionFormat } from '@/modules/aptitude/types';
 
 interface AptitudeFilterBarProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
-  dueRevisionOnly: boolean;
-  dueRevisionCount: number;
-  onToggleDueRevision: () => void;
   companyFilter: string;
   companies: string[];
   onCompanyChange: (c: string) => void;
@@ -32,9 +29,6 @@ const DIFFICULTY_OPTIONS: AptitudeDifficulty[] = ['Easy', 'Moderate', 'Difficult
 export function AptitudeFilterBar({
   searchQuery,
   onSearchChange,
-  dueRevisionOnly,
-  dueRevisionCount,
-  onToggleDueRevision,
   companyFilter,
   companies,
   onCompanyChange,
@@ -67,19 +61,6 @@ export function AptitudeFilterBar({
           </button>
         )}
       </div>
-
-      <button
-        type="button"
-        onClick={onToggleDueRevision}
-        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition tabular-nums ${
-          dueRevisionOnly
-            ? 'border-amber-400 bg-amber-50 text-amber-900'
-            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-        }`}
-      >
-        <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
-        Due Revision ({dueRevisionCount})
-      </button>
 
       <select
         value={companyFilter}

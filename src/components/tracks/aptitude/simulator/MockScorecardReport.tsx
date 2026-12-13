@@ -54,9 +54,6 @@ export function MockScorecardReport({
             <h1 className="mt-2 text-2xl font-bold text-slate-900">
               Mock Scorecard: {report.totalScore}/{report.totalQuestions} ({report.totalPct}%)
             </h1>
-            <p className="mt-1 text-xs text-slate-500">
-              Missed &amp; slow answers have been added to your 3d/7d/14d Track 02 spaced-repetition queue.
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -69,11 +66,11 @@ export function MockScorecardReport({
               New Mock Run
             </button>
             <Link
-              href="/tracks/aptitude?filter=due_revision"
+              href="/tracks/aptitude"
               className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Review Queued Weak Drills
+              Back to Speed Lab
             </Link>
           </div>
         </div>

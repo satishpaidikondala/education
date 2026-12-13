@@ -39,7 +39,6 @@ export function DsaWorkspace() {
 
   // Global cross-topic & deep-link filters
   const [top100Only, setTop100Only] = useState(false);
-  const [revisionOnly, setRevisionOnly] = useState(false);
   const [unsolvedOnly, setUnsolvedOnly] = useState(false);
   const [quotaFilter, setQuotaFilter] = useState<'core' | 'stretch' | null>(null);
   const [difficultyFilter, setDifficultyFilter] = useState<'Easy' | 'Medium' | 'Hard' | null>(null);
@@ -85,9 +84,7 @@ export function DsaWorkspace() {
         const filter = params.get('filter');
         const targetWeek = Number(params.get('week'));
 
-        if (filter === 'due_revision') {
-          setRevisionOnly(true);
-        } else if (filter === 'top_100') {
+        if (filter === 'top_100') {
           setTop100Only(true);
         } else if (filter === 'unsolved') {
           setUnsolvedOnly(true);
@@ -133,7 +130,6 @@ export function DsaWorkspace() {
 
   const resetAllFilters = useCallback(() => {
     setTop100Only(false);
-    setRevisionOnly(false);
     setUnsolvedOnly(false);
     setQuotaFilter(null);
     setDifficultyFilter(null);
@@ -156,10 +152,10 @@ export function DsaWorkspace() {
   const topicStats = useMemo(() => {
     const map = new Map<
       number,
-      { mastered: number; inReview: number; solved: number; total: number }
+      { mastered: number; solved: number; total: number }
     >();
     for (const w of weeks) {
-      map.set(w.week_number, { mastered: 0, inReview: 0, solved: 0, total: 0 });
+      map.set(w.week_number, { mastered: 0, solved: 0, total: 0 });
     }
     for (const p of problems) {
       const s = map.get(p.week_number);
@@ -170,34 +166,25 @@ export function DsaWorkspace() {
         s.mastered++;
         s.solved++;
       } else if (st === 'solved_with_hint') {
-        s.inReview++;
         s.solved++;
-      } else if (st === 'needs_revision') {
-        s.inReview++;
       }
     }
     return map;
   }, [weeks, problems, progress]);
 
-  const { globalMasteredCount, globalInReviewCount } = useMemo(() => {
+  const globalMasteredCount = useMemo(() => {
     let mastered = 0;
-    let inReview = 0;
     for (const p of problems) {
       const st = progress[p.problem_id]?.status ?? 'unsolved';
       if (st === 'solved_independently') {
         mastered++;
-      } else if (st === 'solved_with_hint' || st === 'needs_revision') {
-        inReview++;
       }
     }
-    return {
-      globalMasteredCount: mastered,
-      globalInReviewCount: inReview,
-    };
+    return mastered;
   }, [problems, progress]);
 
   const isGlobalFilterActive = Boolean(
-    top100Only || revisionOnly || quotaFilter || difficultyFilter || sheetFilter || searchQuery.trim()
+    top100Only || quotaFilter || difficultyFilter || sheetFilter || searchQuery.trim()
   );
 
   const displayedProblems = useMemo(() => {
@@ -208,7 +195,6 @@ export function DsaWorkspace() {
     return sourceList.filter((p) => {
       const st = progress[p.problem_id]?.status ?? 'unsolved';
       if (top100Only && !p.is_last_minute_100) return false;
-      if (revisionOnly && st !== 'solved_with_hint' && st !== 'needs_revision') return false;
       if (unsolvedOnly && st !== 'unsolved') return false;
       if (quotaFilter === 'core' && !p.is_must_do) return false;
       if (quotaFilter === 'stretch' && p.is_must_do) return false;
@@ -232,7 +218,6 @@ export function DsaWorkspace() {
     progress,
     selectedTopic,
     top100Only,
-    revisionOnly,
     unsolvedOnly,
     quotaFilter,
     difficultyFilter,
@@ -355,19 +340,6 @@ export function DsaWorkspace() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setRevisionOnly((v) => !v)}
-              title="Filter hint-assisted and flagged problems due for solo re-solve"
-              className={`rounded-lg border px-3 py-1 text-xs font-semibold tabular-nums transition ${
-                revisionOnly
-                  ? 'border-amber-500 bg-amber-500 text-white'
-                  : globalInReviewCount > 0
-                    ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                    : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
-              }`}
-            >
-              {globalInReviewCount} In Review
-            </button>
             <span
               title={`${globalMasteredCount} mastered independently`}
               className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 tabular-nums"
@@ -399,7 +371,6 @@ export function DsaWorkspace() {
               {weeks.map((w) => {
                 const st = topicStats.get(w.week_number) ?? {
                   mastered: 0,
-                  inReview: 0,
                   solved: 0,
                   total: 15,
                 };
@@ -424,17 +395,12 @@ export function DsaWorkspace() {
                           {st.solved}/{st.total}
                         </span>
                       )}
-                      {st.inReview > 0 ? (
-                        <span
-                          title={`${st.inReview} due for revision`}
-                          className="h-2 w-2 rounded-full bg-amber-500"
-                        />
-                      ) : allMastered ? (
+                      {allMastered && (
                         <span
                           title="Topic mastered"
                           className="h-2 w-2 rounded-full bg-emerald-500"
                         />
-                      ) : null}
+                      )}
                     </div>
                   </button>
                 );
@@ -456,14 +422,11 @@ export function DsaWorkspace() {
             studioOpen={Boolean(activeProblem)}
             isGlobalFilterActive={isGlobalFilterActive}
             top100Only={top100Only}
-            revisionOnly={revisionOnly}
             quotaFilter={quotaFilter}
             difficultyFilter={difficultyFilter}
             sheetFilter={sheetFilter}
             searchQuery={searchQuery}
-            globalInReviewCount={globalInReviewCount}
             onToggleTop100={() => setTop100Only((v) => !v)}
-            onToggleRevisionOnly={() => setRevisionOnly((v) => !v)}
             onChangeQuota={setQuotaFilter}
             onChangeDifficulty={setDifficultyFilter}
             onChangeSheet={setSheetFilter}

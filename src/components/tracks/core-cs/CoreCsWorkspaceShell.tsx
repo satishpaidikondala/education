@@ -43,7 +43,6 @@ export function CoreCsWorkspaceShell({
 
   // Global cross-week filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [dueRevisionOnly, setDueRevisionOnly] = useState(false);
   const [domainFilter, setDomainFilter] = useState<CoreCsDomain | null>(null);
   const [difficultyFilter, setDifficultyFilter] = useState<CoreCsDifficulty | null>(null);
 
@@ -63,20 +62,8 @@ export function CoreCsWorkspaceShell({
     [initialData.problems, progress]
   );
 
-  const dueIds = useMemo(() => {
-    const nowMs = Date.now();
-    const set = new Set<string>();
-    for (const [id, p] of Object.entries(progress)) {
-      if (p.next_revision_due && new Date(p.next_revision_due).getTime() <= nowMs) {
-        set.add(id);
-      }
-    }
-    return set;
-  }, [progress]);
-
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
-    dueRevisionOnly ||
     domainFilter !== null ||
     difficultyFilter !== null;
 
@@ -84,7 +71,6 @@ export function CoreCsWorkspaceShell({
     const q = searchQuery.trim().toLowerCase();
     return initialData.problems.filter((p) => {
       if (!hasActiveFilters && p.week_number !== selectedWeek) return false;
-      if (dueRevisionOnly && !dueIds.has(p.problem_id)) return false;
       if (domainFilter && p.domain !== domainFilter) return false;
       if (difficultyFilter && p.difficulty !== difficultyFilter) return false;
       if (q) {
@@ -96,8 +82,6 @@ export function CoreCsWorkspaceShell({
   }, [
     difficultyFilter,
     domainFilter,
-    dueIds,
-    dueRevisionOnly,
     hasActiveFilters,
     initialData.problems,
     searchQuery,
@@ -197,19 +181,6 @@ export function CoreCsWorkspaceShell({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setDueRevisionOnly((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold tabular-nums ${
-            dueRevisionOnly
-              ? 'border-amber-400 bg-amber-50 text-amber-900'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-          }`}
-        >
-          <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
-          Due Revision ({dueIds.size})
-        </button>
-
         <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
           {DOMAINS.map((dom) => {
             const active = domainFilter === dom;
@@ -251,7 +222,6 @@ export function CoreCsWorkspaceShell({
             type="button"
             onClick={() => {
               setSearchQuery('');
-              setDueRevisionOnly(false);
               setDomainFilter(null);
               setDifficultyFilter(null);
             }}
@@ -278,7 +248,6 @@ export function CoreCsWorkspaceShell({
                 const done = wkProblems.filter(
                   (p) => progress[p.problem_id]?.status === 'mastered'
                 ).length;
-                const hasDue = wkProblems.some((p) => dueIds.has(p.problem_id));
 
                 return (
                   <button
@@ -286,7 +255,6 @@ export function CoreCsWorkspaceShell({
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
-                      setDueRevisionOnly(false);
                       setDomainFilter(null);
                       setDifficultyFilter(null);
                       setSelectedWeek(wk.week_number);
@@ -299,7 +267,6 @@ export function CoreCsWorkspaceShell({
                   >
                     <span className="truncate">{wk.title}</span>
                     <span className="flex shrink-0 items-center gap-1.5">
-                      {hasDue && <span className="h-2 w-2 rounded-full bg-amber-500" />}
                       {active && (
                         <span className="text-[11px] font-bold tabular-nums text-blue-600">
                           {done}/{wkProblems.length}
@@ -364,7 +331,6 @@ export function CoreCsWorkspaceShell({
               <div className="divide-y divide-slate-100">
                 {displayedProblems.map((p) => {
                   const prog = progress[p.problem_id];
-                  const isDue = dueIds.has(p.problem_id);
 
                   return (
                     <div
@@ -398,11 +364,6 @@ export function CoreCsWorkspaceShell({
                                     ? 'Git DAG'
                                     : 'Scenario'}
                             </span>
-                            {isDue && (
-                              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                                Review Due
-                              </span>
-                            )}
                           </div>
                           <p className="mt-0.5 truncate text-xs text-slate-500">
                             {p.interview_hook}
