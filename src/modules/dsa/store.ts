@@ -6,8 +6,8 @@ import type {
   StudentDashboardSummary,
   SupportedLanguage,
   UserProblemProgress,
-} from '../../shared/types.js';
-import { ALL_PROBLEMS, PROBLEM_MAP } from './data/problems.js';
+} from '../../shared/types';
+import { ALL_PROBLEMS, PROBLEM_MAP } from './data/problems';
 
 export const REVISION_INTERVALS_DAYS = [3, 7, 21] as const;
 
