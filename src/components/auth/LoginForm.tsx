@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2, Lock, Mail, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
+import { Loader2, Lock, Mail, ShieldCheck, UserCheck } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeRedirectTarget } from '@/lib/auth/route-guard';
 import { AuthShell } from './AuthShell';
@@ -19,6 +19,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   suspended: 'Your account has been suspended. Please contact an administrator.',
   account_suspended: 'Your account has been suspended. Please contact an administrator.',
   auth_callback_failed: 'Authentication could not be completed. Please try again.',
+  email_link_expired:
+    'This verification link expired, was already used, or was opened in a different browser. Try signing in with your email and password below.',
+  oauth_cancelled: 'Sign-in was cancelled. You can try again below.',
+  access_denied: 'Authentication request was denied or cancelled. Please try signing in below.',
   missing_auth_code: 'Invalid or expired authentication link.',
   missing_supabase_config: 'Supabase environment variables are not configured.',
 };
@@ -32,12 +36,12 @@ export function LoginForm({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [demoLoading, setDemoLoading] = useState<'student' | 'student_onboarding' | 'admin' | null>(null);
+  const [demoLoading, setDemoLoading] = useState<'student' | 'admin' | null>(null);
   const [error, setError] = useState<string | null>(
     initialError ? ERROR_MESSAGES[initialError] ?? initialError : null
   );
 
-  const handleDemoLogin = async (mode: 'student' | 'student_onboarding' | 'admin') => {
+  const handleDemoLogin = async (mode: 'student' | 'admin') => {
     setError(null);
     setDemoLoading(mode);
     try {
@@ -93,8 +97,6 @@ export function LoginForm({
       if (jwtRole === 'admin' || profile?.role === 'admin') {
         const safeAdminTarget = getSafeRedirectTarget(initialRedirectTo, 'admin');
         router.push(safeAdminTarget ?? '/admin/dashboard');
-      } else if (!profile?.onboarding_completed) {
-        router.push('/onboarding');
       } else {
         const safeStudentTarget = getSafeRedirectTarget(initialRedirectTo, 'student');
         router.push(safeStudentTarget ?? '/dashboard');
@@ -126,36 +128,31 @@ export function LoginForm({
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Instant Demo Access
             </div>
-            <button
-              type="button"
-              disabled={demoLoading !== null}
-              onClick={() => void handleDemoLogin('student')}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-blue-700 disabled:opacity-60"
-            >
-              {demoLoading === 'student' ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <UserCheck className="h-3.5 w-3.5" />
-              )}
-              Continue as Demo Student
-            </button>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={demoLoading !== null}
-                onClick={() => void handleDemoLogin('student_onboarding')}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                onClick={() => void handleDemoLogin('student')}
+                className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-blue-700 disabled:opacity-60"
               >
-                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                Test Onboarding
+                {demoLoading === 'student' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <UserCheck className="h-3.5 w-3.5" />
+                )}
+                Demo Student
               </button>
               <button
                 type="button"
                 disabled={demoLoading !== null}
                 onClick={() => void handleDemoLogin('admin')}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
+                {demoLoading === 'admin' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
+                )}
                 Demo Admin
               </button>
             </div>
@@ -177,6 +174,7 @@ export function LoginForm({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
+          <fieldset disabled={!isConfigured || loading} className="space-y-3.5 disabled:opacity-60">
           <div>
             <label htmlFor="email" className="mb-1 block text-xs font-semibold text-slate-700">
               Email address
@@ -235,8 +233,9 @@ export function LoginForm({
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Signing in...' : isConfigured ? 'Sign In' : 'Sign In (Requires Supabase Keys)'}
           </button>
+          </fieldset>
         </form>
       </div>
     </AuthShell>
