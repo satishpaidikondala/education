@@ -2,7 +2,7 @@ import {
   evaluateRepoTreeHygiene,
   isSafePublicUrl,
   parseGitHubUrl,
-} from './parser.js';
+} from './parser';
 
 export type AuditCheckId =
   | 'repo_public'
