@@ -87,19 +87,7 @@ export function resolveRouteRedirect(pathname: string, auth: RouteAuthContext): 
     return null;
   }
 
-  // Student role
-  if (!auth.onboardingCompleted) {
-    if (
-      isStudentProtectedPath(pathname) ||
-      isAdminPath(pathname) ||
-      isAuthEntryPath(pathname)
-    ) {
-      return '/onboarding';
-    }
-    return null;
-  }
-
-  // Student with onboarding_completed = true
+  // Student role — direct access without onboarding gating
   if (isAuthEntryPath(pathname) || isOnboardingPath(pathname) || isAdminPath(pathname)) {
     return '/dashboard';
   }
