@@ -15,6 +15,7 @@ import {
   Lock,
   LogOut,
   Mic,
+  Rocket,
   Target,
   UserCheck,
 } from 'lucide-react';
@@ -86,6 +87,7 @@ export function StudentNavbar({
     { href: '/tracks/aptitude', label: 'Track 02: Aptitude', icon: Calculator, locked: false },
     { href: '/tracks/communication', label: 'Track 03: English', icon: Mic, locked: false },
     { href: '/tracks/core-cs', label: 'Track 04: Core CS', icon: Database, locked: false },
+    { href: '/tracks/fullstack-ai', label: 'Track 05: Role Labs', icon: Rocket, locked: false },
     { href: '/projects', label: 'Capstones', icon: FolderGit2, locked: false },
     { href: '/career', label: 'Career & Jobs', icon: Briefcase, locked: !jobBoardUnlocked },
   ] as const;
@@ -96,7 +98,7 @@ export function StudentNavbar({
         <div className="mx-auto flex h-full max-w-[1560px] items-center justify-between gap-4 px-5">
           {/* Left: Wordmark + 4 primary nav links */}
           <div className="flex items-center gap-5 overflow-x-auto">
-            <Link href="/dashboard" className="flex shrink-0 items-center gap-2">
+            <Link href="/dashboard" prefetch={false} className="flex shrink-0 items-center gap-2">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white">
                 <Code2 className="h-4 w-4" />
               </div>
@@ -112,6 +114,7 @@ export function StudentNavbar({
                   <Link
                     key={href}
                     href={href}
+                    prefetch={false}
                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                       active
                         ? 'bg-blue-50 text-blue-700'
@@ -171,6 +174,7 @@ export function StudentNavbar({
 
                   <Link
                     href="/profile"
+                    prefetch={false}
                     onClick={() => setMenuOpen(false)}
                     className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
                   >
