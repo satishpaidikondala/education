@@ -1,4 +1,4 @@
-import type { CoreCsProblem } from '../types.js';
+import type { CoreCsProblem } from '../types';
 
 export const CORE_CS_PROBLEMS: CoreCsProblem[] = [
   // ===================== WEEK 1: OOPs, Memory Model & SOLID Labs =====================
