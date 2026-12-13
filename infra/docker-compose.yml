@@ -68,6 +68,7 @@ services:
     restart: always
 
   ai-worker:
+    profiles: ["ai"]
     build:
       context: ../workers/ai-worker
       dockerfile: Dockerfile

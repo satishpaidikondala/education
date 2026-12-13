@@ -1,4 +1,4 @@
-import type { CommPrompt } from '../types.js';
+import type { CommPrompt } from '../types';
 
 export const COMM_PROMPTS: CommPrompt[] = [
   // Week 1

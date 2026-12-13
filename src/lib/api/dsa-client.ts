@@ -40,6 +40,7 @@ export async function fetchProgress(): Promise<{
   lesson_progress?: Record<string, boolean>;
   summary: StudentDashboardSummary;
   spaced_repetition: SpacedRepetitionItem[];
+  db_warning?: string;
 }> {
   const res = await fetch('/api/progress');
   if (!res.ok) throw new Error('Failed to load progress');

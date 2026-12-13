@@ -1,4 +1,4 @@
-import type { CoreCsLmnSheet } from '../types.js';
+import type { CoreCsLmnSheet } from '../types';
 
 export const CORE_CS_LMN_SHEETS: CoreCsLmnSheet[] = [
   {

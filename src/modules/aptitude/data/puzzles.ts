@@ -1,4 +1,4 @@
-import type { InterviewPuzzle } from '../types.js';
+import type { InterviewPuzzle } from '../types';
 
 export const INTERVIEW_PUZZLES: InterviewPuzzle[] = [
   {

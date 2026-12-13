@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { UserCoreCsProgress } from './types.js';
+import type { UserCoreCsProgress } from './types';
 
 export async function getSupabaseCoreCsProgress(
   supabase: SupabaseClient,

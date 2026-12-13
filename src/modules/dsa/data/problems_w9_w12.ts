@@ -1,5 +1,5 @@
-import type { ProblemRecord } from '../../../shared/types.js';
-import { makeProblem, type CompactProblemInput } from './problemBuilder.js';
+import type { ProblemRecord } from '../../../shared/types';
+import { makeProblem, type CompactProblemInput } from './problemBuilder';
 
 const RAW_W9_W12: CompactProblemInput[] = [
   // =========================================================================

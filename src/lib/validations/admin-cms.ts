@@ -44,6 +44,11 @@ export const dsaProblemCmsSchema = z.object({
     ),
   company_tags: z.array(z.string()).default([]),
   interview_followup: z.string().optional().default(''),
+  sheet_sources: z.array(z.string().trim().min(1)).optional().default([]),
+  comparator_mode: z.enum(['exact', 'unordered_array', 'float_tolerance']).optional().default('exact'),
+  function_name: z.string().trim().max(80).optional(),
+  signature_meta: z.record(z.string(), z.unknown()).optional().default({}),
+  order_index: z.number().int().min(0).optional().default(0),
   is_active: z.boolean().optional().default(true),
 });
 

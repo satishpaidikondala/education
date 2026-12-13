@@ -12,7 +12,7 @@ CREATE TABLE profiles (
   email VARCHAR(180) UNIQUE NOT NULL,
   role user_role NOT NULL DEFAULT 'student',
   avatar_url TEXT,
-  onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  onboarding_completed BOOLEAN NOT NULL DEFAULT TRUE,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -121,7 +121,7 @@ CREATE TABLE job_listings (
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.profiles (id, full_name, email, role, avatar_url)
+  INSERT INTO public.profiles (id, full_name, email, role, avatar_url, onboarding_completed)
   VALUES (
     NEW.id,
     COALESCE(
@@ -131,8 +131,15 @@ BEGIN
     ),
     NEW.email,
     COALESCE((NEW.raw_app_meta_data->>'role')::user_role, 'student'),
-    NEW.raw_user_meta_data->>'avatar_url'
-  );
+    NEW.raw_user_meta_data->>'avatar_url',
+    TRUE
+  )
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.student_profiles (user_id, college_name, graduation_year, target_role)
+  VALUES (NEW.id, 'Not specified', 2026, 'SDE-1 (Product / Core)')
+  ON CONFLICT (user_id) DO NOTHING;
+
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;

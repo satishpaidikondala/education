@@ -15,6 +15,7 @@ data/career.json
 data/aptitude.json
 data/comm.json
 data/core-cs.json
+data/role-tracks.json
 server/data/db.json
 *.tmp
 .env

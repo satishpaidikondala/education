@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { PROBLEM_MAP } from '@/modules/dsa/data/problems';
+import { getDsaProblemById } from '@/lib/queries/dsa-problems';
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const prob = PROBLEM_MAP.get(id);
+  const prob = await getDsaProblemById(id, { includeHidden: false });
   if (!prob) {
     return NextResponse.json({ error: 'Problem not found' }, { status: 404 });
   }

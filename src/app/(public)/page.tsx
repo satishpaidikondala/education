@@ -56,7 +56,7 @@ export default function LandingPage() {
                 href="/signup"
                 className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700"
               >
-                Start Free Onboarding
+                Get Started Free
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -79,9 +79,9 @@ export default function LandingPage() {
             </div>
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              <h2 className="mt-2.5 text-xs font-bold text-slate-900">Baseline Diagnostic</h2>
+              <h2 className="mt-2.5 text-xs font-bold text-slate-900">Personalized Pace</h2>
               <p className="mt-1 text-xs text-slate-500">
-                3-step onboarding calibrates your target role, daily goal, and starting baseline.
+                Set your target role, weekly study hours, and daily problem target in Profile.
               </p>
             </div>
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">

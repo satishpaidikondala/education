@@ -1,4 +1,4 @@
-import type { CheatSheet } from '../../../shared/types.js';
+import type { CheatSheet } from '../../../shared/types';
 
 export const CHEAT_SHEETS: Record<'week-1' | 'week-6' | 'week-12', CheatSheet> = {
   'week-1': {

@@ -3,7 +3,7 @@ import path from 'node:path';
 import type {
   CapstoneAuditReport,
   CapstoneSubmissionStatus,
-} from '../../lib/github/auditor.js';
+} from '../../lib/github/auditor';
 
 export interface StoredCapstoneSubmission {
   brief_id: string;

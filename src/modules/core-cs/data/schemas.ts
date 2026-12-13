@@ -1,4 +1,4 @@
-import type { CoreCsSqlSchema } from '../types.js';
+import type { CoreCsSqlSchema } from '../types';
 
 export const CORE_CS_SQL_SCHEMAS: CoreCsSqlSchema[] = [
   {

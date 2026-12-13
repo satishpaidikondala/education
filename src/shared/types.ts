@@ -1,5 +1,11 @@
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 export type SupportedLanguage = 'cpp' | 'java' | 'python' | 'javascript';
+export type DsaComparatorMode = 'exact' | 'unordered_array' | 'float_tolerance';
+
+export interface DsaSignatureMeta {
+  params: Array<{ name: string; cppType: string; javaType: string; pyType?: string }>;
+  returnType: { cpp: string; java: string };
+}
 export type ProblemStatus =
   | 'unsolved'
   | 'solved_with_hint'
@@ -69,6 +75,10 @@ export interface ProblemRecord {
   function_name: string;
   starter_code: Record<SupportedLanguage, string>;
   test_cases: TestCase[];
+  sheet_sources?: string[];
+  comparator_mode?: DsaComparatorMode;
+  signature_meta?: DsaSignatureMeta;
+  order_index?: number;
 }
 
 export interface WeekCurriculum {

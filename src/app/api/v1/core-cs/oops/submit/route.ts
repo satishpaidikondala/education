@@ -5,7 +5,7 @@ import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkDsaRateLimit } from '@/lib/judge0/client';
-import { JUDGE0_LANGUAGE_IDS } from '@/lib/judge0/harness';
+import { getJudge0Headers, JUDGE0_LANGUAGE_IDS } from '@/lib/judge0/harness';
 import {
   persistCoreCsAttemptProgress,
   resolveCoreCsProblemAndSchema,
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
         `${judge0Url.replace(/\/$/, '')}/submissions?base64_encoded=false&wait=true`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getJudge0Headers(),
           body: JSON.stringify({
             language_id: JUDGE0_LANGUAGE_IDS[parsed.data.language],
             source_code: combinedSource,

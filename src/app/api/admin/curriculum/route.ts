@@ -35,6 +35,10 @@ export async function GET() {
     test_cases: p.test_cases,
     company_tags: p.company_tags,
     interview_followup: p.interview_followup,
+    sheet_sources: p.sheet_sources ?? [],
+    comparator_mode: p.comparator_mode ?? 'exact',
+    function_name: p.function_name,
+    signature_meta: p.signature_meta ?? {},
     is_active: true,
   }));
 

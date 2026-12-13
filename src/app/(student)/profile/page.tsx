@@ -4,6 +4,7 @@ import { ProfilePreferencesForm } from '@/components/student/ProfilePreferencesF
 import { getDemoSessionFromCookies } from '@/lib/auth/demo-server';
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import { createClient } from '@/lib/supabase/server';
+import { resolveUserDisplayName } from '@/lib/queries/student-dashboard';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,7 +57,7 @@ export default async function ProfilePage() {
         .maybeSingle(),
     ]);
 
-    fullName = profileRow?.full_name ?? 'Student Profile';
+    fullName = resolveUserDisplayName(profileRow?.full_name, user);
     email = profileRow?.email ?? user.email ?? '';
     collegeName = studentRow?.college_name ?? 'Not specified';
     graduationYear = studentRow?.graduation_year ?? 2026;

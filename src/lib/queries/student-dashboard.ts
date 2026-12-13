@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { getDemoSessionFromCookies } from '@/lib/auth/demo-server';
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import { createClient } from '@/lib/supabase/server';
@@ -29,6 +30,15 @@ export interface WeakestPatternInfo {
   independent_solved: number;
   total: number;
   pct: number;
+}
+
+export interface StudentNavbarSummary {
+  full_name: string;
+  email: string;
+  daily_streak: number;
+  solved_today: number;
+  daily_problem_target: number;
+  job_board_unlocked: boolean;
 }
 
 export interface StudentDashboardData {
@@ -98,6 +108,33 @@ function isHintOrRevisit(status: string | undefined): boolean {
   return status === 'solved_with_hint' || status === 'needs_revision';
 }
 
+function computeEffectiveStreak(
+  lastSolvedDate: string | null | undefined,
+  storedStreak: number,
+  todayIst: string,
+  yesterdayIst: string
+): number {
+  if (!lastSolvedDate) return 0;
+  return lastSolvedDate === todayIst || lastSolvedDate === yesterdayIst ? storedStreak : 0;
+}
+
+export function resolveUserDisplayName(
+  profileFullName: string | null | undefined,
+  user: { email?: string | null; user_metadata?: Record<string, unknown> }
+): string {
+  const fromProfile = profileFullName?.trim();
+  if (fromProfile) return fromProfile;
+  const metaName =
+    typeof user.user_metadata?.full_name === 'string'
+      ? user.user_metadata.full_name.trim()
+      : typeof user.user_metadata?.name === 'string'
+        ? user.user_metadata.name.trim()
+        : '';
+  if (metaName) return metaName;
+  const emailPrefix = user.email?.split('@')[0]?.trim();
+  return emailPrefix || 'Student';
+}
+
 function computeAggregateFromProgress(params: {
   progressMap: Record<string, UserProblemProgress>;
   profileMeta: {
@@ -121,11 +158,12 @@ function computeAggregateFromProgress(params: {
   const todayIst = getIstDaysAgoKey(0, now);
   const yesterdayIst = getIstDaysAgoKey(1, now);
 
-  const effectiveStreak =
-    profileMeta.last_solved_date &&
-    (profileMeta.last_solved_date === todayIst || profileMeta.last_solved_date === yesterdayIst)
-      ? profileMeta.stored_streak
-      : 0;
+  const effectiveStreak = computeEffectiveStreak(
+    profileMeta.last_solved_date,
+    profileMeta.stored_streak,
+    todayIst,
+    yesterdayIst
+  );
 
   let solvedIndependent = 0;
   let solvedWithHint = 0;
@@ -295,7 +333,97 @@ function computeAggregateFromProgress(params: {
   };
 }
 
-export async function getStudentDashboardData(): Promise<StudentDashboardData | null> {
+export const getStudentNavbarSummary = cache(
+  async (): Promise<StudentNavbarSummary | null> => {
+    const now = new Date();
+    const todayIst = getIstDaysAgoKey(0, now);
+    const yesterdayIst = getIstDaysAgoKey(1, now);
+    const milestoneTargetCount = Math.ceil((ALL_PROBLEMS.length || 180) * 0.75);
+
+    if (!getSupabaseEnv().isConfigured) {
+      const demo = await getDemoSessionFromCookies();
+      if (!demo) return null;
+
+      const progressMap = getAllProgress();
+      const localSummary = getDashboardSummary();
+      let solvedIndependent = 0;
+      let solvedToday = 0;
+
+      for (const rec of Object.values(progressMap)) {
+        if (isIndependent(rec.status)) solvedIndependent++;
+        const solvedLike = isIndependent(rec.status) || rec.status === 'solved_with_hint';
+        if (solvedLike && rec.last_attempted_at && toIstDateKey(rec.last_attempted_at) === todayIst) {
+          solvedToday++;
+        }
+      }
+
+      return {
+        full_name: demo.fullName,
+        email: demo.email,
+        daily_streak: computeEffectiveStreak(
+          localSummary.last_active_date,
+          localSummary.streak_days,
+          todayIst,
+          yesterdayIst
+        ),
+        solved_today: solvedToday,
+        daily_problem_target: demo.dailyProblemTarget,
+        job_board_unlocked: solvedIndependent >= milestoneTargetCount,
+      };
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return null;
+
+    const [{ data: profileRow }, { data: spRow }, { data: progressRows }] = await Promise.all([
+      supabase.from('profiles').select('full_name, email').eq('id', user.id).maybeSingle(),
+      supabase
+        .from('student_profiles')
+        .select('daily_problem_target, daily_streak, last_solved_date')
+        .eq('user_id', user.id)
+        .maybeSingle(),
+      supabase
+        .from('user_dsa_progress')
+        .select('status, last_attempted_at')
+        .eq('user_id', user.id),
+    ]);
+
+    let solvedIndependent = 0;
+    let solvedToday = 0;
+    for (const row of progressRows ?? []) {
+      const status = row.status as string | undefined;
+      if (isIndependent(status)) solvedIndependent++;
+      const solvedLike = isIndependent(status) || status === 'solved_with_hint';
+      if (
+        solvedLike &&
+        typeof row.last_attempted_at === 'string' &&
+        toIstDateKey(row.last_attempted_at) === todayIst
+      ) {
+        solvedToday++;
+      }
+    }
+
+    return {
+      full_name: resolveUserDisplayName(profileRow?.full_name, user),
+      email: profileRow?.email ?? user.email ?? '',
+      daily_streak: computeEffectiveStreak(
+        spRow?.last_solved_date ?? null,
+        spRow?.daily_streak ?? 0,
+        todayIst,
+        yesterdayIst
+      ),
+      solved_today: solvedToday,
+      daily_problem_target: spRow?.daily_problem_target ?? 2,
+      job_board_unlocked: solvedIndependent >= milestoneTargetCount,
+    };
+  }
+);
+
+export const getStudentDashboardData = cache(
+  async (): Promise<StudentDashboardData | null> => {
   if (!getSupabaseEnv().isConfigured) {
     const demo = await getDemoSessionFromCookies();
     if (!demo) return null;
@@ -352,7 +480,7 @@ export async function getStudentDashboardData(): Promise<StudentDashboardData | 
   return computeAggregateFromProgress({
     progressMap: bundle?.progress ?? {},
     profileMeta: {
-      full_name: profileRow?.full_name ?? 'Student',
+      full_name: resolveUserDisplayName(profileRow?.full_name, user),
       email: profileRow?.email ?? user.email ?? '',
       target_role: spRow?.target_role ?? 'SDE-1 (Product / Core)',
       skill_level: spRow?.skill_level ?? 'beginner',
@@ -365,7 +493,7 @@ export async function getStudentDashboardData(): Promise<StudentDashboardData | 
     },
     capstonesVerified: capstonesCount ?? 0,
   });
-}
+});
 
 export function getFirstProblemFallback() {
   const first = PROBLEM_MAP.get('dsa-w1-01') ?? ALL_PROBLEMS[0];

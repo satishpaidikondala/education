@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import type { WeekCurriculum } from '@/shared/types';
+import type { DsaComparatorMode, WeekCurriculum } from '@/shared/types';
 import type { AdminCurriculumProblemRow } from './AdminCurriculumClient';
 
 interface ProblemEditorDrawerProps {
@@ -34,6 +34,12 @@ export function ProblemEditorDrawer({
   );
   const [interviewFollowup, setInterviewFollowup] = useState(
     initialProblem?.interview_followup ?? ''
+  );
+  const [sheetSources, setSheetSources] = useState<string[]>(
+    initialProblem?.sheet_sources ?? ['striver-a2z']
+  );
+  const [comparatorMode, setComparatorMode] = useState<DsaComparatorMode>(
+    initialProblem?.comparator_mode ?? 'exact'
   );
 
   const [statementMd, setStatementMd] = useState(initialProblem?.statement_md ?? '');
@@ -123,6 +129,9 @@ export function ProblemEditorDrawer({
           .map((s) => s.trim())
           .filter(Boolean),
         interview_followup: interviewFollowup,
+        sheet_sources: sheetSources,
+        comparator_mode: comparatorMode,
+        function_name: harnessPython.trim() || 'solve',
         is_active: true,
       };
 
@@ -289,7 +298,7 @@ export function ProblemEditorDrawer({
                   className="w-full rounded-xl border border-slate-200 px-3 py-2"
                 />
               </div>
-              <div className="flex gap-5 sm:col-span-2">
+              <div className="flex flex-wrap gap-5 sm:col-span-2">
                 <label className="inline-flex items-center gap-2 font-semibold text-slate-700">
                   <input
                     type="checkbox"
@@ -306,6 +315,47 @@ export function ProblemEditorDrawer({
                   />
                   Top 100 Revision
                 </label>
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">
+                  Reference Sheets
+                </label>
+                <div className="flex flex-wrap gap-3 pt-1">
+                  {[
+                    { id: 'striver-a2z', label: 'Striver' },
+                    { id: 'neetcode-150', label: 'NeetCode' },
+                    { id: 'risingbrain-100', label: 'RisingBrain' },
+                  ].map((s) => (
+                    <label key={s.id} className="inline-flex items-center gap-1.5 text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={sheetSources.includes(s.id)}
+                        onChange={(e) =>
+                          setSheetSources((prev) =>
+                            e.target.checked
+                              ? [...prev, s.id]
+                              : prev.filter((item) => item !== s.id)
+                          )
+                        }
+                      />
+                      {s.label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">
+                  Output Comparator Mode
+                </label>
+                <select
+                  value={comparatorMode}
+                  onChange={(e) => setComparatorMode(e.target.value as DsaComparatorMode)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2"
+                >
+                  <option value="exact">Exact Match</option>
+                  <option value="unordered_array">Unordered Array (pairs / groups)</option>
+                  <option value="float_tolerance">Float Tolerance (1e-5)</option>
+                </select>
               </div>
             </div>
           )}

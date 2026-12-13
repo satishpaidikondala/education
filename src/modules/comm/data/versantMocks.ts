@@ -1,4 +1,4 @@
-import type { VersantMockSet } from '../types.js';
+import type { VersantMockSet } from '../types';
 
 export const VERSANT_MOCK_SETS: VersantMockSet[] = [
   {

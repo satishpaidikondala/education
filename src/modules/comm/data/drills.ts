@@ -1,4 +1,4 @@
-import type { CommDrill } from '../types.js';
+import type { CommDrill } from '../types';
 
 export const COMM_DRILLS: CommDrill[] = [
   // Week 1

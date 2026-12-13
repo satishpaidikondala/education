@@ -1,4 +1,4 @@
-import type { AptitudeWeek } from '../types.js';
+import type { AptitudeWeek } from '../types';
 
 export const APTITUDE_WEEKS: AptitudeWeek[] = [
   {

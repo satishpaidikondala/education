@@ -32,10 +32,11 @@ export function AuthShell({ title, subtitle, isConfigured, children, footer }: A
           {!isConfigured && (
             <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50/80 p-3 text-xs text-blue-900">
               <p className="font-semibold">Demo Mode Active (No API Keys Required)</p>
-              <p className="mt-1 text-blue-800">
-                Use 1-click Demo Login below to test Student, Onboarding, and Admin flows now. Add
-                Supabase keys to <code className="font-mono">.env.local</code> later for live
-                accounts.
+              <p className="mt-1 leading-relaxed text-blue-800">
+                Test Student and Admin flows immediately without keys. To enable live accounts and
+                Google OAuth, add <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+                <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{' '}
+                <code className="font-mono">.env.local</code>.
               </p>
             </div>
           )}

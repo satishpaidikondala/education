@@ -83,8 +83,8 @@ export function Tab1FrameworkPhrasebook({
               { tag: 'R — Reason', desc: 'Explain why this approach or trade-off matters operationally.' },
               { tag: 'E — Example', desc: 'Anchor with one quantified metric ("cut latency by 40%").' },
               { tag: 'P — Point', desc: 'Close crisply connecting back to the engineering role.' },
-            ].map((item) => (
-              <div key={item.tag} className="rounded-xl border border-blue-100 bg-white p-3">
+            ].map((item, idx) => (
+              <div key={`${idx}-${item.tag}`} className="rounded-xl border border-blue-100 bg-white p-3">
                 <p className="text-xs font-bold text-blue-800">{item.tag}</p>
                 <p className="mt-1 text-xs text-slate-600">{item.desc}</p>
               </div>
@@ -97,8 +97,8 @@ export function Tab1FrameworkPhrasebook({
               { tag: 'T — Task (10%)', desc: 'State the bottleneck or ownership responsibility.' },
               { tag: 'A — Action (55%)', desc: 'Detail 2-3 specific technical/interpersonal steps YOU drove.' },
               { tag: 'R — Result (20%)', desc: 'Share measurable impact & permanent prevention guardrail.' },
-            ].map((item) => (
-              <div key={item.tag} className="rounded-xl border border-blue-100 bg-white p-3">
+            ].map((item, idx) => (
+              <div key={`${idx}-${item.tag}`} className="rounded-xl border border-blue-100 bg-white p-3">
                 <p className="text-xs font-bold text-blue-800">{item.tag}</p>
                 <p className="mt-1 text-xs text-slate-600">{item.desc}</p>
               </div>

@@ -42,27 +42,18 @@ test('proxy route-guard: admin role isolation and redirects', () => {
   }
 });
 
-test('proxy route-guard: student with onboarding_completed = false', () => {
-  assert.equal(resolveRouteRedirect('/onboarding', STUDENT_PENDING), null);
-  for (const path of ['/dashboard', '/tracks/dsa', '/projects', '/career', '/profile', '/admin/dashboard', '/login', '/signup']) {
-    assert.equal(
-      resolveRouteRedirect(path, STUDENT_PENDING),
-      '/onboarding',
-      `Incomplete student visiting ${path} must redirect to /onboarding`
-    );
-  }
-});
-
-test('proxy route-guard: student with onboarding_completed = true', () => {
-  for (const path of ['/dashboard', '/tracks/dsa', '/projects', '/career', '/profile']) {
-    assert.equal(resolveRouteRedirect(path, STUDENT_READY), null, `Onboarded student should access ${path}`);
-  }
-  for (const path of ['/login', '/signup', '/onboarding', '/admin/dashboard', '/admin/users']) {
-    assert.equal(
-      resolveRouteRedirect(path, STUDENT_READY),
-      '/dashboard',
-      `Onboarded student visiting ${path} must redirect to /dashboard`
-    );
+test('proxy route-guard: student has direct workspace access without onboarding gate', () => {
+  for (const ctx of [STUDENT_PENDING, STUDENT_READY]) {
+    for (const path of ['/dashboard', '/tracks/dsa', '/projects', '/career', '/profile']) {
+      assert.equal(resolveRouteRedirect(path, ctx), null, `Student should access ${path}`);
+    }
+    for (const path of ['/login', '/signup', '/onboarding', '/admin/dashboard', '/admin/users']) {
+      assert.equal(
+        resolveRouteRedirect(path, ctx),
+        '/dashboard',
+        `Student visiting ${path} must redirect to /dashboard`
+      );
+    }
   }
 });
 

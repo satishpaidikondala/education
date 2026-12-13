@@ -1,10 +1,12 @@
 import type {
   Difficulty,
+  DsaComparatorMode,
+  DsaSignatureMeta,
   ProblemRecord,
   SupportedLanguage,
   TestCase,
   VisualizerType,
-} from '../../../shared/types.js';
+} from '../../../shared/types';
 
 export interface CompactProblemInput {
   problem_id: string;
@@ -35,6 +37,9 @@ export interface CompactProblemInput {
   returnType: { cpp: string; java: string };
   starter_code?: Partial<Record<SupportedLanguage, string>>;
   test_cases: TestCase[];
+  sheet_sources?: string[];
+  comparator_mode?: DsaComparatorMode;
+  order_index?: number;
 }
 
 function slugify(title: string): string {
@@ -114,6 +119,20 @@ export function makeProblem(input: CompactProblemInput): ProblemRecord {
     };
   };
 
+  const defaultSheets = [
+    ...(input.is_must_do ? ['striver-a2z', 'neetcode-150'] : []),
+    ...(input.is_last_minute_100 ? ['risingbrain-100'] : []),
+  ];
+  const signatureMeta: DsaSignatureMeta = {
+    params: input.params.map((p) => ({
+      name: p.name,
+      cppType: p.cppType,
+      javaType: p.javaType,
+      pyType: p.pyType,
+    })),
+    returnType: input.returnType,
+  };
+
   return {
     problem_id: input.problem_id,
     week_number: input.week_number,
@@ -147,5 +166,9 @@ export function makeProblem(input: CompactProblemInput): ProblemRecord {
     function_name: input.function_name,
     starter_code: buildStarterCode(input),
     test_cases: input.test_cases,
+    sheet_sources: input.sheet_sources ?? defaultSheets,
+    comparator_mode: input.comparator_mode ?? 'exact',
+    signature_meta: signatureMeta,
+    order_index: input.order_index ?? 0,
   };
 }

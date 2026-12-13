@@ -1,4 +1,4 @@
-import { evaluateSpeechAttempt, gseToCefr, type CefrLevel } from './speech-evaluator.js';
+import { evaluateSpeechAttempt, gseToCefr, type CefrLevel } from './speech-evaluator';
 
 export type VersantPartId =
   | 'part_a_reading'

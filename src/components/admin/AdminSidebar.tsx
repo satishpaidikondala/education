@@ -18,6 +18,7 @@ const ADMIN_NAV = [
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/curriculum', label: 'Curriculum', icon: Code2 },
   { href: '/admin/curriculum/core-cs', label: 'Core CS CMS', icon: Database },
+  { href: '/admin/curriculum/role-tracks', label: 'Role Tracks CMS', icon: FolderGit2 },
   { href: '/admin/projects', label: 'Projects', icon: FolderGit2 },
   { href: '/admin/jobs', label: 'Jobs & Mocks', icon: Briefcase },
 ] as const;
@@ -31,7 +32,7 @@ export function AdminSidebar({ children }: { children: React.ReactNode }) {
         <aside className="flex shrink-0 flex-col justify-between border-b border-slate-200 bg-white p-4 md:w-60 md:border-b-0 md:border-r">
           <div>
             <div className="flex items-center justify-between gap-2 pb-4 md:border-b md:border-slate-100">
-              <Link href="/admin/dashboard" className="flex items-center gap-2.5">
+              <Link href="/admin/dashboard" prefetch={false} className="flex items-center gap-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-2xs">
                   <ShieldCheck className="h-4 w-4" />
                 </div>
@@ -51,6 +52,7 @@ export function AdminSidebar({ children }: { children: React.ReactNode }) {
                   <Link
                     key={href}
                     href={href}
+                    prefetch={false}
                     className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition ${
                       active
                         ? 'bg-indigo-600 text-white shadow-2xs'

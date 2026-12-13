@@ -18,9 +18,7 @@ export interface DemoSession {
   diagnosticScore: number;
 }
 
-export function createDemoSessionForMode(
-  mode: 'student' | 'student_onboarding' | 'admin'
-): DemoSession {
+export function createDemoSessionForMode(mode: 'student' | 'admin'): DemoSession {
   if (mode === 'admin') {
     return {
       userId: 'demo-admin-001',
@@ -36,24 +34,6 @@ export function createDemoSessionForMode(
       paceTier: 'accelerated',
       dailyProblemTarget: 4,
       diagnosticScore: 12,
-    };
-  }
-
-  if (mode === 'student_onboarding') {
-    return {
-      userId: 'demo-student-new',
-      role: 'student',
-      onboardingCompleted: false,
-      fullName: 'New Demo Student',
-      email: 'newstudent@demo.local',
-      collegeName: 'Demo Engineering College',
-      graduationYear: 2026,
-      skillLevel: 'beginner',
-      targetRole: 'SDE-1 (Product / Core)',
-      weeklyStudyHours: 15,
-      paceTier: 'standard',
-      dailyProblemTarget: 2,
-      diagnosticScore: 0,
     };
   }
 

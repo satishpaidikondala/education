@@ -2,8 +2,8 @@ import type {
   CefrLevel,
   FourPillarScores,
   TranscriptFix,
-} from '../../lib/comm/speech-evaluator.js';
-import type { VersantPartId } from '../../lib/comm/versant-engine.js';
+} from '../../lib/comm/speech-evaluator';
+import type { VersantPartId } from '../../lib/comm/versant-engine';
 
 export type PromptMode =
   | 'unstop'

@@ -1,4 +1,4 @@
-import type { CheatSheetDoc } from '../types.js';
+import type { CheatSheetDoc } from '../types';
 
 export const APTITUDE_CHEAT_SHEETS: CheatSheetDoc[] = [
   {

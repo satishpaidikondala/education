@@ -1,6 +1,6 @@
-import type { GitDagState, GitTargetSpec } from '../../lib/core-cs/git-dag-engine.js';
-import type { CoreCsMasteryStatus } from '../../lib/core-cs/progress-evaluator.js';
-import type { SqlDataset, SqlDialect } from '../../lib/core-cs/sql-engine.js';
+import type { GitDagState, GitTargetSpec } from '../../lib/core-cs/git-dag-engine';
+import type { CoreCsMasteryStatus } from '../../lib/core-cs/progress-evaluator';
+import type { SqlDataset, SqlDialect } from '../../lib/core-cs/sql-engine';
 
 export type CoreCsDomain = 'OOPs' | 'DBMS' | 'SQL' | 'OS' | 'CN' | 'Git';
 export type CoreCsDifficulty = 'Easy' | 'Moderate' | 'Difficult';

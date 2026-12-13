@@ -3,8 +3,8 @@ import type {
   UserAptitudeAttempt,
   UserAptitudeMock,
   UserAptitudeProgress,
-} from './types.js';
-import { APTITUDE_QUESTION_MAP } from './data/questions.js';
+} from './types';
+import { APTITUDE_QUESTION_MAP } from './data/questions';
 
 export async function getSupabaseAptitudeProgress(
   supabase: SupabaseClient,

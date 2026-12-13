@@ -1,4 +1,4 @@
-import type { CoreCsWeek } from '../types.js';
+import type { CoreCsWeek } from '../types';
 
 export const CORE_CS_WEEKS: CoreCsWeek[] = [
   {

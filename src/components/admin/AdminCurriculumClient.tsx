@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Archive, CheckCircle2, Download, Plus, Search, Upload } from 'lucide-react';
-import type { TestCase, WeekCurriculum } from '@/shared/types';
+import type { DsaComparatorMode, TestCase, WeekCurriculum } from '@/shared/types';
 import { JsonBulkImportModal } from './JsonBulkImportModal';
 import { ProblemEditorDrawer } from './ProblemEditorDrawer';
 
@@ -24,6 +24,10 @@ export interface AdminCurriculumProblemRow {
   test_cases?: TestCase[];
   company_tags?: string[];
   interview_followup?: string;
+  sheet_sources?: string[];
+  comparator_mode?: DsaComparatorMode;
+  function_name?: string;
+  signature_meta?: Record<string, unknown>;
   is_active?: boolean;
 }
 

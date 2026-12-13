@@ -5,11 +5,12 @@
   "description": "Module 2: DSA Curriculum & Study Planner — 12-Week Placement Mastery Workspace",
   "type": "module",
   "scripts": {
-    "dev": "next dev --webpack",
-    "build": "tsc -p tsconfig.server.json && next build --webpack",
+    "dev": "next dev",
+    "build": "tsc -p tsconfig.server.json && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "test": "tsc -p tsconfig.server.json && node --test tests/*.test.mjs",
+    "test": "tsc -p tsconfig.server.json && node -e \"require('node:fs').writeFileSync('dist-server/package.json','{\\\"type\\\":\\\"commonjs\\\"}\\n')\" && node --test tests/*.test.mjs",
+    "db:seed": "tsx scripts/seed-all-supabase.ts",
     "db:seed-sql": "tsx scripts/generate-seed-sql.ts"
   },
   "dependencies": {

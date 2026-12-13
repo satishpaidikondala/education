@@ -86,8 +86,6 @@ export function ResetPasswordForm({ isConfigured, isUpdateMode }: ResetPasswordF
 
         if (jwtRole === 'admin' || profile?.role === 'admin') {
           dest = '/admin/dashboard';
-        } else if (!profile?.onboarding_completed) {
-          dest = '/onboarding';
         }
       }
 
@@ -115,8 +113,17 @@ export function ResetPasswordForm({ isConfigured, isUpdateMode }: ResetPasswordF
         </Link>
       }
     >
+      {!isConfigured && (
+        <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+          Password reset emails are disabled in Demo Mode.{' '}
+          <Link href="/login" className="font-semibold text-blue-600 hover:underline">
+            Return to Demo Login
+          </Link>
+        </div>
+      )}
       {isUpdateMode ? (
         <form onSubmit={handleUpdatePassword} className="space-y-3.5">
+          <fieldset disabled={!isConfigured || loading} className="space-y-3.5 disabled:opacity-60">
           <div>
             <label htmlFor="newPassword" className="mb-1 block text-xs font-semibold text-slate-700">
               New password
@@ -180,9 +187,11 @@ export function ResetPasswordForm({ isConfigured, isUpdateMode }: ResetPasswordF
             {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {loading ? 'Updating...' : 'Update Password'}
           </button>
+          </fieldset>
         </form>
       ) : (
         <form onSubmit={handleRequestReset} className="space-y-3.5">
+          <fieldset disabled={!isConfigured || loading} className="space-y-3.5 disabled:opacity-60">
           <div>
             <label htmlFor="email" className="mb-1 block text-xs font-semibold text-slate-700">
               Email address
@@ -221,6 +230,7 @@ export function ResetPasswordForm({ isConfigured, isUpdateMode }: ResetPasswordF
             {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {loading ? 'Sending link...' : 'Send Reset Link'}
           </button>
+          </fieldset>
         </form>
       )}
     </AuthShell>
