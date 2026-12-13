@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { ALL_PROBLEMS } from '@/modules/dsa/data/problems';
+import { getDsaCatalogProblems } from '@/lib/queries/dsa-problems';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -7,9 +7,10 @@ export async function GET(request: NextRequest) {
   const lm100 = searchParams.get('last_minute_100') === 'true';
   const mustDoOnly = searchParams.get('must_do') === 'true';
   const difficulty = searchParams.get('difficulty');
+  const sheet = (searchParams.get('sheet') ?? '').trim().toLowerCase();
   const search = (searchParams.get('q') ?? '').trim().toLowerCase();
 
-  let filtered = ALL_PROBLEMS;
+  let filtered = await getDsaCatalogProblems({ includeHidden: false });
   if (weekParam && !Number.isNaN(weekParam)) {
     filtered = filtered.filter((p) => p.week_number === weekParam);
   }
@@ -21,6 +22,9 @@ export async function GET(request: NextRequest) {
   }
   if (difficulty) {
     filtered = filtered.filter((p) => p.difficulty === difficulty);
+  }
+  if (sheet) {
+    filtered = filtered.filter((p) => (p.sheet_sources ?? []).includes(sheet));
   }
   if (search) {
     filtered = filtered.filter(
