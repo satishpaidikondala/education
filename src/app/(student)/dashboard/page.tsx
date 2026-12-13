@@ -7,9 +7,11 @@ import { Track01MasteryCard } from '@/components/student/Track01MasteryCard';
 import { Track02SpeedReadinessCard } from '@/components/student/Track02SpeedReadinessCard';
 import { Track03CommReadinessCard } from '@/components/student/Track03CommReadinessCard';
 import { Track04CoreCsCard } from '@/components/student/Track04CoreCsCard';
+import { Track05RoleReadinessCard } from '@/components/student/Track05RoleReadinessCard';
 import { getAptitudeWorkspaceData } from '@/lib/queries/aptitude';
 import { getCommWorkspaceData } from '@/lib/queries/comm';
 import { getCoreCsWorkspaceData } from '@/lib/queries/core-cs';
+import { getRoleTracksDashboardSummary } from '@/lib/queries/role-tracks';
 import {
   getFirstProblemFallback,
   getStudentDashboardData,
@@ -27,6 +29,10 @@ export default async function StudentDashboardPage() {
   if (!data) {
     redirect('/login?redirectTo=/dashboard');
   }
+
+  const roleSummary = await getRoleTracksDashboardSummary(data.profile.target_role).catch(
+    () => null
+  );
 
   const firstProblem = getFirstProblemFallback();
 
@@ -61,6 +67,7 @@ export default async function StudentDashboardPage() {
           {aptitude && <Track02SpeedReadinessCard stats={aptitude.summary} />}
           {comm && <Track03CommReadinessCard stats={comm.summary} />}
           {coreCs && <Track04CoreCsCard stats={coreCs.summary} />}
+          {roleSummary && <Track05RoleReadinessCard summary={roleSummary} />}
           <PlacementMilestoneCard
             stats={data.dsa_stats}
             capstonesVerified={data.capstones_verified}
