@@ -1,12 +1,18 @@
+import {
+  buildExecutionResponseFromBatchOutput,
+  executeProblemCode,
+} from '@/modules/dsa/judge0Runner';
 import type {
   ExecuteCodeResponse,
-  ExecutionTestResult,
   ProblemRecord,
   SupportedLanguage,
   TestCase,
 } from '@/shared/types';
-import { executeProblemCode } from '@/modules/dsa/judge0Runner';
-import { JUDGE0_LANGUAGE_IDS, wrapSolutionWithHarness } from './harness';
+import {
+  getJudge0Headers,
+  JUDGE0_LANGUAGE_IDS,
+  wrapBatchHarness,
+} from './harness';
 
 const rateWindowMap = new Map<string, number[]>();
 
@@ -64,36 +70,11 @@ export async function checkDsaRateLimit(
   return { allowed: true, remaining: maxRuns - recent.length };
 }
 
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a === 'number' && typeof b === 'number') {
-    return Math.abs(a - b) < 1e-5;
-  }
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((v, idx) => deepEqual(v, b[idx]));
-  }
-  if (a && b && typeof a === 'object' && typeof b === 'object') {
-    const keysA = Object.keys(a as Record<string, unknown>);
-    const keysB = Object.keys(b as Record<string, unknown>);
-    return (
-      keysA.length === keysB.length &&
-      keysA.every((k) =>
-        deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])
-      )
-    );
-  }
-  return false;
-}
-
-function formatVal(v: unknown): string {
-  if (v === undefined) return 'undefined';
-  try {
-    return JSON.stringify(v);
-  } catch {
-    return String(v);
-  }
-}
-
+/**
+ * Executes all target test cases in a single batched Judge0 CE submission
+ * (compiling C++/Java/Python/JS once) or falls back to the local sandbox when
+ * JUDGE0_API_URL is unset.
+ */
 export async function runJudge0OrLocal(params: {
   problem: ProblemRecord;
   language: SupportedLanguage;
@@ -101,169 +82,103 @@ export async function runJudge0OrLocal(params: {
   includeHidden: boolean;
 }): Promise<ExecuteCodeResponse> {
   const judge0Url = process.env.JUDGE0_API_URL?.trim();
-  const testCases: TestCase[] = params.includeHidden
-    ? params.problem.test_cases
-    : params.problem.test_cases.filter((t) => !t.isHidden);
-
   if (!judge0Url) {
     return executeProblemCode(params);
   }
 
+  const testCases: TestCase[] = params.includeHidden
+    ? params.problem.test_cases
+    : params.problem.test_cases.filter((t) => !t.isHidden);
+
   const baseUrl = judge0Url.replace(/\/$/, '');
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (process.env.JUDGE0_API_KEY?.trim()) {
-    headers['X-RapidAPI-Key'] = process.env.JUDGE0_API_KEY.trim();
-  }
+  const headers = getJudge0Headers();
 
-  const submissions = testCases.map((tc) => ({
-    source_code: Buffer.from(
-      wrapSolutionWithHarness(params.problem, params.language, params.code, tc),
-      'utf8'
-    ).toString('base64'),
-    language_id: JUDGE0_LANGUAGE_IDS[params.language],
-    cpu_time_limit: 2,
-    memory_limit: 256000,
-  }));
+  const bundledSource = wrapBatchHarness(
+    params.problem,
+    params.language,
+    params.code,
+    testCases
+  );
 
-  const batchResp = await fetch(`${baseUrl}/submissions/batch?base64_encoded=true`, {
+  const createResp = await fetch(`${baseUrl}/submissions?base64_encoded=true&wait=false`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ submissions }),
+    body: JSON.stringify({
+      source_code: Buffer.from(bundledSource, 'utf8').toString('base64'),
+      language_id: JUDGE0_LANGUAGE_IDS[params.language],
+      cpu_time_limit: 2,
+      memory_limit: 256000,
+    }),
     signal: AbortSignal.timeout(8000),
   });
 
-  if (!batchResp.ok) {
-    throw new Error(`Judge0 CE returned HTTP ${batchResp.status}`);
+  if (!createResp.ok) {
+    throw new Error(`Judge0 CE returned HTTP ${createResp.status}`);
   }
 
-  const tokens = (await batchResp.json()) as Array<{ token: string }>;
-  const tokenParam = tokens.map((t) => t.token).join(',');
+  const { token } = (await createResp.json()) as { token: string };
 
-  // Poll up to 8 times cleanly until all batched submissions finish
-  type Judge0BatchRow = {
+  interface Judge0SubmissionRow {
     status?: { id: number; description: string };
     stdout?: string | null;
     stderr?: string | null;
     compile_output?: string | null;
     time?: string | null;
     memory?: number | null;
-  };
-  let rows: Judge0BatchRow[] = [];
+  }
 
-  for (let attempt = 0; attempt < 8; attempt++) {
+  let row: Judge0SubmissionRow = {};
+  for (let attempt = 0; attempt < 12; attempt++) {
     const pollResp = await fetch(
-      `${baseUrl}/submissions/batch?tokens=${encodeURIComponent(tokenParam)}&base64_encoded=true`,
+      `${baseUrl}/submissions/${encodeURIComponent(token)}?base64_encoded=true`,
       { headers, signal: AbortSignal.timeout(6000) }
     );
     if (!pollResp.ok) {
       throw new Error(`Judge0 CE poll failed with HTTP ${pollResp.status}`);
     }
-    const pollJson = (await pollResp.json()) as { submissions?: Judge0BatchRow[] };
-    rows = pollJson.submissions ?? [];
-    const pending = rows.some((r) => (r.status?.id ?? 0) <= 2);
-    if (!pending) break;
+    row = (await pollResp.json()) as Judge0SubmissionRow;
+    if ((row.status?.id ?? 0) > 2) break;
     await new Promise((r) => setTimeout(r, 350));
   }
 
   const decodeB64 = (s?: string | null) =>
     s ? Buffer.from(s, 'base64').toString('utf8') : '';
+  const stdout = decodeB64(row.stdout);
+  const stderr = decodeB64(row.stderr);
+  const compileOut = decodeB64(row.compile_output);
 
-  let maxTimeMs = 0;
-  let maxMemKb = 0;
-  const results: ExecutionTestResult[] = testCases.map((tc, i) => {
-    const row = rows[i] ?? {};
-    const timeMs = Math.round(Number(row.time ?? 0) * 1000);
-    maxTimeMs = Math.max(maxTimeMs, timeMs);
-    maxMemKb = Math.max(maxMemKb, row.memory ?? 0);
-
-    const stdout = decodeB64(row.stdout);
-    const stderr = decodeB64(row.stderr);
-    const compileOut = decodeB64(row.compile_output);
-
-    if (row.status?.id === 6) {
-      return {
-        test_id: tc.id,
-        label: tc.label,
-        is_hidden: Boolean(tc.isHidden),
-        passed: false,
-        input_display: tc.inputDisplay,
-        expected_display: formatVal(tc.expected),
-        actual_display: 'Compilation Error',
-        stderr: compileOut || stderr,
-        runtime_ms: timeMs,
-      };
-    }
-
-    if (row.status?.id === 5) {
-      return {
-        test_id: tc.id,
-        label: tc.label,
-        is_hidden: Boolean(tc.isHidden),
-        passed: false,
-        input_display: tc.inputDisplay,
-        expected_display: formatVal(tc.expected),
-        actual_display: 'Time Limit Exceeded',
-        stderr,
-        runtime_ms: timeMs,
-      };
-    }
-
-    const lines = stdout.split(/\r?\n/);
-    const resLine = lines.find((l) => l.startsWith('__RES__:'));
-    let actual: unknown = undefined;
-    let passed = false;
-    if (resLine) {
-      try {
-        actual = JSON.parse(resLine.slice('__RES__:'.length));
-        passed = deepEqual(actual, tc.expected);
-      } catch {
-        actual = stdout;
-      }
-    }
-
-    return {
-      test_id: tc.id,
-      label: tc.label,
-      is_hidden: Boolean(tc.isHidden),
-      passed,
-      input_display: tc.inputDisplay,
-      expected_display: formatVal(tc.expected),
-      actual_display: resLine
-        ? formatVal(actual)
-        : stderr || row.status?.description || 'No output',
-      stdout: lines.filter((l) => !l.startsWith('__RES__:')).join('\n') || undefined,
-      stderr: stderr || undefined,
-      runtime_ms: timeMs,
-    };
-  });
-
-  const compileErr = rows.find((r) => r.status?.id === 6);
-  if (compileErr) {
+  if (row.status?.id === 6) {
     return {
       engine: 'judge0-ce',
       status: 'Compilation Error',
       passed_count: 0,
       total_count: testCases.length,
-      runtime_ms: maxTimeMs,
-      memory_kb: maxMemKb,
+      runtime_ms: 0,
+      memory_kb: row.memory ?? 0,
       results: [],
-      compile_output: decodeB64(compileErr.compile_output) || decodeB64(compileErr.stderr),
+      compile_output: compileOut || stderr || 'Compilation Error',
     };
   }
 
-  const passedCount = results.filter((r) => r.passed).length;
-  const hasTle = results.some((r) => r.actual_display === 'Time Limit Exceeded');
-  return {
+  if (row.status?.id === 5) {
+    return {
+      engine: 'judge0-ce',
+      status: 'Time Limit Exceeded',
+      passed_count: 0,
+      total_count: testCases.length,
+      runtime_ms: Math.round(Number(row.time ?? 2) * 1000),
+      memory_kb: row.memory ?? 0,
+      results: [],
+      compile_output: 'Time Limit Exceeded across test suite.',
+    };
+  }
+
+  return buildExecutionResponseFromBatchOutput({
     engine: 'judge0-ce',
-    status: hasTle
-      ? 'Time Limit Exceeded'
-      : passedCount === testCases.length
-        ? 'Accepted'
-        : 'Wrong Answer',
-    passed_count: passedCount,
-    total_count: testCases.length,
-    runtime_ms: maxTimeMs,
-    memory_kb: maxMemKb,
-    results,
-  };
+    problem: params.problem,
+    testCases,
+    stdout,
+    stderr: stderr || row.status?.description,
+    memoryKb: row.memory ?? 16000,
+  });
 }
