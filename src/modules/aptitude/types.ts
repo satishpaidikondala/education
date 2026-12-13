@@ -1,7 +1,7 @@
 import type {
   PerformanceQuadrant,
   TwoPassSummaryMetrics,
-} from '../../lib/aptitude/quadrant-classifier.js';
+} from '../../lib/aptitude/quadrant-classifier';
 
 export type AptitudeCategory =
   | 'Quantitative Aptitude'
