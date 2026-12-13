@@ -58,16 +58,25 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }
 
-  const { error } = await supabase
+  const { data: existingRow } = await supabase
     .from('student_profiles')
-    .update({
+    .select('college_name, graduation_year')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  const { error } = await supabase.from('student_profiles').upsert(
+    {
+      user_id: user.id,
+      college_name: existingRow?.college_name ?? 'Not specified',
+      graduation_year: existingRow?.graduation_year ?? 2026,
       target_role: parsed.data.target_role,
       weekly_study_hours: parsed.data.weekly_study_hours,
       daily_problem_target: parsed.data.daily_problem_target,
       skill_level: parsed.data.skill_level,
       updated_at: new Date().toISOString(),
-    })
-    .eq('user_id', user.id);
+    },
+    { onConflict: 'user_id' }
+  );
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
