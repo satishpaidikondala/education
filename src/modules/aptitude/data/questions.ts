@@ -1,4 +1,4 @@
-import type { AptitudeQuestion } from '../types.js';
+import type { AptitudeQuestion } from '../types';
 
 export const APTITUDE_QUESTIONS: AptitudeQuestion[] = [
   // ===================== WEEK 1: Number Systems, Percentages & Ratios =====================
