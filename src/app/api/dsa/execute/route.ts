@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkDsaRateLimit, runJudge0OrLocal } from '@/lib/judge0/client';
+import { getDsaProblemById } from '@/lib/queries/dsa-problems';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
-import { PROBLEM_MAP } from '@/modules/dsa/data/problems';
 
 const executeSchema = z.object({
   problem_id: z.string().min(1),
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const problem = PROBLEM_MAP.get(parsed.data.problem_id);
+  const problem = await getDsaProblemById(parsed.data.problem_id, { includeHidden: true });
   if (!problem) {
     return NextResponse.json({ error: 'Problem not found.' }, { status: 404 });
   }
