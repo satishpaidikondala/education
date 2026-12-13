@@ -3,7 +3,7 @@ import type {
   CefrBenchmarkRecord,
   CommAttemptRecord,
   CommSrEntry,
-} from './types.js';
+} from './types';
 
 export async function getSupabaseCommAttempts(
   supabase: SupabaseClient,
