@@ -4,7 +4,7 @@ import type {
   CoreCsProblem,
   CoreCsSqlSchema,
   UserCoreCsProgress,
-} from './types.js';
+} from './types';
 
 export interface CoreCsLocalDb {
   progress: Record<string, UserCoreCsProgress>;
