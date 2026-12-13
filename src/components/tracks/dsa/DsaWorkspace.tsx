@@ -43,6 +43,7 @@ export function DsaWorkspace() {
   const [unsolvedOnly, setUnsolvedOnly] = useState(false);
   const [quotaFilter, setQuotaFilter] = useState<'core' | 'stretch' | null>(null);
   const [difficultyFilter, setDifficultyFilter] = useState<'Easy' | 'Medium' | 'Hard' | null>(null);
+  const [sheetFilter, setSheetFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const [activeProblemId, setActiveProblemId] = useState<string | null>(null);
@@ -51,6 +52,7 @@ export function DsaWorkspace() {
   const [cheatSheetId, setCheatSheetId] = useState<'week-1' | 'week-6' | 'week-12'>('week-1');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [dbWarning, setDbWarning] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     try {
@@ -62,6 +64,7 @@ export function DsaWorkspace() {
       setWeeks(curr.weeks);
       setProblems(probs.problems);
       setProgress(prog.progress);
+      setDbWarning(prog.db_warning ?? null);
       let resolvedLessons = prog.lesson_progress ?? {};
       if (Object.keys(resolvedLessons).length === 0 && typeof window !== 'undefined') {
         try {
@@ -134,6 +137,7 @@ export function DsaWorkspace() {
     setUnsolvedOnly(false);
     setQuotaFilter(null);
     setDifficultyFilter(null);
+    setSheetFilter(null);
     setSearchQuery('');
   }, []);
 
@@ -193,7 +197,7 @@ export function DsaWorkspace() {
   }, [problems, progress]);
 
   const isGlobalFilterActive = Boolean(
-    top100Only || revisionOnly || quotaFilter || difficultyFilter || searchQuery.trim()
+    top100Only || revisionOnly || quotaFilter || difficultyFilter || sheetFilter || searchQuery.trim()
   );
 
   const displayedProblems = useMemo(() => {
@@ -209,6 +213,7 @@ export function DsaWorkspace() {
       if (quotaFilter === 'core' && !p.is_must_do) return false;
       if (quotaFilter === 'stretch' && p.is_must_do) return false;
       if (difficultyFilter && p.difficulty !== difficultyFilter) return false;
+      if (sheetFilter && !(p.sheet_sources ?? []).includes(sheetFilter)) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const topicName = (topicThemeMap.get(p.week_number) ?? '').toLowerCase();
@@ -231,6 +236,7 @@ export function DsaWorkspace() {
     unsolvedOnly,
     quotaFilter,
     difficultyFilter,
+    sheetFilter,
     searchQuery,
     topicThemeMap,
   ]);
@@ -372,6 +378,14 @@ export function DsaWorkspace() {
         </div>
       </div>
 
+      {dbWarning && (
+        <div className="mx-auto mt-3 max-w-[1560px] px-5">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+            {dbWarning}
+          </div>
+        </div>
+      )}
+
       {/* Zone B & C: Clean 2-Zone Shell (Left Curriculum Sidebar + Full-Width Workspace) */}
       <div className="mx-auto flex max-w-[1560px]">
         {/* Noise-Free Left Curriculum Sidebar */}
@@ -445,12 +459,14 @@ export function DsaWorkspace() {
             revisionOnly={revisionOnly}
             quotaFilter={quotaFilter}
             difficultyFilter={difficultyFilter}
+            sheetFilter={sheetFilter}
             searchQuery={searchQuery}
             globalInReviewCount={globalInReviewCount}
             onToggleTop100={() => setTop100Only((v) => !v)}
             onToggleRevisionOnly={() => setRevisionOnly((v) => !v)}
             onChangeQuota={setQuotaFilter}
             onChangeDifficulty={setDifficultyFilter}
+            onChangeSheet={setSheetFilter}
             onChangeSearch={setSearchQuery}
             onResetFilters={resetAllFilters}
             onSelectTopic={handleSelectTopic}
