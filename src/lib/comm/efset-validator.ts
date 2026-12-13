@@ -1,4 +1,4 @@
-import type { CefrLevel } from './speech-evaluator.js';
+import type { CefrLevel } from './speech-evaluator';
 
 export interface EfSetValidationResult {
   valid: boolean;
