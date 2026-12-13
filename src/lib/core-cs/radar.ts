@@ -3,7 +3,7 @@ import type {
   CoreCsProblem,
   SixAxisRadarPoint,
   UserCoreCsProgress,
-} from '../../modules/core-cs/types.js';
+} from '../../modules/core-cs/types';
 
 export interface CoreCsSummaryStats {
   totalProblems: number;
