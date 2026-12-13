@@ -4,13 +4,13 @@ import type {
   ProblemStatus,
   SupportedLanguage,
   UserProblemProgress,
-} from '../../shared/types.js';
-import { PROBLEM_MAP } from './data/problems.js';
+} from '../../shared/types';
+import { PROBLEM_MAP } from './data/problems';
 import {
   buildDashboardSummary,
   buildSpacedRepetitionQueue,
   computeNextRevisionState,
-} from './store.js';
+} from './store';
 
 interface ProgressRow {
   user_id: string;
@@ -45,6 +45,12 @@ interface MentorDoubtRow {
   upvotes: number;
   mentor_reply: string | null;
   created_at: string;
+}
+
+function isMissingTableError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === 'PGRST205' || error.code === '42P01') return true;
+  return /Could not find the table|does not exist|schema cache/i.test(error.message ?? '');
 }
 
 function mapProgressRow(row: ProgressRow): UserProblemProgress {
@@ -105,6 +111,24 @@ export async function getSupabaseUserProgressBundle(supabase: SupabaseClient, us
     ]);
 
   if (progError) {
+    if (isMissingTableError(progError)) {
+      const emptyProgress: Record<string, UserProblemProgress> = {};
+      const emptyLessons: Record<string, boolean> = {};
+      return {
+        progress: emptyProgress,
+        lesson_progress: emptyLessons,
+        spaced_repetition: buildSpacedRepetitionQueue(emptyProgress),
+        summary: buildDashboardSummary({
+          userId,
+          progressMap: emptyProgress,
+          mentorQueue: [],
+          streakDays: 0,
+          lastActiveDate: null,
+        }),
+        db_warning:
+          'Supabase database tables are not initialized yet. Run supabase/setup_all_schemas.sql in Supabase SQL Editor to persist progress.',
+      };
+    }
     throw new Error(progError.message);
   }
 
@@ -307,10 +331,23 @@ export async function toggleSupabaseLessonProgress(
     [lessonId]: completed,
   };
 
-  await supabase
-    .from('student_profiles')
-    .update({ lesson_progress: next, updated_at: new Date().toISOString() })
-    .eq('user_id', userId);
+  const nowIso = new Date().toISOString();
+  const { error } = studentRow
+    ? await supabase
+        .from('student_profiles')
+        .update({ lesson_progress: next, updated_at: nowIso })
+        .eq('user_id', userId)
+    : await supabase.from('student_profiles').insert({
+        user_id: userId,
+        college_name: 'Not specified',
+        graduation_year: 2026,
+        target_role: 'SDE-1 (Product / Core)',
+        lesson_progress: next,
+        updated_at: nowIso,
+      });
+  if (error && !isMissingTableError(error)) {
+    throw new Error(error.message);
+  }
 
   return next;
 }
@@ -323,6 +360,7 @@ export async function getSupabaseMentorQueue(supabase: SupabaseClient): Promise<
     .order('created_at', { ascending: false });
 
   if (error) {
+    if (isMissingTableError(error)) return [];
     throw new Error(error.message);
   }
   return ((data ?? []) as MentorDoubtRow[]).map(mapDoubtRow);
