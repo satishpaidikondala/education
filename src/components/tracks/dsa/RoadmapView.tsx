@@ -37,12 +37,14 @@ interface RoadmapViewProps {
   revisionOnly: boolean;
   quotaFilter: 'core' | 'stretch' | null;
   difficultyFilter: 'Easy' | 'Medium' | 'Hard' | null;
+  sheetFilter: string | null;
   searchQuery: string;
   globalInReviewCount: number;
   onToggleTop100: () => void;
   onToggleRevisionOnly: () => void;
   onChangeQuota: (quota: 'core' | 'stretch' | null) => void;
   onChangeDifficulty: (diff: 'Easy' | 'Medium' | 'Hard' | null) => void;
+  onChangeSheet: (sheet: string | null) => void;
   onChangeSearch: (query: string) => void;
   onResetFilters: () => void;
   onSelectTopic: (topic: number) => void;
@@ -68,12 +70,14 @@ export function RoadmapView({
   revisionOnly,
   quotaFilter,
   difficultyFilter,
+  sheetFilter,
   searchQuery,
   globalInReviewCount,
   onToggleTop100,
   onToggleRevisionOnly,
   onChangeQuota,
   onChangeDifficulty,
+  onChangeSheet,
   onChangeSearch,
   onResetFilters,
   onSelectTopic,
@@ -209,6 +213,26 @@ export function RoadmapView({
               }`}
             >
               {q}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+          {[
+            { id: 'striver-a2z', label: 'Striver' },
+            { id: 'neetcode-150', label: 'NeetCode' },
+            { id: 'risingbrain-100', label: 'RisingBrain' },
+          ].map((s) => (
+            <button
+              key={s.id}
+              onClick={() => onChangeSheet(sheetFilter === s.id ? null : s.id)}
+              className={`rounded-md px-2 py-1 font-semibold transition ${
+                sheetFilter === s.id
+                  ? 'bg-white text-blue-600 shadow-2xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {s.label}
             </button>
           ))}
         </div>
