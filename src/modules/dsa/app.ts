@@ -1,9 +1,9 @@
 import cors from 'cors';
 import express from 'express';
-import { CHEAT_SHEETS } from './data/cheatsheets.js';
-import { CURRICULUM_WEEKS } from './data/curriculum.js';
-import { ALL_PROBLEMS, PROBLEM_MAP } from './data/problems.js';
-import { executeProblemCode } from './judge0Runner.js';
+import { CHEAT_SHEETS } from './data/cheatsheets';
+import { CURRICULUM_WEEKS } from './data/curriculum';
+import { ALL_PROBLEMS, PROBLEM_MAP } from './data/problems';
+import { executeProblemCode } from './judge0Runner';
 import {
   addMentorDoubt,
   getAllProgress,
@@ -13,8 +13,8 @@ import {
   resolveMentorDoubt,
   upvoteMentorDoubt,
   upsertProgress,
-} from './store.js';
-import type { ProblemStatus, SupportedLanguage } from '../../shared/types.js';
+} from './store';
+import type { ProblemStatus, SupportedLanguage } from '../../shared/types';
 
 export function createApp() {
   const app = express();
