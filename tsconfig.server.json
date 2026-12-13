@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
     "outDir": "dist-server",
     "rootDir": ".",
     "strict": true,
@@ -16,9 +16,12 @@
     "src/shared/**/*.ts",
     "src/lib/auth/route-guard.ts",
     "src/lib/dsa/spaced-repetition.ts",
+    "src/lib/dsa/test-case-generator.ts",
+    "src/lib/judge0/harness.ts",
     "src/lib/aptitude/*.ts",
     "src/lib/comm/*.ts",
     "src/lib/core-cs/*.ts",
+    "src/lib/role-tracks/*.ts",
     "src/lib/github/parser.ts",
     "src/lib/career/eligibility.ts",
     "src/lib/validations/admin-cms.ts"
