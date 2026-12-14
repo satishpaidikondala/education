@@ -75,13 +75,13 @@ function requestApp(method, url, body) {
   });
 }
 
-test('Curriculum integrity: 12 weeks, 180 problems (10 Core + 5 Stretch/week)', () => {
+test('Curriculum integrity: 12 weeks, 240 problems (10 Core + 10 Stretch/week)', () => {
   assert.equal(CURRICULUM_WEEKS.length, 12);
-  assert.equal(ALL_PROBLEMS.length, 180);
+  assert.equal(ALL_PROBLEMS.length, 240);
 
   for (let w = 1; w <= 12; w++) {
     const weekProbs = ALL_PROBLEMS.filter((p) => p.week_number === w);
-    assert.equal(weekProbs.length, 15, `Week ${w} must have 15 problems`);
+    assert.equal(weekProbs.length, 20, `Week ${w} must have 20 problems`);
     assert.equal(
       weekProbs.filter((p) => p.is_must_do).length,
       10,
@@ -89,8 +89,8 @@ test('Curriculum integrity: 12 weeks, 180 problems (10 Core + 5 Stretch/week)', 
     );
     assert.equal(
       weekProbs.filter((p) => !p.is_must_do).length,
-      5,
-      `Week ${w} must have 5 Stretch problems`
+      10,
+      `Week ${w} must have 10 Stretch problems`
     );
   }
 
@@ -113,7 +113,7 @@ test('API: /api/health, /api/curriculum, /api/cheatsheets', async () => {
   const health = await requestApp('GET', '/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.body.ok, true);
-  assert.equal(health.body.problems_count, 180);
+  assert.equal(health.body.problems_count, 240);
   assert.equal(health.body.last_minute_100_count, 100);
 
   const curr = await requestApp('GET', '/api/curriculum');
