@@ -39,7 +39,7 @@ export function evaluateCareerEligibility(params: {
   totalProblems?: number;
   requiredPct?: number;
 }): CareerEligibility {
-  const total = Math.max(1, params.totalProblems ?? 180);
+  const total = Math.max(1, params.totalProblems ?? 240);
   const requiredPct = params.requiredPct ?? 75;
   const solved = Math.max(0, params.solvedIndependent);
   const pct = Math.round((solved / total) * 1000) / 10;

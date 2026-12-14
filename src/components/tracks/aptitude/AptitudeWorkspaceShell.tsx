@@ -64,7 +64,6 @@ export function AptitudeWorkspaceShell({
 
   // Global cross-week filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [dueRevisionOnly, setDueRevisionOnly] = useState(false);
   const [companyFilter, setCompanyFilter] = useState('all');
   const [formatFilter, setFormatFilter] = useState<AptitudeQuestionFormat | null>(null);
   const [difficultyFilter, setDifficultyFilter] = useState<AptitudeDifficulty | null>(null);
@@ -79,9 +78,7 @@ export function AptitudeWorkspaceShell({
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const qId = params.get('questionId');
-    const filter = params.get('filter');
     const wk = Number(params.get('week'));
-    if (filter === 'due_revision') setDueRevisionOnly(true);
     if (!Number.isNaN(wk) && wk >= 1 && wk <= 8) setSelectedWeek(wk);
     if (qId) {
       const found = initialData.questions.find((q) => q.id === qId);
@@ -105,20 +102,8 @@ export function AptitudeWorkspaceShell({
     [initialData.puzzles]
   );
 
-  const nowMs = Date.now();
-  const dueRevisionIds = useMemo(() => {
-    const set = new Set<string>();
-    for (const [qId, prog] of Object.entries(progress)) {
-      if (prog.next_revision_due && new Date(prog.next_revision_due).getTime() <= nowMs) {
-        set.add(qId);
-      }
-    }
-    return set;
-  }, [nowMs, progress]);
-
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
-    dueRevisionOnly ||
     companyFilter !== 'all' ||
     formatFilter !== null ||
     difficultyFilter !== null;
@@ -127,9 +112,6 @@ export function AptitudeWorkspaceShell({
     const query = searchQuery.trim().toLowerCase();
     return initialData.questions.filter((q) => {
       if (!hasActiveFilters && q.week_number !== selectedWeek) {
-        return false;
-      }
-      if (dueRevisionOnly && !dueRevisionIds.has(q.id)) {
         return false;
       }
       if (companyFilter !== 'all' && !q.company_tags.includes(companyFilter)) {
@@ -151,8 +133,6 @@ export function AptitudeWorkspaceShell({
   }, [
     companyFilter,
     difficultyFilter,
-    dueRevisionIds,
-    dueRevisionOnly,
     formatFilter,
     hasActiveFilters,
     initialData.questions,
@@ -213,7 +193,6 @@ export function AptitudeWorkspaceShell({
 
   const handleResetFilters = () => {
     setSearchQuery('');
-    setDueRevisionOnly(false);
     setCompanyFilter('all');
     setFormatFilter(null);
     setDifficultyFilter(null);
@@ -275,9 +254,6 @@ export function AptitudeWorkspaceShell({
       <AptitudeFilterBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        dueRevisionOnly={dueRevisionOnly}
-        dueRevisionCount={dueRevisionIds.size}
-        onToggleDueRevision={() => setDueRevisionOnly((v) => !v)}
         companyFilter={companyFilter}
         companies={companies}
         onCompanyChange={setCompanyFilter}
@@ -303,7 +279,6 @@ export function AptitudeWorkspaceShell({
                   (q) => q.week_number === wk.week_number
                 );
                 const solvedInWeek = wkQuestions.filter((q) => Boolean(progress[q.id])).length;
-                const hasDueInWeek = wkQuestions.some((q) => dueRevisionIds.has(q.id));
 
                 return (
                   <button
@@ -321,12 +296,6 @@ export function AptitudeWorkspaceShell({
                   >
                     <span className="truncate">{wk.title}</span>
                     <span className="flex shrink-0 items-center gap-1.5">
-                      {hasDueInWeek && (
-                        <span
-                          title="Reviews due in this week"
-                          className="h-2 w-2 rounded-full bg-amber-500"
-                        />
-                      )}
                       {active && (
                         <span className="text-[11px] font-bold tabular-nums text-blue-600">
                           {solvedInWeek}/{wkQuestions.length}
@@ -421,7 +390,6 @@ export function AptitudeWorkspaceShell({
               <div className="divide-y divide-slate-100">
                 {displayedQuestions.map((q) => {
                   const prog = progress[q.id];
-                  const isDue = dueRevisionIds.has(q.id);
                   const quadMeta = prog ? QUADRANT_BADGE[prog.latest_quadrant] : null;
 
                   return (
@@ -459,11 +427,6 @@ export function AptitudeWorkspaceShell({
                                     ? 'Essay'
                                     : q.category}
                             </span>
-                            {isDue && (
-                              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                                Review Due
-                              </span>
-                            )}
                           </div>
                           <p className="mt-0.5 truncate text-xs text-slate-500">
                             {q.recognition_cue}

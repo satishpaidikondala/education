@@ -9,16 +9,6 @@ import { getSupabaseUserProgressBundle } from '@/modules/dsa/supabaseStore';
 import { loadLocalCapstoneSubmissions } from '@/modules/placement/localSubmissions';
 import type { UserProblemProgress } from '@/shared/types';
 
-export interface DashboardRevisionItem {
-  problem_id: string;
-  title: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
-  pattern_tag: string;
-  week_number: number;
-  revision_stage: number;
-  next_revision_due: string;
-}
-
 export interface DashboardHeatmapCell {
   date: string; // YYYY-MM-DD in Asia/Kolkata
   count: number;
@@ -63,13 +53,10 @@ export interface StudentDashboardData {
     solved_with_hint: number;
     core_solved: number;
     stretch_solved: number;
-    due_revisions_count: number;
-    next_upcoming_due: string | null;
     independent_pct: number;
     milestone_target_count: number;
     job_board_unlocked: boolean;
   };
-  due_revisions: DashboardRevisionItem[];
   weakest_pattern: WeakestPatternInfo | null;
   last_active_problem: {
     problem_id: string;
@@ -154,7 +141,6 @@ function computeAggregateFromProgress(params: {
   const { progressMap, profileMeta, capstonesVerified } = params;
   const weekThemeByNum = new Map(CURRICULUM_WEEKS.map((w) => [w.week_number, w.theme]));
   const now = new Date();
-  const nowMs = now.getTime();
   const todayIst = getIstDaysAgoKey(0, now);
   const yesterdayIst = getIstDaysAgoKey(1, now);
 
@@ -174,8 +160,6 @@ function computeAggregateFromProgress(params: {
   const thirtyDaysCutoff = getIstDaysAgoKey(29, now);
 
   const activityByDate = new Map<string, number>();
-  const dueRevisions: DashboardRevisionItem[] = [];
-  let nextUpcomingDue: string | null = null;
   let lastActiveProblem: StudentDashboardData['last_active_problem'] = null;
   let lastAttemptedAt = '';
 
@@ -226,31 +210,10 @@ function computeAggregateFromProgress(params: {
           status: pRec.status,
         };
       }
-
-      if (isHintOrRevisit(pRec.status) && pRec.next_revision_due) {
-        const dueMs = new Date(pRec.next_revision_due).getTime();
-        if (!Number.isNaN(dueMs) && dueMs <= nowMs) {
-          dueRevisions.push({
-            problem_id: prob.problem_id,
-            title: prob.title,
-            difficulty: prob.difficulty,
-            pattern_tag: prob.pattern_tag,
-            week_number: prob.week_number,
-            revision_stage: pRec.revision_stage || 1,
-            next_revision_due: pRec.next_revision_due,
-          });
-        } else if (!Number.isNaN(dueMs)) {
-          if (!nextUpcomingDue || pRec.next_revision_due < nextUpcomingDue) {
-            nextUpcomingDue = pRec.next_revision_due;
-          }
-        }
-      }
     }
 
     patternAgg.set(patKey, existingPat);
   }
-
-  dueRevisions.sort((a, b) => a.next_revision_due.localeCompare(b.next_revision_due));
 
   // Weakest started pattern (lowest independent solve %), falling back to Week 1 primary pattern
   let weakestPattern: WeakestPatternInfo | null = null;
@@ -290,10 +253,10 @@ function computeAggregateFromProgress(params: {
     });
   }
 
-  const totalProblems = ALL_PROBLEMS.length || 180;
+  const totalProblems = ALL_PROBLEMS.length || 240;
   const coreTotal = ALL_PROBLEMS.filter((p) => p.is_must_do).length || 120;
   const stretchTotal = totalProblems - coreTotal;
-  const milestoneTargetCount = Math.ceil(totalProblems * 0.75); // 135 / 180
+  const milestoneTargetCount = Math.ceil(totalProblems * 0.75); // 180 / 240
   const independentPct = Math.round((solvedIndependent / Math.max(1, totalProblems)) * 100);
 
   return {
@@ -318,13 +281,10 @@ function computeAggregateFromProgress(params: {
       solved_with_hint: solvedWithHint,
       core_solved: coreSolved,
       stretch_solved: stretchSolved,
-      due_revisions_count: dueRevisions.length,
-      next_upcoming_due: nextUpcomingDue,
       independent_pct: independentPct,
       milestone_target_count: milestoneTargetCount,
       job_board_unlocked: solvedIndependent >= milestoneTargetCount,
     },
-    due_revisions: dueRevisions.slice(0, 6),
     weakest_pattern: weakestPattern,
     last_active_problem: lastActiveProblem,
     heatmap,
@@ -338,7 +298,7 @@ export const getStudentNavbarSummary = cache(
     const now = new Date();
     const todayIst = getIstDaysAgoKey(0, now);
     const yesterdayIst = getIstDaysAgoKey(1, now);
-    const milestoneTargetCount = Math.ceil((ALL_PROBLEMS.length || 180) * 0.75);
+    const milestoneTargetCount = Math.ceil((ALL_PROBLEMS.length || 240) * 0.75);
 
     if (!getSupabaseEnv().isConfigured) {
       const demo = await getDemoSessionFromCookies();

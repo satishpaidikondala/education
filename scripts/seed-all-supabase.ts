@@ -56,7 +56,7 @@ async function main() {
     );
   }
 
-  // 1. Track 01: 180 DSA Problems (chunked to keep payload size small)
+  // 1. Track 01: 240 DSA Problems (chunked to keep payload size small)
   const weekThemeByNum = new Map(CURRICULUM_WEEKS.map((w) => [w.week_number, w.theme]));
   const dsaRows = ALL_PROBLEMS.map((p, idx) => ({
     id: p.problem_id,

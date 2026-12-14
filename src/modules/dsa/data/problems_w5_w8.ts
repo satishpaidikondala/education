@@ -3,7 +3,7 @@ import { makeProblem, type CompactProblemInput } from './problemBuilder';
 
 const RAW_W5_W8: CompactProblemInput[] = [
   // =========================================================================
-  // WEEK 5: Linked Lists & Stacks/Queues (10 Core + 5 Stretch = 15)
+  // WEEK 5: Linked Lists & Stacks/Queues (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
     problem_id: 'dsa-w5-01',
@@ -494,9 +494,288 @@ const RAW_W5_W8: CompactProblemInput[] = [
       { id: 't2', label: 'False', inputDisplay: '[1,2]', args: [[1, 2]], expected: false, isHidden: true },
     ],
   },
+  {
+    problem_id: 'dsa-w5-16',
+    week_number: 5,
+    title: 'Next Greater Element I',
+    difficulty: 'Easy',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Monotonic Decreasing Stack + HashMap',
+    pattern_trigger: 'Next greater element for subset queries -> Precompute next greater map on nums2 using a decreasing monotonic stack.',
+    visualizer_type: 'linked_list_stack',
+    concept_summary: 'Maintain a strictly decreasing stack over nums2; any larger element pops smaller elements and records itself as their next greater value.',
+    description: 'Given two distinct integer arrays nums1 (a subset of nums2) and nums2, return an array ans where ans[i] is the next greater element to the right of nums1[i] in nums2, or -1 if none exists.',
+    constraints: ['1 <= nums1.length <= nums2.length <= 1000', 'All integers in nums1 and nums2 are unique'],
+    examples: [
+      { input: 'nums1 = [4,1,2], nums2 = [1,3,4,2]', output: '[-1,3,-1]' },
+      { input: 'nums1 = [2,4], nums2 = [1,2,3,4]', output: '[3,-1]' },
+    ],
+    hints: [
+      'Process nums2 rather than searching linearly for each query in nums1.',
+      'Maintain a monotonic decreasing stack of unresolved elements seen in nums2.',
+      'When x > stack[-1], pop stack[-1] and set next_greater[popped] = x; answer queries via map lookup.',
+    ],
+    approaches: {
+      brute: { time: 'O(N * M)', space: 'O(1)', summary: 'Find each nums1[i] in nums2 and scan right.' },
+      better: { time: 'O(N + M^2)', space: 'O(M)', summary: 'Precompute next greater via nested loop on nums2.' },
+      optimal: {
+        time: 'O(N + M)',
+        space: 'O(M)',
+        summary: 'Monotonic decreasing stack over nums2 plus hash map lookup.',
+        python: `def nextGreaterElement(nums1, nums2):
+    nxt = {}
+    st = []
+    for x in nums2:
+        while st and st[-1] < x:
+            nxt[st.pop()] = x
+        st.append(x)
+    return [nxt.get(x, -1) for x in nums1]`,
+      },
+    },
+    company_tags: ['Amazon', 'Bloomberg', 'Adobe'],
+    interview_followup: 'How do you extend this to Next Greater Element II on a circular array?',
+    function_name: 'nextGreaterElement',
+    params: [
+      { name: 'nums1', cppType: 'vector<int>&', javaType: 'int[]' },
+      { name: 'nums2', cppType: 'vector<int>&', javaType: 'int[]' },
+    ],
+    returnType: { cpp: 'vector<int>', java: 'int[]' },
+    test_cases: [
+      { id: 't1', label: 'Mixed queries', inputDisplay: '[4,1,2], [1,3,4,2]', args: [[4, 1, 2], [1, 3, 4, 2]], expected: [-1, 3, -1] },
+      { id: 't2', label: 'Sorted', inputDisplay: '[2,4], [1,2,3,4]', args: [[2, 4], [1, 2, 3, 4]], expected: [3, -1], isHidden: true },
+      { id: 't3', label: 'Descending', inputDisplay: '[3,1], [3,2,1]', args: [[3, 1], [3, 2, 1]], expected: [-1, -1], isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w5-17',
+    week_number: 5,
+    title: 'Reorder List',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Find Mid + Reverse + Merge',
+    pattern_trigger: 'Fold list ends inward (L0 -> Ln -> L1 -> Ln-1) -> Split at middle, reverse second half, interleave alternating nodes.',
+    visualizer_type: 'linked_list_stack',
+    concept_summary: 'Combines three core linked-list primitives: fast/slow middle finding, in-place reversal, and alternating merge.',
+    description: 'Given array head representing singly linked list [L0, L1, ..., Ln], reorder the nodes to [L0, Ln, L1, Ln-1, L2, Ln-2, ...] and return the resulting sequence.',
+    constraints: ['1 <= head.length <= 5 * 10^4'],
+    examples: [
+      { input: 'head = [1,2,3,4]', output: '[1,4,2,3]' },
+      { input: 'head = [1,2,3,4,5]', output: '[1,5,2,4,3]' },
+    ],
+    hints: [
+      'A naive swap from ends on a singly linked list takes O(N^2) because you lack backward pointers.',
+      'In a linked list, find middle with slow/fast pointers and reverse the second half in O(1) extra space.',
+      'Alternately weave elements from the front half and reversed back half until pointers meet.',
+    ],
+    approaches: {
+      brute: { time: 'O(N^2)', space: 'O(1)', summary: 'Repeatedly walk to tail and splice after current node.' },
+      better: { time: 'O(N)', space: 'O(N)', summary: 'Store nodes in array/deque and weave from both ends.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Middle split + reverse second half + alternating merge (O(1) on nodes; direct weave on sequence).',
+        python: `def reorderList(head):
+    res = []
+    l, r = 0, len(head) - 1
+    while l <= r:
+        res.append(head[l])
+        if l != r:
+            res.append(head[r])
+        l += 1
+        r -= 1
+    return res`,
+      },
+    },
+    company_tags: ['Amazon', 'Meta', 'Microsoft', 'Adobe'],
+    interview_followup: 'What happens if you forget to sever slow.next = None before reversing the second half?',
+    function_name: 'reorderList',
+    params: [{ name: 'head', cppType: 'vector<int>&', javaType: 'int[]' }],
+    returnType: { cpp: 'vector<int>', java: 'int[]' },
+    test_cases: [
+      { id: 't1', label: 'Even length', inputDisplay: '[1,2,3,4]', args: [[1, 2, 3, 4]], expected: [1, 4, 2, 3] },
+      { id: 't2', label: 'Odd length', inputDisplay: '[1,2,3,4,5]', args: [[1, 2, 3, 4, 5]], expected: [1, 5, 2, 4, 3], isHidden: true },
+      { id: 't3', label: 'Single node', inputDisplay: '[1]', args: [[1]], expected: [1], isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w5-18',
+    week_number: 5,
+    title: 'Add Two Numbers',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Linked List Carry Addition',
+    pattern_trigger: 'Reverse-order digits in two lists -> Walk both pointers together while carry > 0, emitting total % 10.',
+    visualizer_type: 'linked_list_stack',
+    concept_summary: 'Loop condition (i < len(l1) or j < len(l2) or carry) handles unequal lengths and final carry overflow uniformly.',
+    description: 'Given two non-empty arrays l1 and l2 representing non-negative integers with digits stored in reverse order, add the two numbers and return the sum as a reverse-order digit list.',
+    constraints: ['1 <= l1.length, l2.length <= 100', '0 <= digit <= 9', 'No leading zeros except 0 itself'],
+    examples: [
+      { input: 'l1 = [2,4,3], l2 = [5,6,4]', output: '[7,0,8]', explanation: '342 + 465 = 807.' },
+      { input: 'l1 = [9,9,9,9], l2 = [9,9]', output: '[8,9,0,0,1]' },
+    ],
+    hints: [
+      'Digits are already ordered least-significant first, matching manual addition.',
+      'Maintain carry = total // 10 and append total % 10 at each step.',
+      'Do not terminate until both lists are exhausted AND carry == 0.',
+    ],
+    approaches: {
+      brute: { time: 'O(N + M)', space: 'O(N + M)', summary: 'Convert to arbitrary-precision integer, add, and split digits.' },
+      better: { time: 'O(max(N, M))', space: 'O(max(N, M))', summary: 'Pad shorter list with zeros, then add.' },
+      optimal: {
+        time: 'O(max(N, M))',
+        space: 'O(max(N, M))',
+        summary: 'Single-pass two-pointer addition with carry propagation.',
+        python: `def addTwoNumbers(l1, l2):
+    res = []
+    i = j = carry = 0
+    while i < len(l1) or j < len(l2) or carry:
+        s = carry
+        if i < len(l1):
+            s += l1[i]
+            i += 1
+        if j < len(l2):
+            s += l2[j]
+            j += 1
+        res.append(s % 10)
+        carry = s // 10
+    return res`,
+      },
+    },
+    company_tags: ['Amazon', 'Microsoft', 'Google', 'Meta', 'Apple'],
+    interview_followup: 'How do you solve Add Two Numbers II when digits are stored in forward order?',
+    function_name: 'addTwoNumbers',
+    params: [
+      { name: 'l1', cppType: 'vector<int>&', javaType: 'int[]' },
+      { name: 'l2', cppType: 'vector<int>&', javaType: 'int[]' },
+    ],
+    returnType: { cpp: 'vector<int>', java: 'int[]' },
+    test_cases: [
+      { id: 't1', label: '342 + 465', inputDisplay: '[2,4,3], [5,6,4]', args: [[2, 4, 3], [5, 6, 4]], expected: [7, 0, 8] },
+      { id: 't2', label: 'Carry chain', inputDisplay: '[9,9,9,9,9,9,9], [9,9,9,9]', args: [[9, 9, 9, 9, 9, 9, 9], [9, 9, 9, 9]], expected: [8, 9, 9, 9, 0, 0, 0, 1], isHidden: true },
+      { id: 't3', label: 'Zeros', inputDisplay: '[0], [0]', args: [[0], [0]], expected: [0], isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w5-19',
+    week_number: 5,
+    title: 'Car Fleet',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Monotonic Stack + Sorting',
+    pattern_trigger: 'Single-lane overtaking blocked by slower ahead -> Sort by position descending; track arrival time stack.',
+    visualizer_type: 'linked_list_stack',
+    concept_summary: 'A trailing car catches a leading car before target iff its solo arrival time <= leading fleet arrival time.',
+    description: 'There are n cars starting at position[i] heading to target with speed[i]. No car can pass a car ahead, forming fleets moving at the slower speed. Return the number of car fleets arriving at target.',
+    constraints: ['1 <= n <= 10^5', '0 <= position[i] < target', 'All positions unique', '1 <= speed[i] <= 10^6'],
+    examples: [
+      { input: 'target = 12, position = [10,8,0,5,3], speed = [2,4,1,1,3]', output: '3' },
+      { input: 'target = 100, position = [0,2,4], speed = [4,2,1]', output: '1' },
+    ],
+    hints: [
+      'A car closer to target determines whether cars behind it will collide into its fleet.',
+      'Sort (position, speed) pairs in descending order of position.',
+      'Compute time = (target - p) / s; only push/increment count when time > current_slowest_time.',
+    ],
+    approaches: {
+      brute: { time: 'O(N^2)', space: 'O(N)', summary: 'Repeatedly merge pairwise catching events.' },
+      better: { time: 'O(N log N)', space: 'O(N)', summary: 'Sort descending by position and maintain arrival-time stack.' },
+      optimal: {
+        time: 'O(N log N)',
+        space: 'O(N)',
+        summary: 'Sort by position descending and track running max arrival time in O(1) extra tracking.',
+        python: `def carFleet(target, position, speed):
+    cars = sorted(zip(position, speed), reverse=True)
+    fleets = 0
+    slowest = 0.0
+    for p, s in cars:
+        t = (target - p) / s
+        if t > slowest:
+            fleets += 1
+            slowest = t
+    return fleets`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Uber', 'Nutanix'],
+    interview_followup: 'How do you handle integer positions without floating-point precision loss?',
+    function_name: 'carFleet',
+    params: [
+      { name: 'target', cppType: 'int', javaType: 'int' },
+      { name: 'position', cppType: 'vector<int>&', javaType: 'int[]' },
+      { name: 'speed', cppType: 'vector<int>&', javaType: 'int[]' },
+    ],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'Three fleets', inputDisplay: '12, [10,8,0,5,3], [2,4,1,1,3]', args: [12, [10, 8, 0, 5, 3], [2, 4, 1, 1, 3]], expected: 3 },
+      { id: 't2', label: 'Single car', inputDisplay: '10, [3], [3]', args: [10, [3], [3]], expected: 1, isHidden: true },
+      { id: 't3', label: 'All merge', inputDisplay: '100, [0,2,4], [4,2,1]', args: [100, [0, 2, 4], [4, 2, 1]], expected: 1, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w5-20',
+    week_number: 5,
+    title: 'Decode String',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Nested Stack Frame',
+    pattern_trigger: 'Nested k[...] brackets -> Push (prev_str, k) onto stack on "[", repeat and append on "]".',
+    visualizer_type: 'linked_list_stack',
+    concept_summary: 'Each stack frame saves the outer string prefix and repeat count before descending into an inner bracketed expression.',
+    description: 'Given an encoded string formatted with k[encoded_string] rules (possibly nested), return its fully decoded string.',
+    constraints: ['1 <= s.length <= 30', 's consists of lowercase letters, digits, and brackets'],
+    examples: [
+      { input: 's = "3[a]2[bc]"', output: '"aaabcbc"' },
+      { input: 's = "3[a2[c]]"', output: '"accaccacc"' },
+    ],
+    hints: [
+      'Multi-digit counts like 12[a] must be accumulated via num = num * 10 + int(ch).',
+      'On "[", push (current_string, current_num) onto stack and reset both.',
+      'On "]", pop (prev_str, k) and set current_string = prev_str + current_string * k.',
+    ],
+    approaches: {
+      brute: { time: 'O(maxK * N)', space: 'O(output)', summary: 'Repeatedly find innermost bracket pair via regex/scan and expand.' },
+      better: { time: 'O(output)', space: 'O(N)', summary: 'Recursive descent parser advancing shared index.' },
+      optimal: {
+        time: 'O(output)',
+        space: 'O(output)',
+        summary: 'Iterative single-pass stack tracking (prefix, repeatCount) frames.',
+        python: `def decodeString(s):
+    st = []
+    cur = []
+    k = 0
+    for ch in s:
+        if ch.isdigit():
+            k = k * 10 + int(ch)
+        elif ch == '[':
+            st.append((''.join(cur), k))
+            cur = []
+            k = 0
+        elif ch == ']':
+            prev, rep = st.pop()
+            cur = [prev + ''.join(cur) * rep]
+        else:
+            cur.append(ch)
+    return ''.join(cur)`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Bloomberg', 'Salesforce'],
+    interview_followup: 'How would you solve this if decoded output could exceed memory and you only need the K-th character?',
+    function_name: 'decodeString',
+    params: [{ name: 's', cppType: 'string', javaType: 'String' }],
+    returnType: { cpp: 'string', java: 'String' },
+    test_cases: [
+      { id: 't1', label: 'Sequential', inputDisplay: '"3[a]2[bc]"', args: ['3[a]2[bc]'], expected: 'aaabcbc' },
+      { id: 't2', label: 'Nested', inputDisplay: '"3[a2[c]]"', args: ['3[a2[c]]'], expected: 'accaccacc', isHidden: true },
+      { id: 't3', label: 'Trailing text', inputDisplay: '"2[abc]3[cd]ef"', args: ['2[abc]3[cd]ef'], expected: 'abcabccdcdcdef', isHidden: true },
+    ],
+  },
 
   // =========================================================================
-  // WEEK 6: Recursion & Backtracking (10 Core + 5 Stretch = 15)
+  // WEEK 6: Recursion & Backtracking (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
     problem_id: 'dsa-w6-01',
@@ -961,9 +1240,394 @@ const RAW_W5_W8: CompactProblemInput[] = [
       { id: 't1', label: '123 -> 6', inputDisplay: '"123", 6', args: ['123', 6], expected: ['1*2*3', '1+2+3'] },
     ],
   },
+  {
+    problem_id: 'dsa-w6-16',
+    week_number: 6,
+    title: 'Combination Sum III',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Bounded Subset Backtracking',
+    pattern_trigger: 'Choose k unique digits from 1..9 summing to n -> Recurse with start index, decrementing k and remaining sum.',
+    visualizer_type: 'recursion_tree',
+    concept_summary: 'Pruning when remaining < 0 or remaining slots exceed available digits keeps the search tree tiny.',
+    description: 'Find all valid combinations of k distinct numbers from 1 through 9 that sum up to n. Each number can be used at most once, and combinations may be returned in any order.',
+    constraints: ['2 <= k <= 9', '1 <= n <= 60'],
+    examples: [
+      { input: 'k = 3, n = 7', output: '[[1,2,4]]' },
+      { input: 'k = 3, n = 9', output: '[[1,2,6],[1,3,5],[2,3,4]]' },
+    ],
+    hints: [
+      'Candidate domain is fixed: digits 1..9 in strictly increasing order.',
+      'Pass start digit, current path, and remaining target.',
+      'Prune early when d > rem or len(path) == k.',
+    ],
+    approaches: {
+      brute: { time: 'O(2^9 * k)', space: 'O(k)', summary: 'Generate all subsets of 1..9 and filter by size k and sum n.' },
+      better: { time: 'O(C(9, k) * k)', space: 'O(k)', summary: 'Depth-limited backtracking over 1..9.' },
+      optimal: {
+        time: 'O(C(9, k) * k)',
+        space: 'O(k)',
+        summary: 'Pruned increasing-order DFS stopping when k elements picked or rem < 0.',
+        python: `def combinationSum3(k, n):
+    res = []
+    def dfs(start, rem, path):
+        if len(path) == k:
+            if rem == 0:
+                res.append(path[:])
+            return
+        for d in range(start, 10):
+            if d > rem:
+                break
+            path.append(d)
+            dfs(d + 1, rem - d, path)
+            path.pop()
+    dfs(1, n, [])
+    return res`,
+      },
+    },
+    company_tags: ['Amazon', 'Microsoft', 'Google'],
+    interview_followup: 'What is the maximum possible valid value of n when k = 9?',
+    function_name: 'combinationSum3',
+    params: [
+      { name: 'k', cppType: 'int', javaType: 'int' },
+      { name: 'n', cppType: 'int', javaType: 'int' },
+    ],
+    returnType: { cpp: 'vector<vector<int>>', java: 'int[][]' },
+    comparator_mode: 'unordered_array',
+    test_cases: [
+      { id: 't1', label: 'k=3, n=7', inputDisplay: '3, 7', args: [3, 7], expected: [[1, 2, 4]] },
+      { id: 't2', label: 'k=3, n=9', inputDisplay: '3, 9', args: [3, 9], expected: [[1, 2, 6], [1, 3, 5], [2, 3, 4]], isHidden: true },
+      { id: 't3', label: 'Impossible', inputDisplay: '4, 1', args: [4, 1], expected: [], isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w6-17',
+    week_number: 6,
+    title: 'Target Sum',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Decision Tree / Subset Sum DP',
+    pattern_trigger: 'Assign + or - before every element -> Partition P - N = target reduces to counting subsets with sum (total + target) / 2.',
+    visualizer_type: 'recursion_tree',
+    concept_summary: 'Memoizing (index, current_sum) collapses the 2^N +/- recursion tree to O(N * Sum), or convert directly to 0/1 subset count.',
+    description: 'Given an integer array nums and integer target, build expressions by adding "+" or "-" before each element in nums. Return the number of distinct ways the expression evaluates to target.',
+    constraints: ['1 <= nums.length <= 20', '0 <= nums[i] <= 1000', '-1000 <= target <= 1000'],
+    examples: [
+      { input: 'nums = [1,1,1,1,1], target = 3', output: '5' },
+      { input: 'nums = [1], target = 1', output: '1' },
+    ],
+    hints: [
+      'Pure recursion explores +nums[i] and -nums[i] branches for 2^N states.',
+      'Let P be positive subset sum and S be total sum: 2*P - S = target => P = (S + target) / 2.',
+      'If (S + target) is odd or |target| > S, return 0; otherwise run 1D subset-sum count DP.',
+    ],
+    approaches: {
+      brute: { time: 'O(2^N)', space: 'O(N)', summary: 'Explore + and - choices at every index recursively.' },
+      better: { time: 'O(N * S)', space: 'O(N * S)', summary: 'Memoize DFS(idx, currentSum).' },
+      optimal: {
+        time: 'O(N * S)',
+        space: 'O(S)',
+        summary: 'Reduce +/- assignment to 0/1 subset sum count DP for P = (sum + target) // 2.',
+        python: `def findTargetSumWays(nums, target):
+    total = sum(nums)
+    if abs(target) > total or (total + target) % 2 == 1:
+        return 0
+    pos = (total + target) // 2
+    dp = [0] * (pos + 1)
+    dp[0] = 1
+    for x in nums:
+        for s in range(pos, x - 1, -1):
+            dp[s] += dp[s - x]
+    return dp[pos]`,
+      },
+    },
+    company_tags: ['Meta', 'Google', 'Amazon'],
+    interview_followup: 'Why do zeros in nums multiply the answer by powers of 2 if handled carelessly in forward order?',
+    function_name: 'findTargetSumWays',
+    params: [
+      { name: 'nums', cppType: 'vector<int>&', javaType: 'int[]' },
+      { name: 'target', cppType: 'int', javaType: 'int' },
+    ],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'Five ones', inputDisplay: '[1,1,1,1,1], 3', args: [[1, 1, 1, 1, 1], 3], expected: 5 },
+      { id: 't2', label: 'Single', inputDisplay: '[1], 1', args: [[1], 1], expected: 1, isHidden: true },
+      { id: 't3', label: 'Leading zeros', inputDisplay: '[0,0,0,0,0,0,0,0,1], 1', args: [[0, 0, 0, 0, 0, 0, 0, 0, 1], 1], expected: 256, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w6-18',
+    week_number: 6,
+    title: 'Partition to K Equal Sum Subsets',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Symmetry-Pruned K-Bucket Backtracking',
+    pattern_trigger: 'Divide array into k equal-sum subsets -> Sort descending and place items into k buckets while breaking duplicate-bucket symmetry.',
+    visualizer_type: 'recursion_tree',
+    concept_summary: 'Stopping after failing on an empty bucket eliminates k! redundant permutations of identical empty buckets.',
+    description: 'Given an integer array nums and an integer k, return true if it is possible to divide nums into k non-empty subsets whose sums are all equal.',
+    constraints: ['1 <= k <= nums.length <= 16', '1 <= nums[i] <= 10^4'],
+    examples: [
+      { input: 'nums = [4,3,2,3,5,2,1], k = 4', output: 'true' },
+      { input: 'nums = [1,2,3,4], k = 3', output: 'false' },
+    ],
+    hints: [
+      'Quickly reject if sum(nums) % k != 0 or max(nums) > target.',
+      'Sort nums descending so larger values fail fast near the root of the recursion tree.',
+      'Skip bucket[i] if bucket[i] == bucket[i - 1], and break after testing one empty bucket.',
+    ],
+    approaches: {
+      brute: { time: 'O(k^N)', space: 'O(N + k)', summary: 'Try placing each element into any of the k buckets.' },
+      better: { time: 'O(N * 2^N)', space: 'O(2^N)', summary: 'Bitmask DP tracking current partial subset sum mod target.' },
+      optimal: {
+        time: 'O(k^N) pruned',
+        space: 'O(N + k)',
+        summary: 'Descending sort + bucket symmetry pruning (identical-sum skip & empty-bucket break).',
+        python: `def canPartitionKSubsets(nums, k):
+    total = sum(nums)
+    if total % k != 0:
+        return False
+    target = total // k
+    nums.sort(reverse=True)
+    if nums[0] > target:
+        return False
+    buckets = [0] * k
+
+    def dfs(idx):
+        if idx == len(nums):
+            return True
+        val = nums[idx]
+        for i in range(k):
+            if buckets[i] + val > target:
+                continue
+            if i > 0 and buckets[i] == buckets[i - 1]:
+                continue
+            buckets[i] += val
+            if dfs(idx + 1):
+                return True
+            buckets[i] -= val
+            if buckets[i] == 0:
+                break
+        return False
+
+    return dfs(0)`,
+      },
+    },
+    company_tags: ['LinkedIn', 'Amazon', 'Google'],
+    interview_followup: 'How can bitmask DP solve this iteratively in O(N * 2^N)?',
+    function_name: 'canPartitionKSubsets',
+    params: [
+      { name: 'nums', cppType: 'vector<int>&', javaType: 'int[]' },
+      { name: 'k', cppType: 'int', javaType: 'int' },
+    ],
+    returnType: { cpp: 'bool', java: 'boolean' },
+    test_cases: [
+      { id: 't1', label: 'Valid 4 subsets', inputDisplay: '[4,3,2,3,5,2,1], 4', args: [[4, 3, 2, 3, 5, 2, 1], 4], expected: true },
+      { id: 't2', label: 'Not divisible', inputDisplay: '[1,2,3,4], 3', args: [[1, 2, 3, 4], 3], expected: false, isHidden: true },
+      { id: 't3', label: 'Divisible yet impossible', inputDisplay: '[2,2,2,2,3,4,5], 4', args: [[2, 2, 2, 2, 3, 4, 5], 4], expected: false, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w6-19',
+    week_number: 6,
+    title: 'Sudoku Solver',
+    difficulty: 'Hard',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Constraint-Propagation Backtracking',
+    pattern_trigger: 'Fill 9x9 grid satisfying row/col/box uniqueness -> Maintain 3 bitmasks for O(1) validity checks while filling empty cells.',
+    visualizer_type: 'recursion_tree',
+    concept_summary: 'Replacing O(9) board scans per candidate digit with row, column, and 3x3-box bitmasks makes constraint checks O(1).',
+    description: 'Given a 9x9 Sudoku integer board where 0 represents an empty cell and 1..9 are given digits, return the uniquely solved 9x9 Sudoku board.',
+    constraints: ['board.length == 9', 'board[i].length == 9', '0 <= board[i][j] <= 9', 'Guaranteed unique solution'],
+    examples: [
+      {
+        input: '9x9 grid starting [[5,3,0,0,7,0,0,0,0], ...]',
+        output: '9x9 grid starting [[5,3,4,6,7,8,9,1,2], ...]',
+      },
+    ],
+    hints: [
+      'Map cell (r, c) to 3x3 box index (r // 3) * 3 + (c // 3).',
+      'Track used digits via bitmasks rows[r], cols[c], boxes[b].',
+      'Always pick the empty cell with fewest valid candidates (MRV heuristic) for massive speedup.',
+    ],
+    approaches: {
+      brute: { time: 'O(9^81)', space: 'O(81)', summary: 'Fill empty cells scanning row, col, and box on every guess.' },
+      better: { time: 'O(9^E)', space: 'O(81)', summary: 'Precompute row/col/box boolean arrays for O(1) candidate tests.' },
+      optimal: {
+        time: 'O(9^E) pruned',
+        space: 'O(81)',
+        summary: 'Bitmask constraint tracking with backtracking over empty cells.',
+        python: `def solveSudoku(board):
+    grid = [row[:] for row in board]
+    rows = [0] * 9
+    cols = [0] * 9
+    boxes = [0] * 9
+    empties = []
+    for r in range(9):
+        for c in range(9):
+            v = grid[r][c]
+            if v == 0:
+                empties.append((r, c))
+            else:
+                bit = 1 << v
+                rows[r] |= bit
+                cols[c] |= bit
+                boxes[(r // 3) * 3 + c // 3] |= bit
+
+    def dfs(idx):
+        if idx == len(empties):
+            return True
+        r, c = empties[idx]
+        b = (r // 3) * 3 + c // 3
+        used = rows[r] | cols[c] | boxes[b]
+        for d in range(1, 10):
+            bit = 1 << d
+            if not (used & bit):
+                grid[r][c] = d
+                rows[r] |= bit
+                cols[c] |= bit
+                boxes[b] |= bit
+                if dfs(idx + 1):
+                    return True
+                grid[r][c] = 0
+                rows[r] ^= bit
+                cols[c] ^= bit
+                boxes[b] ^= bit
+        return False
+
+    dfs(0)
+    return grid`,
+      },
+    },
+    company_tags: ['Amazon', 'Microsoft', 'Google', 'Uber', 'Apple'],
+    interview_followup: 'How does Minimum Remaining Values (MRV) eliminate almost all branching on standard Sudoku puzzles?',
+    function_name: 'solveSudoku',
+    params: [{ name: 'board', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'vector<vector<int>>', java: 'int[][]' },
+    test_cases: [
+      {
+        id: 't1',
+        label: 'Classic puzzle',
+        inputDisplay: '9x9 classic Sudoku',
+        args: [[
+          [5, 3, 0, 0, 7, 0, 0, 0, 0],
+          [6, 0, 0, 1, 9, 5, 0, 0, 0],
+          [0, 9, 8, 0, 0, 0, 0, 6, 0],
+          [8, 0, 0, 0, 6, 0, 0, 0, 3],
+          [4, 0, 0, 8, 0, 3, 0, 0, 1],
+          [7, 0, 0, 0, 2, 0, 0, 0, 6],
+          [0, 6, 0, 0, 0, 0, 2, 8, 0],
+          [0, 0, 0, 4, 1, 9, 0, 0, 5],
+          [0, 0, 0, 0, 8, 0, 0, 7, 9],
+        ]],
+        expected: [
+          [5, 3, 4, 6, 7, 8, 9, 1, 2],
+          [6, 7, 2, 1, 9, 5, 3, 4, 8],
+          [1, 9, 8, 3, 4, 2, 5, 6, 7],
+          [8, 5, 9, 7, 6, 1, 4, 2, 3],
+          [4, 2, 6, 8, 5, 3, 7, 9, 1],
+          [7, 1, 3, 9, 2, 4, 8, 5, 6],
+          [9, 6, 1, 5, 3, 7, 2, 8, 4],
+          [2, 8, 7, 4, 1, 9, 6, 3, 5],
+          [3, 4, 5, 2, 8, 6, 1, 7, 9],
+        ],
+      },
+      {
+        id: 't2',
+        label: 'Near complete',
+        inputDisplay: '4 missing cells',
+        args: [[
+          [5, 3, 0, 0, 7, 8, 9, 1, 2],
+          [6, 7, 2, 1, 9, 5, 3, 4, 8],
+          [1, 9, 8, 3, 4, 2, 5, 6, 7],
+          [8, 5, 9, 7, 6, 1, 4, 2, 3],
+          [4, 2, 6, 8, 5, 3, 7, 9, 1],
+          [7, 1, 3, 9, 2, 4, 8, 5, 6],
+          [9, 6, 1, 5, 3, 7, 2, 8, 4],
+          [2, 8, 7, 4, 1, 9, 6, 3, 5],
+          [0, 4, 0, 2, 8, 6, 1, 7, 9],
+        ]],
+        expected: [
+          [5, 3, 4, 6, 7, 8, 9, 1, 2],
+          [6, 7, 2, 1, 9, 5, 3, 4, 8],
+          [1, 9, 8, 3, 4, 2, 5, 6, 7],
+          [8, 5, 9, 7, 6, 1, 4, 2, 3],
+          [4, 2, 6, 8, 5, 3, 7, 9, 1],
+          [7, 1, 3, 9, 2, 4, 8, 5, 6],
+          [9, 6, 1, 5, 3, 7, 2, 8, 4],
+          [2, 8, 7, 4, 1, 9, 6, 3, 5],
+          [3, 4, 5, 2, 8, 6, 1, 7, 9],
+        ],
+        isHidden: true,
+      },
+    ],
+  },
+  {
+    problem_id: 'dsa-w6-20',
+    week_number: 6,
+    title: 'Letter Case Permutation',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Binary Branching Recursion',
+    pattern_trigger: 'Toggle lowercase/uppercase at each letter position -> Branch twice on alpha chars, once on digits.',
+    visualizer_type: 'recursion_tree',
+    concept_summary: 'Each alphabetic character doubles the active prefix set while digits pass through unchanged.',
+    description: 'Given a string s containing letters and digits, transform every letter individually to be lowercase or uppercase to create all possible strings, returning them in any order.',
+    constraints: ['1 <= s.length <= 12'],
+    examples: [
+      { input: 's = "a1b2"', output: '["a1b2","a1B2","A1b2","A1B2"]' },
+      { input: 's = "3z4"', output: '["3z4","3Z4"]' },
+    ],
+    hints: [
+      'At index i, check if s[i].isalpha().',
+      'If digit: single branch keeping s[i]; if letter: branch with s[i].lower() and s[i].upper().',
+      'Collect completed buffer when i == len(s).',
+    ],
+    approaches: {
+      brute: { time: 'O(N * 2^N)', space: 'O(N * 2^N)', summary: 'Iterative doubling across existing string list for each letter.' },
+      better: { time: 'O(N * 2^L)', space: 'O(N * 2^L)', summary: 'Bitmask enumeration over L letter indices.' },
+      optimal: {
+        time: 'O(N * 2^L)',
+        space: 'O(N * 2^L)',
+        summary: 'DFS recursion branching only on alphabetic positions.',
+        python: `def letterCasePermutation(s):
+    res = []
+    buf = list(s)
+    def dfs(i):
+        if i == len(buf):
+            res.append(''.join(buf))
+            return
+        if buf[i].isalpha():
+            buf[i] = buf[i].lower()
+            dfs(i + 1)
+            buf[i] = buf[i].upper()
+            dfs(i + 1)
+        else:
+            dfs(i + 1)
+    dfs(0)
+    return res`,
+      },
+    },
+    company_tags: ['Meta', 'Amazon', 'Yelp'],
+    interview_followup: 'How do you generate permutations iteratively in bit-order using integer bitmasking?',
+    function_name: 'letterCasePermutation',
+    params: [{ name: 's', cppType: 'string', javaType: 'String' }],
+    returnType: { cpp: 'vector<string>', java: 'String[]' },
+    comparator_mode: 'unordered_array',
+    test_cases: [
+      { id: 't1', label: 'Two letters', inputDisplay: '"a1b2"', args: ['a1b2'], expected: ['a1b2', 'a1B2', 'A1b2', 'A1B2'] },
+      { id: 't2', label: 'One letter', inputDisplay: '"3z4"', args: ['3z4'], expected: ['3z4', '3Z4'], isHidden: true },
+      { id: 't3', label: 'Digits only', inputDisplay: '"123"', args: ['123'], expected: ['123'], isHidden: true },
+    ],
+  },
 
   // =========================================================================
-  // WEEK 7: Binary Trees & BSTs (10 Core + 5 Stretch = 15)
+  // WEEK 7: Binary Trees & BSTs (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
     problem_id: 'dsa-w7-01',
@@ -1420,9 +2084,417 @@ const RAW_W5_W8: CompactProblemInput[] = [
       { id: 't1', label: 'Match', inputDisplay: '[3,4,5,1,2], [4,1,2]', args: [[3, 4, 5, 1, 2], [4, 1, 2]], expected: true },
     ],
   },
+  {
+    problem_id: 'dsa-w7-16',
+    week_number: 7,
+    title: 'Same Tree',
+    difficulty: 'Easy',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Parallel Structural DFS',
+    pattern_trigger: 'Compare two binary trees for exact equality -> Recurse (p.left, q.left) and (p.right, q.right) simultaneously.',
+    visualizer_type: 'tree_traversal',
+    concept_summary: 'Base cases resolve null/null -> true and one-null -> false before comparing node values.',
+    description: 'Given the level-order arrays p and q of two binary trees (where null marks absent nodes), return true if both trees are structurally identical and have identical node values.',
+    constraints: ['0 <= number of nodes <= 100'],
+    examples: [
+      { input: 'p = [1,2,3], q = [1,2,3]', output: 'true' },
+      { input: 'p = [1,2], q = [1,null,2]', output: 'false' },
+    ],
+    hints: [
+      'Reconstruct nodes (or track left/right offsets) from level-order arrays.',
+      'Return true if both current nodes are null; false if only one is null or values differ.',
+      'Recurse into left children and right children.',
+    ],
+    approaches: {
+      brute: { time: 'O(N)', space: 'O(N)', summary: 'Serialize both trees with null markers and compare strings.' },
+      better: { time: 'O(N)', space: 'O(N)', summary: 'Iterative BFS queue holding pairs (nodeP, nodeQ).' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(H)',
+        summary: 'Simultaneous recursive preorder check of structure and values.',
+        python: `from collections import deque
+
+def isSameTree(p, q):
+    class Node:
+        def __init__(self, v):
+            self.val = v
+            self.left = None
+            self.right = None
+
+    def build(arr):
+        if not arr or arr[0] is None:
+            return None
+        root = Node(arr[0])
+        dq = deque([root])
+        i = 1
+        while dq and i < len(arr):
+            node = dq.popleft()
+            if i < len(arr) and arr[i] is not None:
+                node.left = Node(arr[i])
+                dq.append(node.left)
+            i += 1
+            if i < len(arr) and arr[i] is not None:
+                node.right = Node(arr[i])
+                dq.append(node.right)
+            i += 1
+        return root
+
+    def same(a, b):
+        if not a and not b:
+            return True
+        if not a or not b or a.val != b.val:
+            return False
+        return same(a.left, b.left) and same(a.right, b.right)
+
+    return same(build(p), build(q))`,
+      },
+    },
+    company_tags: ['Amazon', 'Microsoft', 'Google', 'Bloomberg'],
+    interview_followup: 'How does Morris traversal compare two trees in O(1) extra space?',
+    function_name: 'isSameTree',
+    params: [
+      { name: 'p', cppType: 'vector<optional<int>>&', javaType: 'Integer[]' },
+      { name: 'q', cppType: 'vector<optional<int>>&', javaType: 'Integer[]' },
+    ],
+    returnType: { cpp: 'bool', java: 'boolean' },
+    test_cases: [
+      { id: 't1', label: 'Identical', inputDisplay: '[1,2,3], [1,2,3]', args: [[1, 2, 3], [1, 2, 3]], expected: true },
+      { id: 't2', label: 'Structure mismatch', inputDisplay: '[1,2], [1,null,2]', args: [[1, 2], [1, null, 2]], expected: false, isHidden: true },
+      { id: 't3', label: 'Value mismatch', inputDisplay: '[1,2,1], [1,1,2]', args: [[1, 2, 1], [1, 1, 2]], expected: false, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w7-17',
+    week_number: 7,
+    title: 'Path Sum',
+    difficulty: 'Easy',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Root-to-Leaf Target Subtraction DFS',
+    pattern_trigger: 'Any root-to-leaf path summing to target -> Subtract node.val down recursion and verify equality only at leaf nodes.',
+    visualizer_type: 'tree_traversal',
+    concept_summary: 'An internal node with one null child is NOT a leaf; target check is only valid when left is null AND right is null.',
+    description: 'Given a binary tree root in level-order representation and an integer targetSum, return true if there exists a root-to-leaf path whose values sum to targetSum.',
+    constraints: ['0 <= number of nodes <= 5000', '-1000 <= node.val, targetSum <= 1000'],
+    examples: [
+      { input: 'root = [5,4,8,11,null,13,4,7,2,null,null,null,1], targetSum = 22', output: 'true' },
+      { input: 'root = [1,2,3], targetSum = 5', output: 'false' },
+    ],
+    hints: [
+      'Empty tree always returns false, even when targetSum == 0.',
+      'A node is a leaf iff both node.left and node.right are None.',
+      'Check remaining == node.val at leaves; otherwise recurse left/right with remaining - node.val.',
+    ],
+    approaches: {
+      brute: { time: 'O(N)', space: 'O(N)', summary: 'Collect all root-to-leaf path sums and test membership.' },
+      better: { time: 'O(N)', space: 'O(N)', summary: 'Iterative BFS/DFS storing (node, runningRemaining).' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(H)',
+        summary: 'Recursive DFS subtracting node.val and checking leaf termination.',
+        python: `from collections import deque
+
+def hasPathSum(root, targetSum):
+    class Node:
+        def __init__(self, v):
+            self.val = v
+            self.left = None
+            self.right = None
+
+    def build(arr):
+        if not arr or arr[0] is None:
+            return None
+        r = Node(arr[0])
+        dq = deque([r])
+        i = 1
+        while dq and i < len(arr):
+            node = dq.popleft()
+            if i < len(arr) and arr[i] is not None:
+                node.left = Node(arr[i])
+                dq.append(node.left)
+            i += 1
+            if i < len(arr) and arr[i] is not None:
+                node.right = Node(arr[i])
+                dq.append(node.right)
+            i += 1
+        return r
+
+    def dfs(node, rem):
+        if not node:
+            return False
+        rem -= node.val
+        if not node.left and not node.right:
+            return rem == 0
+        return dfs(node.left, rem) or dfs(node.right, rem)
+
+    return dfs(build(root), targetSum)`,
+      },
+    },
+    company_tags: ['Amazon', 'Microsoft', 'Facebook', 'Oracle'],
+    interview_followup: 'How do Path Sum II (all paths) and Path Sum III (any downward path) modify this DFS?',
+    function_name: 'hasPathSum',
+    params: [
+      { name: 'root', cppType: 'vector<optional<int>>&', javaType: 'Integer[]' },
+      { name: 'targetSum', cppType: 'int', javaType: 'int' },
+    ],
+    returnType: { cpp: 'bool', java: 'boolean' },
+    test_cases: [
+      { id: 't1', label: 'Valid path 22', inputDisplay: '[5,4,8,11,null,13,4,7,2,null,null,null,1], 22', args: [[5, 4, 8, 11, null, 13, 4, 7, 2, null, null, null, 1], 22], expected: true },
+      { id: 't2', label: 'No match', inputDisplay: '[1,2,3], 5', args: [[1, 2, 3], 5], expected: false, isHidden: true },
+      { id: 't3', label: 'Empty tree', inputDisplay: '[], 0', args: [[], 0], expected: false, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w7-18',
+    week_number: 7,
+    title: 'Count Good Nodes in Binary Tree',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Top-Down Running-Max DFS',
+    pattern_trigger: 'Node validity depends on max ancestor value -> Pass max_so_far downward through preorder DFS.',
+    visualizer_type: 'tree_traversal',
+    concept_summary: 'Passing path state top-down allows O(1) ancestor-max comparison at every node without storing paths.',
+    description: 'Given a binary tree root in level-order representation, a node X is good if the path from root to X contains no node with value strictly greater than X.val. Return the count of good nodes.',
+    constraints: ['1 <= number of nodes <= 10^5', '-10^4 <= node.val <= 10^4'],
+    examples: [
+      { input: 'root = [3,1,4,3,null,1,5]', output: '4' },
+      { input: 'root = [3,3,null,4,2]', output: '3' },
+    ],
+    hints: [
+      'A node is good iff node.val >= max_val_on_ancestor_path.',
+      'Update new_max = max(max_so_far, node.val) before recursing into children.',
+      'Equal values still count as good (no strictly greater ancestor).',
+    ],
+    approaches: {
+      brute: { time: 'O(N^2)', space: 'O(H)', summary: 'Track full ancestor list to each node and compute max.' },
+      better: { time: 'O(N)', space: 'O(N)', summary: 'Iterative BFS/DFS storing (node, maxSoFar).' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(H)',
+        summary: 'Preorder DFS passing running maximum top-down.',
+        python: `from collections import deque
+
+def goodNodes(root):
+    class Node:
+        def __init__(self, v):
+            self.val = v
+            self.left = None
+            self.right = None
+
+    def build(arr):
+        if not arr or arr[0] is None:
+            return None
+        r = Node(arr[0])
+        dq = deque([r])
+        i = 1
+        while dq and i < len(arr):
+            node = dq.popleft()
+            if i < len(arr) and arr[i] is not None:
+                node.left = Node(arr[i])
+                dq.append(node.left)
+            i += 1
+            if i < len(arr) and arr[i] is not None:
+                node.right = Node(arr[i])
+                dq.append(node.right)
+            i += 1
+        return r
+
+    def dfs(node, mx):
+        if not node:
+            return 0
+        cnt = 1 if node.val >= mx else 0
+        nmx = max(mx, node.val)
+        return cnt + dfs(node.left, nmx) + dfs(node.right, nmx)
+
+    tree = build(root)
+    return 0 if not tree else dfs(tree, tree.val)`,
+      },
+    },
+    company_tags: ['Microsoft', 'Amazon', 'Google'],
+    interview_followup: 'Does preorder vs BFS affect space complexity on skewed vs complete trees?',
+    function_name: 'goodNodes',
+    params: [{ name: 'root', cppType: 'vector<optional<int>>&', javaType: 'Integer[]' }],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: '4 good nodes', inputDisplay: '[3,1,4,3,null,1,5]', args: [[3, 1, 4, 3, null, 1, 5]], expected: 4 },
+      { id: 't2', label: 'Equal values', inputDisplay: '[3,3,null,4,2]', args: [[3, 3, null, 4, 2]], expected: 3, isHidden: true },
+      { id: 't3', label: 'Single root', inputDisplay: '[1]', args: [[1]], expected: 1, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w7-19',
+    week_number: 7,
+    title: 'Lowest Common Ancestor of a BST',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'BST Split-Point Search',
+    pattern_trigger: 'LCA in a Binary Search Tree -> Walk down while both p and q sit on the same side of cur; stop at first split.',
+    visualizer_type: 'tree_traversal',
+    concept_summary: 'Unlike general binary tree LCA, BST ordering finds the split point iteratively in O(H) time and O(1) space.',
+    description: 'Given a Binary Search Tree root (level-order representation with unique values) and two node values p and q present in the BST, return the value of their lowest common ancestor (LCA).',
+    constraints: ['2 <= number of nodes <= 10^5', 'All node values are unique', 'p != q and both exist in BST'],
+    examples: [
+      { input: 'root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 8', output: '6' },
+      { input: 'root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 4', output: '2' },
+    ],
+    hints: [
+      'If both p and q are smaller than cur.val, the LCA must lie in cur.left.',
+      'If both p and q are greater than cur.val, the LCA must lie in cur.right.',
+      'Otherwise cur splits p and q (or equals one of them), so cur is the LCA.',
+    ],
+    approaches: {
+      brute: { time: 'O(N)', space: 'O(H)', summary: 'Run general binary tree LCA ignoring BST order.' },
+      better: { time: 'O(H)', space: 'O(H)', summary: 'Recursive BST descent.' },
+      optimal: {
+        time: 'O(H)',
+        space: 'O(1) iterative',
+        summary: 'Iterative BST walk stopping at first node between p and q.',
+        python: `from collections import deque
+
+def lowestCommonAncestorBST(root, p, q):
+    class Node:
+        def __init__(self, v):
+            self.val = v
+            self.left = None
+            self.right = None
+
+    def build(arr):
+        if not arr or arr[0] is None:
+            return None
+        r = Node(arr[0])
+        dq = deque([r])
+        i = 1
+        while dq and i < len(arr):
+            node = dq.popleft()
+            if i < len(arr) and arr[i] is not None:
+                node.left = Node(arr[i])
+                dq.append(node.left)
+            i += 1
+            if i < len(arr) and arr[i] is not None:
+                node.right = Node(arr[i])
+                dq.append(node.right)
+            i += 1
+        return r
+
+    cur = build(root)
+    while cur:
+        if p < cur.val and q < cur.val:
+            cur = cur.left
+        elif p > cur.val and q > cur.val:
+            cur = cur.right
+        else:
+            return cur.val
+    return -1`,
+      },
+    },
+    company_tags: ['Amazon', 'Meta', 'LinkedIn', 'Microsoft'],
+    interview_followup: 'What is the worst-case time complexity if the BST is completely skewed?',
+    function_name: 'lowestCommonAncestorBST',
+    params: [
+      { name: 'root', cppType: 'vector<optional<int>>&', javaType: 'Integer[]' },
+      { name: 'p', cppType: 'int', javaType: 'int' },
+      { name: 'q', cppType: 'int', javaType: 'int' },
+    ],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'Split at root', inputDisplay: '[6,2,8,0,4,7,9,null,null,3,5], 2, 8', args: [[6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], 2, 8], expected: 6 },
+      { id: 't2', label: 'Ancestor equals p', inputDisplay: '[6,2,8,0,4,7,9,null,null,3,5], 2, 4', args: [[6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], 2, 4], expected: 2, isHidden: true },
+      { id: 't3', label: 'Two nodes', inputDisplay: '[2,1], 2, 1', args: [[2, 1], 2, 1], expected: 2, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w7-20',
+    week_number: 7,
+    title: 'Flatten Binary Tree to Preorder Sequence',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Morris Preorder / Reverse-Postorder',
+    pattern_trigger: 'Flatten tree into right-skewed preorder list -> Rewire right-most predecessor of left subtree to node.right.',
+    visualizer_type: 'tree_traversal',
+    concept_summary: 'Finding the rightmost node of cur.left and attaching cur.right there performs in-place flattening in O(1) space.',
+    description: 'Given a binary tree root in level-order representation, flatten it into a right-skewed chain following preorder traversal and return the resulting sequence of values.',
+    constraints: ['0 <= number of nodes <= 2000'],
+    examples: [
+      { input: 'root = [1,2,5,3,4,null,6]', output: '[1,2,3,4,5,6]' },
+      { input: 'root = []', output: '[]' },
+    ],
+    hints: [
+      'Reverse postorder (right -> left -> root) maintains a single prev pointer.',
+      'Alternatively, Morris-style: if cur.left exists, find its rightmost node pre, set pre.right = cur.right, cur.right = cur.left, cur.left = None.',
+      'Walk cur = cur.right to collect the flattened sequence.',
+    ],
+    approaches: {
+      brute: { time: 'O(N)', space: 'O(N)', summary: 'Collect preorder traversal into list and return it.' },
+      better: { time: 'O(N)', space: 'O(H)', summary: 'Reverse postorder recursion chaining via prev node pointer.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1) extra on nodes',
+        summary: 'Morris threading rewires left subtree rightmost tail before node.right.',
+        python: `from collections import deque
+
+def flattenTreeToPreorder(root):
+    class Node:
+        def __init__(self, v):
+            self.val = v
+            self.left = None
+            self.right = None
+
+    def build(arr):
+        if not arr or arr[0] is None:
+            return None
+        r = Node(arr[0])
+        dq = deque([r])
+        i = 1
+        while dq and i < len(arr):
+            node = dq.popleft()
+            if i < len(arr) and arr[i] is not None:
+                node.left = Node(arr[i])
+                dq.append(node.left)
+            i += 1
+            if i < len(arr) and arr[i] is not None:
+                node.right = Node(arr[i])
+                dq.append(node.right)
+            i += 1
+        return r
+
+    head = build(root)
+    cur = head
+    while cur:
+        if cur.left:
+            pre = cur.left
+            while pre.right:
+                pre = pre.right
+            pre.right = cur.right
+            cur.right = cur.left
+            cur.left = None
+        cur = cur.right
+
+    out = []
+    cur = head
+    while cur:
+        out.append(cur.val)
+        cur = cur.right
+    return out`,
+      },
+    },
+    company_tags: ['Meta', 'Amazon', 'Microsoft', 'Bloomberg'],
+    interview_followup: 'Why does each edge get traversed at most twice in Morris flattening despite the inner while loop?',
+    function_name: 'flattenTreeToPreorder',
+    params: [{ name: 'root', cppType: 'vector<optional<int>>&', javaType: 'Integer[]' }],
+    returnType: { cpp: 'vector<int>', java: 'int[]' },
+    test_cases: [
+      { id: 't1', label: 'Standard tree', inputDisplay: '[1,2,5,3,4,null,6]', args: [[1, 2, 5, 3, 4, null, 6]], expected: [1, 2, 3, 4, 5, 6] },
+      { id: 't2', label: 'Empty', inputDisplay: '[]', args: [[]], expected: [], isHidden: true },
+      { id: 't3', label: 'Single node', inputDisplay: '[0]', args: [[0]], expected: [0], isHidden: true },
+    ],
+  },
 
   // =========================================================================
-  // WEEK 8: Heaps & Greedy Algorithms (10 Core + 5 Stretch = 15)
+  // WEEK 8: Heaps & Greedy Algorithms (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
     problem_id: 'dsa-w8-01',
@@ -1888,6 +2960,285 @@ const RAW_W5_W8: CompactProblemInput[] = [
     returnType: { cpp: 'bool', java: 'boolean' },
     test_cases: [
       { id: 't1', label: 'True', inputDisplay: '[1,2,3,6,2,3,4,7,8], 3', args: [[1, 2, 3, 6, 2, 3, 4, 7, 8], 3], expected: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w8-16',
+    week_number: 8,
+    title: 'Reorganize String',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Max-Heap Greedy Placement',
+    pattern_trigger: 'No two adjacent characters equal -> Repeatedly pick most frequent character other than previous using max-heap.',
+    visualizer_type: 'heap_priority_queue',
+    concept_summary: 'Any character occurring more than ceil(N / 2) times makes adjacent separation impossible.',
+    description: 'Given a string s, rearrange the characters so that no two adjacent characters are the same. Return a valid rearrangement, or "" if impossible.',
+    constraints: ['1 <= s.length <= 500', 's consists of lowercase English letters'],
+    examples: [
+      { input: 's = "aab"', output: '"aba"' },
+      { input: 's = "aaab"', output: '""' },
+    ],
+    hints: [
+      'Check feasibility first: if max(freq) > (len(s) + 1) // 2, return "".',
+      'Use a max-heap of (-count, char) and hold aside the previously emitted character until the next step.',
+      'Alternatively, place the most frequent character at even indices 0, 2, 4, ... first.',
+    ],
+    approaches: {
+      brute: { time: 'O(N!)', space: 'O(N)', summary: 'Backtrack over permutations avoiding adjacent duplicates.' },
+      better: { time: 'O(N log A)', space: 'O(A)', summary: 'Greedy max-heap holding previous (cnt, ch) cooldown.' },
+      optimal: {
+        time: 'O(N log A)',
+        space: 'O(A)',
+        summary: 'Max-heap pops highest-frequency non-repeating char, cooling down prev for 1 step.',
+        python: `from collections import Counter
+import heapq
+
+def reorganizeString(s):
+    cnt = Counter(s)
+    if max(cnt.values()) > (len(s) + 1) // 2:
+        return ''
+    pq = [(-v, k) for k, v in cnt.items()]
+    heapq.heapify(pq)
+    res = []
+    prev = None
+    while pq or prev:
+        if prev and not pq:
+            return ''
+        v, ch = heapq.heappop(pq)
+        res.append(ch)
+        if prev:
+            heapq.heappush(pq, prev)
+            prev = None
+        if v + 1 < 0:
+            prev = (v + 1, ch)
+    return ''.join(res)`,
+      },
+    },
+    company_tags: ['Amazon', 'Google', 'Meta', 'Uber'],
+    interview_followup: 'How do you extend this greedy heap to Distant Barcodes / k-distance rearrangement?',
+    function_name: 'reorganizeString',
+    params: [{ name: 's', cppType: 'string', javaType: 'String' }],
+    returnType: { cpp: 'string', java: 'String' },
+    test_cases: [
+      { id: 't1', label: 'Valid aba', inputDisplay: '"aab"', args: ['aab'], expected: 'aba' },
+      { id: 't2', label: 'Impossible aaab', inputDisplay: '"aaab"', args: ['aaab'], expected: '', isHidden: true },
+      { id: 't3', label: 'Single char', inputDisplay: '"a"', args: ['a'], expected: 'a', isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w8-17',
+    week_number: 8,
+    title: 'Assign Cookies',
+    difficulty: 'Easy',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Sorted Two-Pointer Greedy',
+    pattern_trigger: 'Match minimal resource s[j] >= demand g[i] -> Sort both arrays ascending and greedily satisfy least-greedy child first.',
+    visualizer_type: 'heap_priority_queue',
+    concept_summary: 'Giving the smallest sufficient cookie to the least-greedy child never harms future matching flexibility (exchange argument).',
+    description: 'Each child i has greed factor g[i], and each cookie j has size s[j]. Child i is content if given cookie j with s[j] >= g[i]. Each child takes at most one cookie. Return the maximum number of content children.',
+    constraints: ['1 <= g.length <= 3 * 10^4', '0 <= s.length <= 3 * 10^4'],
+    examples: [
+      { input: 'g = [1,2,3], s = [1,1]', output: '1' },
+      { input: 'g = [1,2], s = [1,2,3]', output: '2' },
+    ],
+    hints: [
+      'Sort both g and s in ascending order.',
+      'If s[j] >= g[i], assign cookie j to child i and advance both pointers; otherwise advance j only.',
+      'Return child index i at the end.',
+    ],
+    approaches: {
+      brute: { time: 'O(N * M)', space: 'O(M)', summary: 'For each child, scan unused cookies for the smallest >= g[i].' },
+      better: { time: 'O(N log N + M log M)', space: 'O(1)', summary: 'Sort both arrays and match greedily via two pointers.' },
+      optimal: {
+        time: 'O(N log N + M log M)',
+        space: 'O(1) extra',
+        summary: 'Two-pointer greedy scan after ascending sort of greed and cookie sizes.',
+        python: `def findContentChildren(g, s):
+    gs = sorted(g)
+    ss = sorted(s)
+    i = j = 0
+    while i < len(gs) and j < len(ss):
+        if ss[j] >= gs[i]:
+            i += 1
+        j += 1
+    return i`,
+      },
+    },
+    company_tags: ['Amazon', 'Microsoft', 'Adobe'],
+    interview_followup: 'How do you prove greedily satisfying the smallest greed child first is optimal?',
+    function_name: 'findContentChildren',
+    params: [
+      { name: 'g', cppType: 'vector<int>&', javaType: 'int[]' },
+      { name: 's', cppType: 'vector<int>&', javaType: 'int[]' },
+    ],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'One content', inputDisplay: '[1,2,3], [1,1]', args: [[1, 2, 3], [1, 1]], expected: 1 },
+      { id: 't2', label: 'All content', inputDisplay: '[1,2], [1,2,3]', args: [[1, 2], [1, 2, 3]], expected: 2, isHidden: true },
+      { id: 't3', label: 'Unsorted greedy', inputDisplay: '[10,9,8,7], [5,6,7,8]', args: [[10, 9, 8, 7], [5, 6, 7, 8]], expected: 2, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w8-18',
+    week_number: 8,
+    title: 'Partition Labels',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Last-Occurrence Interval Expansion',
+    pattern_trigger: 'Split string so each char stays inside one part -> Track last[ch]; extend segment end to max(end, last[s[i]]) until i == end.',
+    visualizer_type: 'heap_priority_queue',
+    concept_summary: 'Every partition closes at the earliest index where all characters seen since partition start have no later occurrence.',
+    description: 'Partition string s into as many parts as possible so that each letter appears in at most one part, and return a list of integers representing the size of these parts.',
+    constraints: ['1 <= s.length <= 500', 's consists of lowercase English letters'],
+    examples: [
+      { input: 's = "ababcbacadefegdehijhklij"', output: '[9,7,8]' },
+      { input: 's = "eccbbbbdec"', output: '[10]' },
+    ],
+    hints: [
+      'Precompute last[ch] = rightmost index of each character.',
+      'Sweep i from 0..n-1 expanding end = max(end, last[s[i]]).',
+      'Whenever i == end, close the part and record (i - start + 1).',
+    ],
+    approaches: {
+      brute: { time: 'O(N^2)', space: 'O(N)', summary: 'Build [first, last] intervals per char and merge overlapping intervals.' },
+      better: { time: 'O(N)', space: 'O(1)', summary: 'Two passes: record last occurrences, then greedily cut.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1) alphabet',
+        summary: 'Greedy end-pointer expansion cut whenever index reaches current boundary.',
+        python: `def partitionLabels(s):
+    last = {ch: i for i, ch in enumerate(s)}
+    res = []
+    start = end = 0
+    for i, ch in enumerate(s):
+        end = max(end, last[ch])
+        if i == end:
+            res.append(end - start + 1)
+            start = i + 1
+    return res`,
+      },
+    },
+    company_tags: ['Amazon', 'Meta', 'Google', 'Microsoft'],
+    interview_followup: 'How is this greedy cut equivalent to Interval Merging?',
+    function_name: 'partitionLabels',
+    params: [{ name: 's', cppType: 'string', javaType: 'String' }],
+    returnType: { cpp: 'vector<int>', java: 'int[]' },
+    test_cases: [
+      { id: 't1', label: 'Three parts', inputDisplay: '"ababcbacadefegdehijhklij"', args: ['ababcbacadefegdehijhklij'], expected: [9, 7, 8] },
+      { id: 't2', label: 'Whole string', inputDisplay: '"eccbbbbdec"', args: ['eccbbbbdec'], expected: [10], isHidden: true },
+      { id: 't3', label: 'All singletons', inputDisplay: '"abc"', args: ['abc'], expected: [1, 1, 1], isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w8-19',
+    week_number: 8,
+    title: 'Kth Smallest Element in a Sorted Matrix',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Min-Heap K-Way Row Merge',
+    pattern_trigger: 'Row- & column-sorted matrix kth element -> Push first element of min(n, k) rows into min-heap, pop k times advancing columns.',
+    visualizer_type: 'heap_priority_queue',
+    concept_summary: 'Treating each sorted row as a stream reduces finding the k-th matrix element to a k-step min-heap merge.',
+    description: 'Given an n x n matrix where each of the rows and columns is sorted in ascending order, return the kth smallest element in the matrix.',
+    constraints: ['n == matrix.length == matrix[i].length', '1 <= n <= 300', '1 <= k <= n^2'],
+    examples: [
+      { input: 'matrix = [[1,5,9],[10,11,13],[12,13,15]], k = 8', output: '13' },
+      { input: 'matrix = [[-5]], k = 1', output: '-5' },
+    ],
+    hints: [
+      'At most min(n, k) rows can contribute to the k-th smallest element.',
+      'Push (matrix[r][0], r, 0) for r in 0..min(n, k)-1 into a min-heap.',
+      'Pop k times; on each pop (val, r, c), if c + 1 < n push (matrix[r][c+1], r, c+1).',
+    ],
+    approaches: {
+      brute: { time: 'O(N^2 log N)', space: 'O(N^2)', summary: 'Flatten matrix into 1D array, sort, and return index k-1.' },
+      better: { time: 'O(K log N)', space: 'O(N)', summary: 'Min-heap K-way merge over sorted rows.' },
+      optimal: {
+        time: 'O(K log min(N, K)) / O(N log Range)',
+        space: 'O(min(N, K))',
+        summary: 'Min-heap advancing row cursors (or binary search on value range with staircase count).',
+        python: `import heapq
+
+def kthSmallestInMatrix(matrix, k):
+    n = len(matrix)
+    pq = [(matrix[r][0], r, 0) for r in range(min(n, k))]
+    heapq.heapify(pq)
+    ans = 0
+    for _ in range(k):
+        ans, r, c = heapq.heappop(pq)
+        if c + 1 < n:
+            heapq.heappush(pq, (matrix[r][c + 1], r, c + 1))
+    return ans`,
+      },
+    },
+    company_tags: ['Google', 'Meta', 'Amazon', 'Uber'],
+    interview_followup: 'When does binary search over value range beat the min-heap in time and space?',
+    function_name: 'kthSmallestInMatrix',
+    params: [
+      { name: 'matrix', cppType: 'vector<vector<int>>&', javaType: 'int[][]' },
+      { name: 'k', cppType: 'int', javaType: 'int' },
+    ],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: '3x3 matrix k=8', inputDisplay: '[[1,5,9],[10,11,13],[12,13,15]], 8', args: [[[1, 5, 9], [10, 11, 13], [12, 13, 15]], 8], expected: 13 },
+      { id: 't2', label: '1x1 negative', inputDisplay: '[[-5]], 1', args: [[[-5]], 1], expected: -5, isHidden: true },
+      { id: 't3', label: 'Duplicates', inputDisplay: '[[1,2],[1,3]], 2', args: [[[1, 2], [1, 3]], 2], expected: 1, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w8-20',
+    week_number: 8,
+    title: 'Job Sequencing Problem (Max Profit)',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Deadline-Greedy Min-Heap',
+    pattern_trigger: 'Unit-duration jobs with deadlines & profits -> Sort by deadline ascending; keep max-k profits using a min-heap.',
+    visualizer_type: 'heap_priority_queue',
+    concept_summary: 'At deadline d, at most d unit jobs can finish; evicting the smallest-profit job when heap size > d keeps optimal total profit.',
+    description: 'Given jobs where jobs[i] = [id, deadline, profit] takes 1 unit of time and must finish by its deadline (>= 1) to earn profit, return the maximum total profit achievable.',
+    constraints: ['1 <= jobs.length <= 10^5', '1 <= deadline <= jobs.length', '0 <= profit <= 10^4'],
+    examples: [
+      { input: 'jobs = [[1,4,20],[2,1,1],[3,1,40],[4,1,30]]', output: '60' },
+      { input: 'jobs = [[1,2,100],[2,1,19],[3,2,27],[4,1,25],[5,1,15]]', output: '127' },
+    ],
+    hints: [
+      'Alternatively sort by profit descending and pick the latest available slot <= deadline.',
+      'Even simpler: sort by deadline ascending and maintain a min-heap of selected job profits.',
+      'Push each profit, and whenever len(heap) > deadline, pop the minimum profit.',
+    ],
+    approaches: {
+      brute: { time: 'O(N^2)', space: 'O(D)', summary: 'Sort by profit descending and linearly scan backward for a free slot.' },
+      better: { time: 'O(N log N)', space: 'O(D)', summary: 'Sort by profit descending with DSU path compression for free slot lookup.' },
+      optimal: {
+        time: 'O(N log N)',
+        space: 'O(N)',
+        summary: 'Sort by deadline ascending and prune lowest-profit jobs via min-heap.',
+        python: `import heapq
+
+def jobSchedulingMaxProfit(jobs):
+    ordered = sorted(jobs, key=lambda x: x[1])
+    pq = []
+    for _, deadline, profit in ordered:
+        heapq.heappush(pq, profit)
+        if len(pq) > deadline:
+            heapq.heappop(pq)
+    return sum(pq)`,
+      },
+    },
+    company_tags: ['Microsoft', 'Amazon', 'Flipkart', 'Accolite'],
+    interview_followup: 'How would you solve Course Schedule III when each job has an arbitrary duration?',
+    function_name: 'jobSchedulingMaxProfit',
+    params: [{ name: 'jobs', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'Deadline 1 & 4', inputDisplay: '[[1,4,20],[2,1,1],[3,1,40],[4,1,30]]', args: [[[1, 4, 20], [2, 1, 1], [3, 1, 40], [4, 1, 30]]], expected: 60 },
+      { id: 't2', label: 'Two slots', inputDisplay: '[[1,2,100],[2,1,19],[3,2,27],[4,1,25],[5,1,15]]', args: [[[1, 2, 100], [2, 1, 19], [3, 2, 27], [4, 1, 25], [5, 1, 15]]], expected: 127, isHidden: true },
+      { id: 't3', label: 'Equal deadlines', inputDisplay: '[[1,2,50],[2,2,60],[3,2,40]]', args: [[[1, 2, 50], [2, 2, 60], [3, 2, 40]]], expected: 110, isHidden: true },
     ],
   },
 ];

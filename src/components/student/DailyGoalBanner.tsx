@@ -1,10 +1,9 @@
 import Link from 'next/link';
-import { ArrowRight, Code2, Flame, RotateCcw, Target } from 'lucide-react';
+import { ArrowRight, Code2, Flame, Target } from 'lucide-react';
 import type { StudentDashboardData } from '@/lib/queries/student-dashboard';
 
 interface DailyGoalBannerProps {
   profile: StudentDashboardData['profile'];
-  dueRevisionsCount: number;
   lastActiveProblem: StudentDashboardData['last_active_problem'];
   totalSolvedCount: number;
   firstProblemId: string;
@@ -12,7 +11,6 @@ interface DailyGoalBannerProps {
 
 export function DailyGoalBanner({
   profile,
-  dueRevisionsCount,
   lastActiveProblem,
   totalSolvedCount,
   firstProblemId,
@@ -71,16 +69,6 @@ export function DailyGoalBanner({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {dueRevisionsCount > 0 && (
-            <Link
-              href="/tracks/dsa?filter=due_revision"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 tabular-nums"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Clear Due Revisions ({dueRevisionsCount})
-            </Link>
-          )}
-
           <Link
             href={resumeHref}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700"

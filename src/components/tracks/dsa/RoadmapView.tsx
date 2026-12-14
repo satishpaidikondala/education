@@ -34,14 +34,11 @@ interface RoadmapViewProps {
   studioOpen: boolean;
   isGlobalFilterActive: boolean;
   top100Only: boolean;
-  revisionOnly: boolean;
   quotaFilter: 'core' | 'stretch' | null;
   difficultyFilter: 'Easy' | 'Medium' | 'Hard' | null;
   sheetFilter: string | null;
   searchQuery: string;
-  globalInReviewCount: number;
   onToggleTop100: () => void;
-  onToggleRevisionOnly: () => void;
   onChangeQuota: (quota: 'core' | 'stretch' | null) => void;
   onChangeDifficulty: (diff: 'Easy' | 'Medium' | 'Hard' | null) => void;
   onChangeSheet: (sheet: string | null) => void;
@@ -67,14 +64,11 @@ export function RoadmapView({
   studioOpen,
   isGlobalFilterActive,
   top100Only,
-  revisionOnly,
   quotaFilter,
   difficultyFilter,
   sheetFilter,
   searchQuery,
-  globalInReviewCount,
   onToggleTop100,
-  onToggleRevisionOnly,
   onChangeQuota,
   onChangeDifficulty,
   onChangeSheet,
@@ -162,18 +156,6 @@ export function RoadmapView({
           }`}
         >
           Top {lm100Count} Revision
-        </button>
-
-        <button
-          onClick={onToggleRevisionOnly}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums transition ${
-            revisionOnly
-              ? 'border-amber-600 bg-amber-600 text-white shadow-2xs'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-          }`}
-        >
-          <RotateCcw className="h-3 w-3" />
-          Due for Revision ({globalInReviewCount})
         </button>
 
         <div className="relative min-w-[220px] flex-1">

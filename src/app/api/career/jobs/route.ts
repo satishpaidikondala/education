@@ -11,7 +11,7 @@ export async function GET() {
   const dashboard = await getStudentDashboardData();
   const eligibility = evaluateCareerEligibility({
     solvedIndependent: dashboard?.dsa_stats.solved_independent ?? 0,
-    totalProblems: dashboard?.dsa_stats.total_problems ?? 180,
+    totalProblems: dashboard?.dsa_stats.total_problems ?? 240,
     requiredPct: 75,
   });
 

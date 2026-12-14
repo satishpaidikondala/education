@@ -3,7 +3,7 @@ import { makeProblem, type CompactProblemInput } from './problemBuilder';
 
 const RAW_W9_W12: CompactProblemInput[] = [
   // =========================================================================
-  // WEEK 9: Graphs — Traversals & Topo Sort (10 Core + 5 Stretch = 15)
+  // WEEK 9: Graphs — Traversals & Topo Sort (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
     problem_id: 'dsa-w9-01',
@@ -489,9 +489,372 @@ const RAW_W9_W12: CompactProblemInput[] = [
       { id: 't1', label: 'Safe nodes', inputDisplay: '7-node graph', args: [[[1, 2], [2, 3], [5], [0], [5], [], []]], expected: [2, 4, 5, 6] },
     ],
   },
+  {
+    problem_id: 'dsa-w9-16',
+    week_number: 9,
+    title: 'Keys and Rooms',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Directed Graph Reachability DFS/BFS',
+    pattern_trigger: 'Unlock rooms recursively from room 0 -> Run DFS/BFS from node 0 and check len(visited) == n.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Keys act as directed edges from room u to key v; all rooms are accessible iff node 0 reaches all n vertices.',
+    description: 'There are n rooms labeled 0 to n - 1 and all rooms except room 0 are locked. rooms[i] contains the keys inside room i. Return true if you can visit all rooms starting from room 0.',
+    constraints: ['2 <= rooms.length <= 1000', '0 <= rooms[i].length <= 1000'],
+    examples: [
+      { input: 'rooms = [[1],[2],[3],[]]', output: 'true' },
+      { input: 'rooms = [[1,3],[3,0,1],[2],[0]]', output: 'false' },
+    ],
+    hints: [
+      'Treat rooms as vertices and keys inside rooms[u] as directed edges u -> v.',
+      'Start a BFS or DFS from room 0 using a visited set or boolean array.',
+      'Return len(visited) == len(rooms).',
+    ],
+    approaches: {
+      brute: { time: 'O(V + E)', space: 'O(V)', summary: 'Iterative BFS collecting reachable rooms in a set.' },
+      better: { time: 'O(V + E)', space: 'O(V)', summary: 'Recursive DFS marking visited array.' },
+      optimal: {
+        time: 'O(V + E)',
+        space: 'O(V)',
+        summary: 'Iterative stack DFS starting at room 0 checking full vertex coverage.',
+        python: `def canVisitAllRooms(rooms):
+    seen = {0}
+    stack = [0]
+    while stack:
+        u = stack.pop()
+        for v in rooms[u]:
+            if v not in seen:
+                seen.add(v)
+                stack.append(v)
+    return len(seen) == len(rooms)`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Microsoft'],
+    interview_followup: 'What if some keys could only open a room if held simultaneously in pairs?',
+    function_name: 'canVisitAllRooms',
+    params: [{ name: 'rooms', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'bool', java: 'boolean' },
+    test_cases: [
+      { id: 't1', label: 'Linear chain', inputDisplay: '[[1],[2],[3],[]]', args: [[[1], [2], [3], []]], expected: true },
+      { id: 't2', label: 'Room 2 unreachable', inputDisplay: '[[1,3],[3,0,1],[2],[0]]', args: [[[1, 3], [3, 0, 1], [2], [0]]], expected: false, isHidden: true },
+      { id: 't3', label: 'Single room', inputDisplay: '[[]]', args: [[[]]], expected: true, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w9-17',
+    week_number: 9,
+    title: 'Walls and Gates',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Multi-Source Grid BFS',
+    pattern_trigger: 'Nearest distance from any gate (0) to every room (INF) -> Enqueue all gates simultaneously at distance 0 and expand level-by-level.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Multi-source BFS guarantees the first wave arriving at any INF room is strictly the shortest distance to its nearest gate.',
+    description: 'Given an m x n grid rooms initialized with -1 (wall), 0 (gate), or 2147483647 (INF, empty room), fill each empty room with the distance to its nearest gate (leaving INF if unreachable) and return the updated grid.',
+    constraints: ['1 <= m, n <= 250'],
+    examples: [
+      {
+        input: '[[INF,-1,0,INF],[INF,INF,INF,-1],[INF,-1,INF,-1],[0,-1,INF,INF]]',
+        output: '[[3,-1,0,1],[2,2,1,-1],[1,-1,2,-1],[0,-1,3,4]]',
+      },
+    ],
+    hints: [
+      'Running BFS outward from each INF room repeats work and becomes O(M^2 * N^2).',
+      'Instead invert the search: enqueue ALL gate cells (value == 0) at once.',
+      'Only relax neighbors equal to INF (2147483647), setting dist + 1.',
+    ],
+    approaches: {
+      brute: { time: 'O((M*N)^2)', space: 'O(M*N)', summary: 'Run separate BFS from each empty INF cell.' },
+      better: { time: 'O(K * M * N)', space: 'O(M*N)', summary: 'Run BFS from each gate maintaining minimum distance.' },
+      optimal: {
+        time: 'O(M * N)',
+        space: 'O(M * N)',
+        summary: 'Single multi-source BFS seeded with all gates simultaneously.',
+        python: `from collections import deque
+
+def wallsAndGates(rooms):
+    INF = 2147483647
+    m, n = len(rooms), len(rooms[0])
+    grid = [row[:] for row in rooms]
+    q = deque()
+    for r in range(m):
+        for c in range(n):
+            if grid[r][c] == 0:
+                q.append((r, c))
+    while q:
+        r, c = q.popleft()
+        d = grid[r][c] + 1
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < m and 0 <= nc < n and grid[nr][nc] == INF:
+                grid[nr][nc] = d
+                q.append((nr, nc))
+    return grid`,
+      },
+    },
+    company_tags: ['Meta', 'Google', 'Amazon', 'Uber'],
+    interview_followup: 'How is this pattern identical to 01 Matrix and Rotting Oranges?',
+    function_name: 'wallsAndGates',
+    params: [{ name: 'rooms', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'vector<vector<int>>', java: 'int[][]' },
+    test_cases: [
+      {
+        id: 't1',
+        label: '4x4 rooms',
+        inputDisplay: '4x4 INF/gates grid',
+        args: [[[2147483647, -1, 0, 2147483647], [2147483647, 2147483647, 2147483647, -1], [2147483647, -1, 2147483647, -1], [0, -1, 2147483647, 2147483647]]],
+        expected: [[3, -1, 0, 1], [2, 2, 1, -1], [1, -1, 2, -1], [0, -1, 3, 4]],
+      },
+      { id: 't2', label: 'All walls', inputDisplay: '[[-1]]', args: [[[-1]]], expected: [[-1]], isHidden: true },
+      { id: 't3', label: 'Single gate', inputDisplay: '[[0,INF],[-1,INF]]', args: [[[0, 2147483647], [-1, 2147483647]]], expected: [[0, 1], [-1, 2]], isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w9-18',
+    week_number: 9,
+    title: 'Count Sub Islands',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Synchronized Grid Flood-Fill',
+    pattern_trigger: 'Island in grid2 fully covered by land in grid1 -> Flood-fill every full grid2 component; never short-circuit traversal.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Returning early when grid1[r][c] == 0 would leave half an island unvisited and miscount the remainder later.',
+    description: 'Given two m x n binary matrices grid1 and grid2 (1 = land, 0 = water), return the number of islands in grid2 that are sub-islands (every cell in the grid2 island also has 1 in grid1).',
+    constraints: ['1 <= m, n <= 500'],
+    examples: [
+      { input: '5x5 grid1, grid2', output: '3' },
+    ],
+    hints: [
+      'Traverse each unvisited land cell (grid2[r][c] == 1).',
+      'Always visit the ENTIRE connected component in grid2 so no leftover cells start fake sub-islands.',
+      'Track ok = ok and (grid1[nr][nc] == 1) across all cells of that component.',
+    ],
+    approaches: {
+      brute: { time: 'O(M * N)', space: 'O(M * N)', summary: 'Collect component cell lists in grid2, then verify grid1.' },
+      better: { time: 'O(M * N)', space: 'O(M * N)', summary: 'DFS clearing non-sub-islands first, then counting remaining.' },
+      optimal: {
+        time: 'O(M * N)',
+        space: 'O(M * N)',
+        summary: 'Single-pass flood-fill verifying grid1[r][c] == 1 across full component.',
+        python: `from collections import deque
+
+def countSubIslands(grid1, grid2):
+    m, n = len(grid1), len(grid1[0])
+    seen = [[False] * n for _ in range(m)]
+    ans = 0
+    for r in range(m):
+        for c in range(n):
+            if grid2[r][c] == 1 and not seen[r][c]:
+                seen[r][c] = True
+                q = deque([(r, c)])
+                ok = True
+                while q:
+                    cr, cc = q.popleft()
+                    if grid1[cr][cc] == 0:
+                        ok = False
+                    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        nr, nc = cr + dr, cc + dc
+                        if 0 <= nr < m and 0 <= nc < n and grid2[nr][nc] == 1 and not seen[nr][nc]:
+                            seen[nr][nc] = True
+                            q.append((nr, nc))
+                if ok:
+                    ans += 1
+    return ans`,
+      },
+    },
+    company_tags: ['Google', 'Twitter', 'Amazon'],
+    interview_followup: 'Why must you avoid returning False immediately when encountering a cell where grid1[r][c] == 0?',
+    function_name: 'countSubIslands',
+    params: [
+      { name: 'grid1', cppType: 'vector<vector<int>>&', javaType: 'int[][]' },
+      { name: 'grid2', cppType: 'vector<vector<int>>&', javaType: 'int[][]' },
+    ],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      {
+        id: 't1',
+        label: '3 sub-islands',
+        inputDisplay: '5x5 two-grid test',
+        args: [
+          [[1, 1, 1, 0, 0], [0, 1, 1, 1, 1], [0, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 1, 0, 1, 1]],
+          [[1, 1, 1, 0, 0], [0, 0, 1, 1, 1], [0, 1, 0, 0, 0], [1, 0, 1, 1, 0], [0, 1, 0, 1, 0]],
+        ],
+        expected: 3,
+      },
+      {
+        id: 't2',
+        label: '2 corner sub-islands',
+        inputDisplay: '5x5 bridge case',
+        args: [
+          [[1, 0, 1, 0, 1], [1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [1, 1, 1, 1, 1], [1, 0, 1, 0, 1]],
+          [[0, 0, 0, 0, 0], [1, 1, 1, 1, 1], [0, 1, 0, 1, 0], [0, 1, 0, 1, 0], [1, 0, 0, 0, 1]],
+        ],
+        expected: 2,
+        isHidden: true,
+      },
+      {
+        id: 't3',
+        label: 'None valid',
+        inputDisplay: '2x2 overlap failure',
+        args: [[[1, 1], [0, 0]], [[1, 1], [1, 0]]],
+        expected: 0,
+        isHidden: true,
+      },
+    ],
+  },
+  {
+    problem_id: 'dsa-w9-19',
+    week_number: 9,
+    title: 'Open the Lock',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Implicit State-Space BFS',
+    pattern_trigger: 'Minimum moves on 4-wheel lock avoiding deadends -> Run BFS from "0000" generating 8 +/-1 single-wheel neighbors.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Each 4-digit lock state is a vertex in a 10^4-state graph; level-by-level BFS finds the minimum dial turns.',
+    description: 'A 4-wheel lock starts at "0000". Each move rotates one wheel one slot (+1 or -1 wrapping around 0..9). Given forbidden deadends and target, return minimum turns to reach target or -1 if impossible.',
+    constraints: ['1 <= deadends.length <= 500', 'target.length == 4'],
+    examples: [
+      { input: 'deadends = ["0201","0101","0102","1212","2002"], target = "0202"', output: '6' },
+      { input: 'deadends = ["8888"], target = "0009"', output: '1' },
+    ],
+    hints: [
+      'Check early if "0000" itself is inside deadends.',
+      'Pre-populate seen with deadends to skip them identically to visited states.',
+      'For each of 4 wheel indices, branch +1 mod 10 and -1 mod 10.',
+    ],
+    approaches: {
+      brute: { time: 'O(10^4)', space: 'O(10^4)', summary: 'Standard single-source BFS over all 4-digit combinations.' },
+      better: { time: 'O(10^4)', space: 'O(10^4)', summary: 'BFS initializing visited set with deadends.' },
+      optimal: {
+        time: 'O(10^4) / faster Bidirectional',
+        space: 'O(10^4)',
+        summary: 'Bidirectional BFS expanding the smaller frontier between start and target.',
+        python: `from collections import deque
+
+def openLock(deadends, target):
+    dead = set(deadends)
+    if '0000' in dead:
+        return -1
+    if target == '0000':
+        return 0
+    seen = set(dead)
+    seen.add('0000')
+    q = deque([('0000', 0)])
+    while q:
+        state, steps = q.popleft()
+        for i in range(4):
+            d = int(state[i])
+            for delta in (-1, 1):
+                nd = (d + delta) % 10
+                nxt = state[:i] + str(nd) + state[i + 1:]
+                if nxt == target:
+                    return steps + 1
+                if nxt not in seen:
+                    seen.add(nxt)
+                    q.append((nxt, steps + 1))
+    return -1`,
+      },
+    },
+    company_tags: ['Google', 'Uber', 'Amazon'],
+    interview_followup: 'How much search space does Bidirectional BFS save compared to unidirectional BFS?',
+    function_name: 'openLock',
+    params: [
+      { name: 'deadends', cppType: 'vector<string>&', javaType: 'String[]' },
+      { name: 'target', cppType: 'string', javaType: 'String' },
+    ],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: '6 turns', inputDisplay: '["0201",...], "0202"', args: [['0201', '0101', '0102', '1212', '2002'], '0202'], expected: 6 },
+      { id: 't2', label: '1 turn wrap', inputDisplay: '["8888"], "0009"', args: [['8888'], '0009'], expected: 1, isHidden: true },
+      { id: 't3', label: 'Blocked start', inputDisplay: '["0000"], "8888"', args: [['0000'], '8888'], expected: -1, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w9-20',
+    week_number: 9,
+    title: 'Snakes and Ladders',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Boustrophedon Coordinate Mapping + BFS',
+    pattern_trigger: 'Minimum die rolls with teleports -> Map square 1..n^2 to (row, col) and run BFS taking at most 1 snake/ladder per move.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Mark squares visited rather than re-following chains; each die roll takes at most one board[r][c] warp immediately on arrival.',
+    description: 'Given an n x n Boustrophedon board labeled 1 to n^2 from bottom-left alternating directions per row, return the fewest 6-sided die rolls needed to reach square n^2 from square 1, or -1 if impossible.',
+    constraints: ['2 <= n <= 20', 'board[i][j] is -1 or in [1, n^2]'],
+    examples: [
+      { input: '6x6 board with ladder 2->15 and 14->35', output: '4' },
+      { input: '[[-1,-1],[-1,3]]', output: '1' },
+    ],
+    hints: [
+      'Convert 0-based square idx = s - 1: rowFromBottom = idx // n, row = n - 1 - rowFromBottom.',
+      'If rowFromBottom is odd, reverse column: col = n - 1 - (idx % n).',
+      'On rolling next_s = s + 1..min(s + 6, n^2), follow board[r][c] once if != -1 before enqueueing.',
+    ],
+    approaches: {
+      brute: { time: 'O(N^2)', space: 'O(N^2)', summary: 'Build explicit adjacency list then run unweighted shortest path.' },
+      better: { time: 'O(N^2)', space: 'O(N^2)', summary: 'Direct BFS computing (r, c) coordinate mapping on the fly.' },
+      optimal: {
+        time: 'O(N^2)',
+        space: 'O(N^2)',
+        summary: 'Shortest-path BFS over squares 1..N^2 with Boustrophedon coordinate conversion.',
+        python: `from collections import deque
+
+def snakesAndLadders(board):
+    n = len(board)
+    target = n * n
+
+    def coords(s):
+        idx = s - 1
+        rb = idx // n
+        c = idx % n
+        if rb % 2 == 1:
+            c = n - 1 - c
+        return n - 1 - rb, c
+
+    seen = {1}
+    q = deque([(1, 0)])
+    while q:
+        s, rolls = q.popleft()
+        for step in range(1, 7):
+            ns = s + step
+            if ns > target:
+                break
+            r, c = coords(ns)
+            dest = board[r][c] if board[r][c] != -1 else ns
+            if dest == target:
+                return rolls + 1
+            if dest not in seen:
+                seen.add(dest)
+                q.append((dest, rolls + 1))
+    return -1`,
+      },
+    },
+    company_tags: ['Amazon', 'Meta', 'Google', 'Goldman Sachs'],
+    interview_followup: 'Why do you mark dest as visited rather than marking only ns?',
+    function_name: 'snakesAndLadders',
+    params: [{ name: 'board', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      {
+        id: 't1',
+        label: '6x6 classic',
+        inputDisplay: '6x6 board',
+        args: [[[-1, -1, -1, -1, -1, -1], [-1, -1, -1, -1, -1, -1], [-1, -1, -1, -1, -1, -1], [-1, 35, -1, -1, 13, -1], [-1, -1, -1, -1, -1, -1], [-1, 15, -1, -1, -1, -1]]],
+        expected: 4,
+      },
+      { id: 't2', label: '2x2 ladder', inputDisplay: '[[-1,-1],[-1,3]]', args: [[[-1, -1], [-1, 3]]], expected: 1, isHidden: true },
+      { id: 't3', label: 'Trapped by snakes', inputDisplay: '3x3 loop to 1', args: [[[1, -1, -1], [1, 1, 1], [-1, 1, 1]]], expected: -1, isHidden: true },
+    ],
+  },
 
   // =========================================================================
-  // WEEK 10: Graphs — Shortest Path & DSU (10 Core + 5 Stretch = 15)
+  // WEEK 10: Graphs — Shortest Path & DSU (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
     problem_id: 'dsa-w10-01',
@@ -973,9 +1336,372 @@ const RAW_W9_W12: CompactProblemInput[] = [
       { id: 't1', label: 'Remove 5', inputDisplay: '6 stones', args: [[[0, 0], [0, 1], [1, 0], [1, 2], [2, 1], [2, 2]]], expected: 5 },
     ],
   },
+  {
+    problem_id: 'dsa-w10-16',
+    week_number: 10,
+    title: 'Path with Maximum Probability',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Modified Max-Heap Dijkstra',
+    pattern_trigger: 'Maximize product of edge weights in [0, 1] -> Run Dijkstra with max-heap multiplying probabilities.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Because multiplying probabilities in [0, 1] never increases path value, greedy max-heap expansion remains optimal just like positive-weight Dijkstra.',
+    description: 'Given an undirected weighted graph of n nodes (edges[i] = [u, v] with traversal probability succProb[i]), return the maximum probability of reaching end from start, or 0.0 if unreachable.',
+    constraints: ['2 <= n <= 10^4', '0 <= succProb[i] <= 1'],
+    examples: [
+      { input: 'n = 3, edges = [[0,1],[1,2],[0,2]], succProb = [0.5,0.5,0.2], start = 0, end = 2', output: '0.25' },
+      { input: 'n = 3, edges = [[0,1],[1,2],[0,2]], succProb = [0.5,0.5,0.3], start = 0, end = 2', output: '0.3' },
+    ],
+    hints: [
+      'Probability along a path is the product of edge probabilities.',
+      'Push (-prob, node) into a Python min-heap to pop the highest current probability first.',
+      'Once target node end is popped, immediately return its probability.',
+    ],
+    approaches: {
+      brute: { time: 'O(N * E)', space: 'O(N)', summary: 'Bellman-Ford relaxing probability product V-1 times.' },
+      better: { time: 'O(N * E) avg', space: 'O(N + E)', summary: 'SPFA queue relaxing neighbors when prob improves.' },
+      optimal: {
+        time: 'O((V + E) log V)',
+        space: 'O(V + E)',
+        summary: 'Max-heap Dijkstra relaxing prob[v] = max(prob[v], prob[u] * w).',
+        python: `import heapq
+
+def maxProbability(n, edges, succProb, start, end):
+    adj = [[] for _ in range(n)]
+    for (u, v), p in zip(edges, succProb):
+        adj[u].append((v, p))
+        adj[v].append((u, p))
+    best = [0.0] * n
+    best[start] = 1.0
+    pq = [(-1.0, start)]
+    while pq:
+        neg_p, u = heapq.heappop(pq)
+        p = -neg_p
+        if u == end:
+            return p
+        if p < best[u]:
+            continue
+        for v, w in adj[u]:
+            np = p * w
+            if np > best[v]:
+                best[v] = np
+                heapq.heappush(pq, (-np, v))
+    return 0.0`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Bloomberg'],
+    interview_followup: 'How could log-transforming -log(p) turn this into standard minimum-distance Dijkstra?',
+    function_name: 'maxProbability',
+    params: [
+      { name: 'n', cppType: 'int', javaType: 'int' },
+      { name: 'edges', cppType: 'vector<vector<int>>&', javaType: 'int[][]' },
+      { name: 'succProb', cppType: 'vector<double>&', javaType: 'double[]' },
+      { name: 'start', cppType: 'int', javaType: 'int' },
+      { name: 'end', cppType: 'int', javaType: 'int' },
+    ],
+    returnType: { cpp: 'double', java: 'double' },
+    comparator_mode: 'float_tolerance',
+    test_cases: [
+      { id: 't1', label: 'Two-hop wins', inputDisplay: 'n=3, [0.5,0.5,0.2]', args: [3, [[0, 1], [1, 2], [0, 2]], [0.5, 0.5, 0.2], 0, 2], expected: 0.25 },
+      { id: 't2', label: 'Direct wins', inputDisplay: 'n=3, [0.5,0.5,0.3]', args: [3, [[0, 1], [1, 2], [0, 2]], [0.5, 0.5, 0.3], 0, 2], expected: 0.3, isHidden: true },
+      { id: 't3', label: 'Disconnected', inputDisplay: 'n=3, [[0,1]], 0->2', args: [3, [[0, 1]], [0.5], 0, 2], expected: 0.0, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w10-17',
+    week_number: 10,
+    title: 'Evaluate Division',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Weighted Directed Graph / Weighted DSU',
+    pattern_trigger: 'Query chain ratios A / B from known ratios -> Build bidirectional graph u -> (v, w) and v -> (u, 1/w), traverse per query.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Ratio queries A / C reduce to multiplying edge weights along any path from node A to node C.',
+    description: 'Given equations[i] = [Ai, Bi] and real values[i] representing Ai / Bi = values[i], answer queries[j] = [Cj, Dj] with Cj / Dj, returning -1.0 if impossible.',
+    constraints: ['1 <= equations.length <= 20', 'values[i] > 0.0'],
+    examples: [
+      {
+        input: 'equations = [["a","b"],["b","c"]], values = [2.0,3.0], queries = [["a","c"],["b","a"],["a","e"],["a","a"],["x","x"]]',
+        output: '[6.0,0.5,-1.0,1.0,-1.0]',
+      },
+    ],
+    hints: [
+      'Even if src == dst, return -1.0 when that variable never appeared in equations.',
+      'For A / B = v, add edges A -> (B, v) and B -> (A, 1/v).',
+      'BFS/DFS from C multiplying edge factors finds C / D cleanly.',
+    ],
+    approaches: {
+      brute: { time: 'O(Q * (V + E))', space: 'O(V + E)', summary: 'BFS/DFS per query across weighted ratio graph.' },
+      better: { time: 'O(V^3 + Q)', space: 'O(V^2)', summary: 'Floyd-Warshall transitive ratio closure.' },
+      optimal: {
+        time: 'O((N + Q) * alpha(V)) / BFS per query',
+        space: 'O(V + E)',
+        summary: 'Bidirectional weighted graph traversal answering chain product queries.',
+        python: `from collections import defaultdict, deque
+
+def calcEquation(equations, values, queries):
+    adj = defaultdict(list)
+    for (u, v), val in zip(equations, values):
+        adj[u].append((v, val))
+        adj[v].append((u, 1.0 / val))
+
+    def bfs(src, dst):
+        if src not in adj or dst not in adj:
+            return -1.0
+        if src == dst:
+            return 1.0
+        q = deque([(src, 1.0)])
+        seen = {src}
+        while q:
+            u, prod = q.popleft()
+            if u == dst:
+                return prod
+            for v, w in adj[u]:
+                if v not in seen:
+                    seen.add(v)
+                    q.append((v, prod * w))
+        return -1.0
+
+    return [bfs(c, d) for c, d in queries]`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Uber', 'Meta'],
+    interview_followup: 'How can Union-Find with relative weights answer each query in near O(1) time?',
+    function_name: 'calcEquation',
+    params: [
+      { name: 'equations', cppType: 'vector<vector<string>>&', javaType: 'String[][]' },
+      { name: 'values', cppType: 'vector<double>&', javaType: 'double[]' },
+      { name: 'queries', cppType: 'vector<vector<string>>&', javaType: 'String[][]' },
+    ],
+    returnType: { cpp: 'vector<double>', java: 'double[]' },
+    comparator_mode: 'float_tolerance',
+    test_cases: [
+      {
+        id: 't1',
+        label: 'Mixed queries',
+        inputDisplay: 'a/b=2, b/c=3',
+        args: [[['a', 'b'], ['b', 'c']], [2.0, 3.0], [['a', 'c'], ['b', 'a'], ['a', 'e'], ['a', 'a'], ['x', 'x']]],
+        expected: [6.0, 0.5, -1.0, 1.0, -1.0],
+      },
+      {
+        id: 't2',
+        label: 'Disconnected',
+        inputDisplay: 'a/b, b/c, bc/cd',
+        args: [[['a', 'b'], ['b', 'c'], ['bc', 'cd']], [1.5, 2.5, 5.0], [['a', 'c'], ['c', 'b'], ['bc', 'cd'], ['cd', 'bc']]],
+        expected: [3.75, 0.4, 5.0, 0.2],
+        isHidden: true,
+      },
+    ],
+  },
+  {
+    problem_id: 'dsa-w10-18',
+    week_number: 10,
+    title: 'Number of Connected Components in an Undirected Graph',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Disjoint Set Union (Union-Find)',
+    pattern_trigger: 'Count components from edge list -> Start with count = n; decrement count on each merge of distinct roots.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Union by size with path compression tracks dynamic component merges in near-O(1) amortized time per edge.',
+    description: 'Given n nodes labeled 0 to n - 1 and an undirected edge list edges, return the number of connected components in the graph.',
+    constraints: ['1 <= n <= 2000', '0 <= edges.length <= 5000'],
+    examples: [
+      { input: 'n = 5, edges = [[0,1],[1,2],[3,4]]', output: '2' },
+      { input: 'n = 5, edges = [[0,1],[1,2],[2,3],[3,4]]', output: '1' },
+    ],
+    hints: [
+      'Initialize parent = [0..n-1], size = [1]*n, and components = n.',
+      'For each [u, v], find(u) and find(v).',
+      'Only merge and decrement components when rootU != rootV.',
+    ],
+    approaches: {
+      brute: { time: 'O(V * E)', space: 'O(V)', summary: 'Naive find without path compression or union by rank.' },
+      better: { time: 'O(V + E)', space: 'O(V + E)', summary: 'Build adjacency list and run DFS/BFS per unvisited node.' },
+      optimal: {
+        time: 'O(V + E * alpha(V))',
+        space: 'O(V)',
+        summary: 'Disjoint Set Union with path halving and union by size.',
+        python: `def countComponents(n, edges):
+    parent = list(range(n))
+    size = [1] * n
+    comp = n
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for u, v in edges:
+        ru, rv = find(u), find(v)
+        if ru != rv:
+            if size[ru] < size[rv]:
+                ru, rv = rv, ru
+            parent[rv] = ru
+            size[ru] += size[rv]
+            comp -= 1
+    return comp`,
+      },
+    },
+    company_tags: ['Amazon', 'Meta', 'LinkedIn', 'Google'],
+    interview_followup: 'Why is DSU strictly better than adjacency-list BFS when edges arrive as a stream?',
+    function_name: 'countComponents',
+    params: [
+      { name: 'n', cppType: 'int', javaType: 'int' },
+      { name: 'edges', cppType: 'vector<vector<int>>&', javaType: 'int[][]' },
+    ],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'Two components', inputDisplay: '5, [[0,1],[1,2],[3,4]]', args: [5, [[0, 1], [1, 2], [3, 4]]], expected: 2 },
+      { id: 't2', label: 'Single tree', inputDisplay: '5, [[0,1],[1,2],[2,3],[3,4]]', args: [5, [[0, 1], [1, 2], [2, 3], [3, 4]]], expected: 1, isHidden: true },
+      { id: 't3', label: 'Isolated nodes', inputDisplay: '4, []', args: [4, []], expected: 4, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w10-19',
+    week_number: 10,
+    title: 'Smallest String With Swaps',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'DSU Connected Component Sorting',
+    pattern_trigger: 'Arbitrary repeated swaps between pairs -> Swaps induce equivalence classes; sort characters inside each DSU component.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Transitive reachability means indices in the same connected component can realize any permutation independently.',
+    description: 'You are given a string s and an array pairs of index pairs. You may swap characters at any pair arbitrarily many times. Return the lexicographically smallest string obtainable.',
+    constraints: ['1 <= s.length <= 10^5', '0 <= pairs.length <= 10^5'],
+    examples: [
+      { input: 's = "dcab", pairs = [[0,3],[1,2]]', output: '"bacd"' },
+      { input: 's = "dcab", pairs = [[0,3],[1,2],[0,2]]', output: '"abcd"' },
+    ],
+    hints: [
+      'Swapping along pairs builds undirected connected components of indices.',
+      'Group indices by DSU root (indices collected in increasing order 0..n-1).',
+      'Sort the characters in each group and place them back at that group’s sorted indices.',
+    ],
+    approaches: {
+      brute: { time: 'O((V + E) + N log N)', space: 'O(V + E)', summary: 'Adjacency list BFS per component + sort component chars.' },
+      better: { time: 'O((N + E) log N)', space: 'O(N)', summary: 'DSU grouping with sorted characters and indices.' },
+      optimal: {
+        time: 'O(N log N + E * alpha(N))',
+        space: 'O(N)',
+        summary: 'DSU groups indices; sort characters per component in-order back into result.',
+        python: `from collections import defaultdict
+
+def smallestStringWithSwaps(s, pairs):
+    n = len(s)
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for u, v in pairs:
+        ru, rv = find(u), find(v)
+        if ru != rv:
+            parent[rv] = ru
+
+    groups = defaultdict(list)
+    for i in range(n):
+        groups[find(i)].append(i)
+
+    res = [''] * n
+    for idxs in groups.values():
+        chars = sorted(s[i] for i in idxs)
+        for idx, ch in zip(idxs, chars):
+            res[idx] = ch
+    return ''.join(res)`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Meta'],
+    interview_followup: 'Can counting sort make component character sorting O(N) instead of O(N log N)?',
+    function_name: 'smallestStringWithSwaps',
+    params: [
+      { name: 's', cppType: 'string', javaType: 'String' },
+      { name: 'pairs', cppType: 'vector<vector<int>>&', javaType: 'int[][]' },
+    ],
+    returnType: { cpp: 'string', java: 'String' },
+    test_cases: [
+      { id: 't1', label: 'Two swaps', inputDisplay: '"dcab", [[0,3],[1,2]]', args: ['dcab', [[0, 3], [1, 2]]], expected: 'bacd' },
+      { id: 't2', label: 'Single component', inputDisplay: '"dcab", [[0,3],[1,2],[0,2]]', args: ['dcab', [[0, 3], [1, 2], [0, 2]]], expected: 'abcd', isHidden: true },
+      { id: 't3', label: 'Chain swap', inputDisplay: '"cba", [[0,1],[1,2]]', args: ['cba', [[0, 1], [1, 2]]], expected: 'abc', isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w10-20',
+    week_number: 10,
+    title: 'Course Schedule IV',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Topological Sort + Ancestor Bitmask / Transitive Closure',
+    pattern_trigger: 'Answer Q reachability queries on a DAG -> Propagate ancestor sets (or bitmasks) along topological order.',
+    visualizer_type: 'graph_bfs_dfs',
+    concept_summary: 'Merging anc[u] | (1 << u) into anc[v] during Kahn’s topological sort precomputes all prerequisite relationships for O(1) queries.',
+    description: 'Given numCourses, direct prerequisite pairs [a, b] (a must precede b), and queries[i] = [u, v], return a boolean array indicating whether u is a direct or indirect prerequisite of v.',
+    constraints: ['2 <= numCourses <= 100', 'No cycles in prerequisites', '1 <= queries.length <= 10^4'],
+    examples: [
+      { input: 'numCourses = 2, prerequisites = [[1,0]], queries = [[0,1],[1,0]]', output: '[false,true]' },
+      { input: 'numCourses = 3, prerequisites = [[1,2],[1,0],[2,0]], queries = [[1,0],[1,2]]', output: '[true,true]' },
+    ],
+    hints: [
+      'A direct prerequisite a -> b makes a and all ancestors of a ancestors of b.',
+      'Track ancestors[node] using a bitmask (or boolean matrix / set) during Kahn’s BFS.',
+      'Answer each query [u, v] in O(1) via (ancestors[v] >> u) & 1.',
+    ],
+    approaches: {
+      brute: { time: 'O(Q * (V + E))', space: 'O(V + E)', summary: 'Run fresh DFS/BFS per query.' },
+      better: { time: 'O(V^3 + Q)', space: 'O(V^2)', summary: 'Floyd-Warshall boolean transitive closure.' },
+      optimal: {
+        time: 'O(V * (V + E) / W + Q)',
+        space: 'O(V^2)',
+        summary: 'Kahn’s topological sort propagating prerequisite ancestor bitmasks.',
+        python: `from collections import deque
+
+def checkIfPrerequisite(numCourses, prerequisites, queries):
+    adj = [[] for _ in range(numCourses)]
+    indeg = [0] * numCourses
+    anc = [0] * numCourses
+    for u, v in prerequisites:
+        adj[u].append(v)
+        indeg[v] += 1
+        anc[v] |= (1 << u)
+
+    q = deque(i for i in range(numCourses) if indeg[i] == 0)
+    while q:
+        u = q.popleft()
+        for v in adj[u]:
+            anc[v] |= anc[u]
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+
+    return [bool((anc[v] >> u) & 1) for u, v in queries]`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Uber'],
+    interview_followup: 'How do C++ bitset<100> and Floyd-Warshall compare here?',
+    function_name: 'checkIfPrerequisite',
+    params: [
+      { name: 'numCourses', cppType: 'int', javaType: 'int' },
+      { name: 'prerequisites', cppType: 'vector<vector<int>>&', javaType: 'int[][]' },
+      { name: 'queries', cppType: 'vector<vector<int>>&', javaType: 'int[][]' },
+    ],
+    returnType: { cpp: 'vector<bool>', java: 'boolean[]' },
+    test_cases: [
+      { id: 't1', label: 'Simple edge', inputDisplay: '2, [[1,0]], [[0,1],[1,0]]', args: [2, [[1, 0]], [[0, 1], [1, 0]]], expected: [false, true] },
+      { id: 't2', label: 'No edges', inputDisplay: '2, [], [[1,0],[0,1]]', args: [2, [], [[1, 0], [0, 1]]], expected: [false, false], isHidden: true },
+      { id: 't3', label: 'Indirect chain', inputDisplay: '3, [[1,2],[1,0],[2,0]], [[1,0],[1,2]]', args: [3, [[1, 2], [1, 0], [2, 0]], [[1, 0], [1, 2]]], expected: [true, true], isHidden: true },
+    ],
+  },
 
   // =========================================================================
-  // WEEK 11: Dynamic Programming (1D & 2D) (10 Core + 5 Stretch = 15)
+  // WEEK 11: Dynamic Programming (1D & 2D) (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
     problem_id: 'dsa-w11-01',
@@ -1451,9 +2177,274 @@ const RAW_W9_W12: CompactProblemInput[] = [
       { id: 't1', label: '167', inputDisplay: '[3,1,5,8]', args: [[3, 1, 5, 8]], expected: 167 },
     ],
   },
+  {
+    problem_id: 'dsa-w11-16',
+    week_number: 11,
+    title: 'House Robber II',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Circular Array -> Two Linear DP Passes',
+    pattern_trigger: 'First and last elements cannot both be picked -> Take max(solve(nums[:-1]), solve(nums[1:])).',
+    visualizer_type: 'dp_table',
+    concept_summary: 'Any valid circular selection excludes at least one of index 0 or index n - 1, decomposing cleanly into two linear House Robber subproblems.',
+    description: 'Houses are arranged in a circle so house 0 and house n - 1 are adjacent. Adjacent houses trigger an alarm. Return the maximum amount of money you can rob tonight without alerting the police.',
+    constraints: ['1 <= nums.length <= 100', '0 <= nums[i] <= 1000'],
+    examples: [
+      { input: 'nums = [2,3,2]', output: '3' },
+      { input: 'nums = [1,2,3,1]', output: '4' },
+    ],
+    hints: [
+      'Handle len(nums) == 1 as an explicit base case returning nums[0].',
+      'Since house 0 and house n-1 cannot both be robbed, exclude one at a time.',
+      'Run O(1)-space House Robber helper on nums[0..n-2] and nums[1..n-1] and return the maximum.',
+    ],
+    approaches: {
+      brute: { time: 'O(2^N)', space: 'O(N)', summary: 'Recursive pick/skip tracking whether index 0 was robbed.' },
+      better: { time: 'O(N)', space: 'O(N)', summary: 'Two 1D DP arrays over [0..n-2] and [1..n-1].' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Max of two O(1)-space linear House Robber passes on nums[:-1] and nums[1:].',
+        python: `def robCircular(nums):
+    if len(nums) == 1:
+        return nums[0]
+
+    def rob_line(arr):
+        prev2 = prev1 = 0
+        for x in arr:
+            prev2, prev1 = prev1, max(prev1, prev2 + x)
+        return prev1
+
+    return max(rob_line(nums[:-1]), rob_line(nums[1:]))`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Microsoft', 'ByteDance'],
+    interview_followup: 'How do circular constraints generalize when you need at most k non-adjacent picks?',
+    function_name: 'robCircular',
+    params: [{ name: 'nums', cppType: 'vector<int>&', javaType: 'int[]' }],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'Cycle conflicts ends', inputDisplay: '[2,3,2]', args: [[2, 3, 2]], expected: 3 },
+      { id: 't2', label: 'Four houses', inputDisplay: '[1,2,3,1]', args: [[1, 2, 3, 1]], expected: 4, isHidden: true },
+      { id: 't3', label: 'Single house', inputDisplay: '[1]', args: [[1]], expected: 1, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w11-17',
+    week_number: 11,
+    title: 'Min Cost Climbing Stairs',
+    difficulty: 'Easy',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: '1D Fibonacci-Style Cost DP',
+    pattern_trigger: 'Reach index N by taking 1 or 2 steps paying cost[i] -> dp[i] = min(dp[i-1] + cost[i-1], dp[i-2] + cost[i-2]).',
+    visualizer_type: 'dp_table',
+    concept_summary: 'Starting for free at step 0 or step 1 sets both dp[0] = 0 and dp[1] = 0.',
+    description: 'You are given cost[i], the cost of step i on a staircase. Paying cost[i] lets you climb 1 or 2 steps. You may start from step 0 or step 1. Return the minimum cost to reach the top (past index cost.length - 1).',
+    constraints: ['2 <= cost.length <= 1000', '0 <= cost[i] <= 999'],
+    examples: [
+      { input: 'cost = [10,15,20]', output: '15' },
+      { input: 'cost = [1,100,1,1,1,100,1,1,100,1]', output: '6' },
+    ],
+    hints: [
+      'Define dp[i] as minimum cost to stand ON step i (before paying to jump) or to REACH past i.',
+      'Start with prev2 = 0 (reach step 0) and prev1 = 0 (reach step 1).',
+      'For i from 2 to n: cur = min(prev1 + cost[i-1], prev2 + cost[i-2]).',
+    ],
+    approaches: {
+      brute: { time: 'O(2^N)', space: 'O(N)', summary: 'Recursive min(dfs(i+1), dfs(i+2)) + cost[i].' },
+      better: { time: 'O(N)', space: 'O(N)', summary: '1D DP array up to cost.length.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Rolling two-variable 1D DP computing min cost to step past N-1.',
+        python: `def minCostClimbingStairs(cost):
+    prev2 = prev1 = 0
+    for i in range(2, len(cost) + 1):
+        prev2, prev1 = prev1, min(prev1 + cost[i - 1], prev2 + cost[i - 2])
+    return prev1`,
+      },
+    },
+    company_tags: ['Amazon', 'Microsoft', 'Adobe'],
+    interview_followup: 'How do you extend this if each jump length can be up to k steps?',
+    function_name: 'minCostClimbingStairs',
+    params: [{ name: 'cost', cppType: 'vector<int>&', javaType: 'int[]' }],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'Start step 1', inputDisplay: '[10,15,20]', args: [[10, 15, 20]], expected: 15 },
+      { id: 't2', label: 'Avoid 100s', inputDisplay: '[1,100,1,1,1,100,1,1,100,1]', args: [[1, 100, 1, 1, 1, 100, 1, 1, 100, 1]], expected: 6, isHidden: true },
+      { id: 't3', label: 'Zero path', inputDisplay: '[0,0,0,1]', args: [[0, 0, 0, 1]], expected: 0, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w11-18',
+    week_number: 11,
+    title: 'Unique Paths II',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Grid Path-Counting DP with Obstacles',
+    pattern_trigger: 'Count paths top-left to bottom-right avoiding cells == 1 -> Set dp[c] = 0 on obstacle cells, else dp[c] += dp[c-1].',
+    visualizer_type: 'dp_table',
+    concept_summary: 'Space-compressed 1D row DP resets dp[c] to 0 whenever an obstacle blocks cell (r, c), naturally cutting off paths from above.',
+    description: 'Given an m x n integer array obstacleGrid where 1 marks an obstacle and 0 marks open space, return the number of unique paths from top-left to bottom-right moving only right or down.',
+    constraints: ['1 <= m, n <= 100', 'obstacleGrid[i][j] is 0 or 1'],
+    examples: [
+      { input: 'obstacleGrid = [[0,0,0],[0,1,0],[0,0,0]]', output: '2' },
+      { input: 'obstacleGrid = [[0,1],[0,0]]', output: '1' },
+    ],
+    hints: [
+      'If start cell (0,0) or end cell (m-1,n-1) is 1, answer is 0.',
+      'In 1D DP, dp[c] holds ways from top while dp[c - 1] holds updated ways from left.',
+      'Wait: whenever grid[r][c] == 1, MUST zero out dp[c] = 0 so future rows cannot inherit stale paths.',
+    ],
+    approaches: {
+      brute: { time: 'O(2^(M+N))', space: 'O(M + N)', summary: 'Recursive right/down path counting.' },
+      better: { time: 'O(M * N)', space: 'O(M * N)', summary: '2D DP table with 0 at obstacle cells.' },
+      optimal: {
+        time: 'O(M * N)',
+        space: 'O(N)',
+        summary: '1D rolling-row DP zeroing blocked columns.',
+        python: `def uniquePathsWithObstacles(obstacleGrid):
+    m, n = len(obstacleGrid), len(obstacleGrid[0])
+    dp = [0] * n
+    dp[0] = 1 if obstacleGrid[0][0] == 0 else 0
+    for r in range(m):
+        for c in range(n):
+            if obstacleGrid[r][c] == 1:
+                dp[c] = 0
+            elif c > 0:
+                dp[c] += dp[c - 1]
+    return dp[-1]`,
+      },
+    },
+    company_tags: ['Amazon', 'Google', 'Meta', 'Goldman Sachs'],
+    interview_followup: 'How do you track whether a grid obstacle disconnects ALL paths without counting large integers?',
+    function_name: 'uniquePathsWithObstacles',
+    params: [{ name: 'obstacleGrid', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'Center block', inputDisplay: '[[0,0,0],[0,1,0],[0,0,0]]', args: [[[0, 0, 0], [0, 1, 0], [0, 0, 0]]], expected: 2 },
+      { id: 't2', label: 'Top-right block', inputDisplay: '[[0,1],[0,0]]', args: [[[0, 1], [0, 0]]], expected: 1, isHidden: true },
+      { id: 't3', label: 'Blocked start', inputDisplay: '[[1,0]]', args: [[[1, 0]]], expected: 0, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w11-19',
+    week_number: 11,
+    title: 'Minimum Falling Path Sum',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Row-by-Row Transition DP',
+    pattern_trigger: 'Move downward from (r, c) to (r+1, c-1..c+1) -> Update each row from previous row min of up to 3 upper neighbors.',
+    visualizer_type: 'dp_table',
+    concept_summary: 'Each row only depends on the immediately preceding row, compressing space to O(N) without mutating input.',
+    description: 'Given an n x n matrix of integers, return the minimum sum of any falling path starting at any element in row 0 and moving to (row + 1, col - 1), (row + 1, col), or (row + 1, col + 1).',
+    constraints: ['1 <= n <= 100', '-100 <= matrix[i][j] <= 100'],
+    examples: [
+      { input: 'matrix = [[2,1,3],[6,5,4],[7,8,9]]', output: '13' },
+      { input: 'matrix = [[-19,57],[-40,-5]]', output: '-59' },
+    ],
+    hints: [
+      'Initialize dp = matrix[0][:] for the top row.',
+      'For each subsequent row r, compute nxt[c] = matrix[r][c] + min(dp[max(0, c-1) : min(n, c+2)]).',
+      'Return min(dp) after processing all rows.',
+    ],
+    approaches: {
+      brute: { time: 'O(N * 3^N)', space: 'O(N)', summary: 'Explore all 3 downward branches per cell recursively.' },
+      better: { time: 'O(N^2)', space: 'O(N^2)', summary: '2D memoized recursion or full DP table.' },
+      optimal: {
+        time: 'O(N^2)',
+        space: 'O(N)',
+        summary: 'Rolling 1D row DP taking minimum of adjacent previous-row entries.',
+        python: `def minFallingPathSum(matrix):
+    n = len(matrix)
+    dp = matrix[0][:]
+    for r in range(1, n):
+        nxt = [0] * n
+        for c in range(n):
+            best = dp[c]
+            if c > 0 and dp[c - 1] < best:
+                best = dp[c - 1]
+            if c + 1 < n and dp[c + 1] < best:
+                best = dp[c + 1]
+            nxt[c] = matrix[r][c] + best
+        dp = nxt
+    return min(dp)`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Apple'],
+    interview_followup: 'How does Minimum Falling Path Sum II (any column except exact same column) optimize from O(N^3) to O(N^2)?',
+    function_name: 'minFallingPathSum',
+    params: [{ name: 'matrix', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: '3x3 min path', inputDisplay: '[[2,1,3],[6,5,4],[7,8,9]]', args: [[[2, 1, 3], [6, 5, 4], [7, 8, 9]]], expected: 13 },
+      { id: 't2', label: 'Negatives', inputDisplay: '[[-19,57],[-40,-5]]', args: [[[-19, 57], [-40, -5]]], expected: -59, isHidden: true },
+      { id: 't3', label: '1x1', inputDisplay: '[[-48]]', args: [[[-48]]], expected: -48, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w11-20',
+    week_number: 11,
+    title: 'Distinct Subsequences',
+    difficulty: 'Hard',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: '2D String Matching DP (Reverse 1D)',
+    pattern_trigger: 'Count ways s[..i] forms subsequence t[..j] -> Add dp[i-1][j-1] when s[i-1] == t[j-1], always plus skip dp[i-1][j].',
+    visualizer_type: 'dp_table',
+    concept_summary: 'Iterating target index j backward lets a single 1D array accumulate dp[j] += dp[j-1] cleanly without overwriting dependencies.',
+    description: 'Given strings s and t, return the number of distinct subsequences of s that equal t.',
+    constraints: ['1 <= s.length, t.length <= 1000', 'Answer fits in 32-bit signed integer'],
+    examples: [
+      { input: 's = "rabbbit", t = "rabbit"', output: '3' },
+      { input: 's = "babgbag", t = "bag"', output: '5' },
+    ],
+    hints: [
+      'If s.length < t.length, no subsequence can match; return 0.',
+      'dp[j] = number of subsequences matching t[:j] using processed prefix of s.',
+      'Walk j from len(t) down to 1 so dp[j - 1] is still the previous outer-loop value.',
+    ],
+    approaches: {
+      brute: { time: 'O(2^N)', space: 'O(N)', summary: 'Recursion branching pick/skip on matching characters.' },
+      better: { time: 'O(N * M)', space: 'O(N * M)', summary: '2D DP table indexed by prefixes of s and t.' },
+      optimal: {
+        time: 'O(N * M)',
+        space: 'O(M)',
+        summary: '1D backward-scan DP counting matched t prefixes.',
+        python: `def numDistinct(s, t):
+    m = len(t)
+    if len(s) < m:
+        return 0
+    dp = [0] * (m + 1)
+    dp[0] = 1
+    for ch in s:
+        for j in range(m, 0, -1):
+            if ch == t[j - 1]:
+                dp[j] += dp[j - 1]
+    return dp[m]`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Meta', 'Goldman Sachs'],
+    interview_followup: 'Why must inner loop j run in descending order from len(t) down to 1?',
+    function_name: 'numDistinct',
+    params: [
+      { name: 's', cppType: 'string', javaType: 'String' },
+      { name: 't', cppType: 'string', javaType: 'String' },
+    ],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: 'rabbbit -> rabbit', inputDisplay: '"rabbbit", "rabbit"', args: ['rabbbit', 'rabbit'], expected: 3 },
+      { id: 't2', label: 'babgbag -> bag', inputDisplay: '"babgbag", "bag"', args: ['babgbag', 'bag'], expected: 5, isHidden: true },
+      { id: 't3', label: 'Shorter source', inputDisplay: '"abc", "abcd"', args: ['abc', 'abcd'], expected: 0, isHidden: true },
+    ],
+  },
 
   // =========================================================================
-  // WEEK 12: Tries, Intervals & Mixed Revision (10 Core + 5 Stretch = 15)
+  // WEEK 12: Tries, Intervals & Mixed Revision (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
     problem_id: 'dsa-w12-01',
@@ -1935,6 +2926,302 @@ const RAW_W9_W12: CompactProblemInput[] = [
     returnType: { cpp: 'vector<bool>', java: 'boolean[]' },
     test_cases: [
       { id: 't1', label: 'Bookings', inputDisplay: '[[10,20],[15,25],[20,30]]', args: [[[10, 20], [15, 25], [20, 30]]], expected: [true, false, true] },
+    ],
+  },
+  {
+    problem_id: 'dsa-w12-16',
+    week_number: 12,
+    title: 'Replace Words',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Trie Shortest Prefix Match',
+    pattern_trigger: 'Replace sentence words with shortest root prefix -> Insert roots into a Trie and stop at the FIRST terminal node.',
+    visualizer_type: 'tree_traversal',
+    concept_summary: 'Halting the Trie walk at the first terminal flag guarantees shortest-prefix replacement in O(word_length) time per token.',
+    description: 'Given a dictionary of root words and a space-separated sentence, replace every word in sentence that starts with one or more roots by the shortest matching root.',
+    constraints: ['1 <= dictionary.length <= 1000', '1 <= sentence.length <= 10^6'],
+    examples: [
+      { input: 'dictionary = ["cat","bat","rat"], sentence = "the cattle was rattled by the battery"', output: '"the cat was rat by the bat"' },
+      { input: 'dictionary = ["a","b","c"], sentence = "aadsfasf absbs bbab cadsfafs"', output: '"a a b c"' },
+    ],
+    hints: [
+      'Build a Trie storing all words in dictionary with an end marker on leaf/terminal nodes.',
+      'For each word in sentence.split(" "), traverse characters from Trie root.',
+      'Stop immediately when hitting a terminal marker (shortest prefix) or missing child (keep original word).',
+    ],
+    approaches: {
+      brute: { time: 'O(W * D * L)', space: 'O(D * L)', summary: 'Sort roots by length and test startswith for every root on each word.' },
+      better: { time: 'O(D * L + N * L^2)', space: 'O(D * L)', summary: 'HashSet prefix check testing prefixes of length 1..len(word).' },
+      optimal: {
+        time: 'O(D * L + S)',
+        space: 'O(D * L)',
+        summary: 'Trie insertion plus single character-by-character walk returning earliest terminal prefix.',
+        python: `def replaceWords(dictionary, sentence):
+    trie = {}
+    for root in dictionary:
+        node = trie
+        for ch in root:
+            node = node.setdefault(ch, {})
+        node['#'] = True
+
+    def shortest_root(word):
+        node = trie
+        for i, ch in enumerate(word):
+            if '#' in node:
+                return word[:i]
+            if ch not in node:
+                return word
+            node = node[ch]
+        return word
+
+    return ' '.join(shortest_root(w) for w in sentence.split(' '))`,
+      },
+    },
+    company_tags: ['Uber', 'Amazon', 'Google'],
+    interview_followup: 'How would you optimize memory if roots can share long non-branching chains (Radix Tree)?',
+    function_name: 'replaceWords',
+    params: [
+      { name: 'dictionary', cppType: 'vector<string>&', javaType: 'String[]' },
+      { name: 'sentence', cppType: 'string', javaType: 'String' },
+    ],
+    returnType: { cpp: 'string', java: 'String' },
+    test_cases: [
+      { id: 't1', label: 'Standard sentence', inputDisplay: '["cat","bat","rat"], sentence', args: [['cat', 'bat', 'rat'], 'the cattle was rattled by the battery'], expected: 'the cat was rat by the bat' },
+      { id: 't2', label: 'Single chars', inputDisplay: '["a","b","c"], sentence', args: [['a', 'b', 'c'], 'aadsfasf absbs bbab cadsfafs'], expected: 'a a b c', isHidden: true },
+      { id: 't3', label: 'Nested roots', inputDisplay: '["a","aa","aaa","aaaa"], sentence', args: [['a', 'aa', 'aaa', 'aaaa'], 'a aa a aaaa aaa aaa aaa aaaaaa bbb baba ababa'], expected: 'a a a a a a a a bbb baba a', isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w12-17',
+    week_number: 12,
+    title: 'Meeting Rooms',
+    difficulty: 'Easy',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Interval Sort & Adjacent Overlap Check',
+    pattern_trigger: 'Check if any pair of intervals overlaps -> Sort by start time and verify intervals[i][0] >= intervals[i-1][1].',
+    visualizer_type: 'heap_priority_queue',
+    concept_summary: 'After sorting by start time, only adjacent intervals can create the earliest conflict.',
+    description: 'Given an array of meeting time intervals intervals[i] = [start_i, end_i], return true if a person can attend all meetings without any overlap.',
+    constraints: ['0 <= intervals.length <= 10^4', '0 <= start_i < end_i <= 10^6'],
+    examples: [
+      { input: 'intervals = [[0,30],[5,10],[15,20]]', output: 'false' },
+      { input: 'intervals = [[7,10],[2,4]]', output: 'true' },
+    ],
+    hints: [
+      'Sort intervals by start time ascending.',
+      'Compare each interval start with the previous interval end.',
+      'Boundary equality prevEnd == nextStart is allowed (non-overlapping).',
+    ],
+    approaches: {
+      brute: { time: 'O(N^2)', space: 'O(1)', summary: 'Check overlap between all pairs (i, j).' },
+      better: { time: 'O(N log N)', space: 'O(N)', summary: 'Sort copy of intervals and verify non-decreasing boundary order.' },
+      optimal: {
+        time: 'O(N log N)',
+        space: 'O(1) extra / O(N) copy',
+        summary: 'Sort by start time and ensure next.start >= prev.end for all adjacent pairs.',
+        python: `def canAttendMeetings(intervals):
+    ordered = sorted(intervals, key=lambda x: x[0])
+    for i in range(1, len(ordered)):
+        if ordered[i][0] < ordered[i - 1][1]:
+            return False
+    return True`,
+      },
+    },
+    company_tags: ['Meta', 'Amazon', 'Google', 'Microsoft'],
+    interview_followup: 'How does Meeting Rooms II extend this from conflict detection to counting peak overlap?',
+    function_name: 'canAttendMeetings',
+    params: [{ name: 'intervals', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'bool', java: 'boolean' },
+    test_cases: [
+      { id: 't1', label: 'Overlap', inputDisplay: '[[0,30],[5,10],[15,20]]', args: [[[0, 30], [5, 10], [15, 20]]], expected: false },
+      { id: 't2', label: 'Disjoint unsorted', inputDisplay: '[[7,10],[2,4]]', args: [[[7, 10], [2, 4]]], expected: true, isHidden: true },
+      { id: 't3', label: 'Touching endpoint', inputDisplay: '[[1,5],[5,8]]', args: [[[1, 5], [5, 8]]], expected: true, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w12-18',
+    week_number: 12,
+    title: 'Car Pooling',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Sweep-Line / Difference Array',
+    pattern_trigger: 'Range passenger deltas [p, from, to] vs capacity -> Add +p at from, -p at to, sweep stops checking running load <= capacity.',
+    visualizer_type: 'heap_priority_queue',
+    concept_summary: 'Prefix summing a difference array converts arbitrary pickup/dropoff segments into a single linear capacity check.',
+    description: 'Given trips[i] = [numPassengers, from, to] along a one-way highway and vehicle capacity, return true if you can pick up and drop off all passengers without ever exceeding capacity.',
+    constraints: ['1 <= trips.length <= 1000', '0 <= from < to <= 1000'],
+    examples: [
+      { input: 'trips = [[2,1,5],[3,3,7]], capacity = 4', output: 'false' },
+      { input: 'trips = [[2,1,5],[3,3,7]], capacity = 5', output: 'true' },
+    ],
+    hints: [
+      'A trip ending at stop X drops off passengers before any new pickup at stop X.',
+      'Accumulate net change events[from] += p and events[to] -= p (either fixed 1001 array or sorted event points).',
+      'Sweep stops ascending checking cur_passengers <= capacity at every step.',
+    ],
+    approaches: {
+      brute: { time: 'O(N * Range)', space: 'O(Range)', summary: 'Increment seat usage at every integer mile between from and to-1.' },
+      better: { time: 'O(N log N)', space: 'O(N)', summary: 'Sort pickup/dropoff event pairs processing -p before +p at ties.' },
+      optimal: {
+        time: 'O(N log N) or O(N + maxStop)',
+        space: 'O(N)',
+        summary: 'Sorted event map summing net load changes and testing load <= capacity.',
+        python: `from collections import defaultdict
+
+def carPooling(trips, capacity):
+    events = defaultdict(int)
+    for p, f, t in trips:
+        events[f] += p
+        events[t] -= p
+    cur = 0
+    for stop in sorted(events):
+        cur += events[stop]
+        if cur > capacity:
+            return False
+    return True`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Lyft', 'Uber'],
+    interview_followup: 'Why does combining events[f] += p and events[t] -= p at the same stop automatically prioritize drop-offs?',
+    function_name: 'carPooling',
+    params: [
+      { name: 'trips', cppType: 'vector<vector<int>>&', javaType: 'int[][]' },
+      { name: 'capacity', cppType: 'int', javaType: 'int' },
+    ],
+    returnType: { cpp: 'bool', java: 'boolean' },
+    test_cases: [
+      { id: 't1', label: 'Exceeds at 3', inputDisplay: '[[2,1,5],[3,3,7]], 4', args: [[[2, 1, 5], [3, 3, 7]], 4], expected: false },
+      { id: 't2', label: 'Exact capacity 5', inputDisplay: '[[2,1,5],[3,3,7]], 5', args: [[[2, 1, 5], [3, 3, 7]], 5], expected: true, isHidden: true },
+      { id: 't3', label: 'Swap at stop 5', inputDisplay: '[[2,1,5],[3,5,7]], 3', args: [[[2, 1, 5], [3, 5, 7]], 3], expected: true, isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w12-19',
+    week_number: 12,
+    title: 'Game of Life',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: 'Bit-Packed Simultaneous Matrix State',
+    pattern_trigger: 'Simultaneous cellular automaton update -> Store (nextState << 1) | curState so neighbor reads always see (cell & 1).',
+    visualizer_type: 'dp_table',
+    concept_summary: 'Bit-0 preserves original state while bit-1 records next generation, updating arbitrary grids simultaneously in O(1) extra space.',
+    description: 'Given an m x n Conway’s Game of Life binary grid (1 = live, 0 = dead), compute the next state simultaneously using standard 8-neighbor rules and return the resulting matrix.',
+    constraints: ['1 <= m, n <= 25'],
+    examples: [
+      { input: 'board = [[0,1,0],[0,0,1],[1,1,1],[0,0,0]]', output: '[[0,0,0],[1,0,1],[0,1,1],[0,1,0]]' },
+      { input: 'board = [[1,1],[1,0]]', output: '[[1,1],[1,1]]' },
+    ],
+    hints: [
+      'A live cell survives with 2 or 3 live neighbors; a dead cell reproduces with exactly 3 live neighbors.',
+      'To avoid reading already-mutated cells, mask neighbors with (grid[nr][nc] & 1).',
+      'Write next bit into bit 1 (`grid[r][c] |= 2`) and shift right (`>>= 1`) in a final pass.',
+    ],
+    approaches: {
+      brute: { time: 'O(M * N)', space: 'O(M * N)', summary: 'Read from original copy while writing next state into a new matrix.' },
+      better: { time: 'O(M * N)', space: 'O(1)', summary: 'Encode 4 transition states (e.g., 2, 3) in-place, then normalize.' },
+      optimal: {
+        time: 'O(M * N)',
+        space: 'O(1) working bits',
+        summary: '2-bit state packing (bit 0 = old, bit 1 = new) followed by single right-shift pass.',
+        python: `def gameOfLife(board):
+    m, n = len(board), len(board[0])
+    g = [row[:] for row in board]
+    for r in range(m):
+        for c in range(n):
+            live = 0
+            for dr in (-1, 0, 1):
+                for dc in (-1, 0, 1):
+                    if dr == 0 and dc == 0:
+                        continue
+                    nr, nc = r + dr, c + dc
+                    if 0 <= nr < m and 0 <= nc < n:
+                        live += g[nr][nc] & 1
+            if g[r][c] & 1:
+                if live == 2 or live == 3:
+                    g[r][c] |= 2
+            elif live == 3:
+                g[r][c] |= 2
+    for r in range(m):
+        for c in range(n):
+            g[r][c] >>= 1
+    return g`,
+      },
+    },
+    company_tags: ['Dropbox', 'Google', 'Amazon', 'Bloomberg'],
+    interview_followup: 'How do you handle an infinite board where only active coordinates are stored in a sparse set?',
+    function_name: 'gameOfLife',
+    params: [{ name: 'board', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'vector<vector<int>>', java: 'int[][]' },
+    test_cases: [
+      {
+        id: 't1',
+        label: '4x3 step',
+        inputDisplay: '[[0,1,0],[0,0,1],[1,1,1],[0,0,0]]',
+        args: [[[0, 1, 0], [0, 0, 1], [1, 1, 1], [0, 0, 0]]],
+        expected: [[0, 0, 0], [1, 0, 1], [0, 1, 1], [0, 1, 0]],
+      },
+      { id: 't2', label: '2x2 block', inputDisplay: '[[1,1],[1,0]]', args: [[[1, 1], [1, 0]]], expected: [[1, 1], [1, 1]], isHidden: true },
+    ],
+  },
+  {
+    problem_id: 'dsa-w12-20',
+    week_number: 12,
+    title: 'Count Square Submatrices with All Ones',
+    difficulty: 'Medium',
+    is_must_do: false,
+    is_last_minute_100: false,
+    pattern_tag: '2D Maximal Square Sum DP',
+    pattern_trigger: 'Count all 1s squares ending at (r, c) -> Largest square side dp[r][c] = 1 + min(up, left, diag) equals square count ending at (r, c).',
+    visualizer_type: 'dp_table',
+    concept_summary: 'Every cell (r, c) with maximal square size k contributes exact 1x1, 2x2, ..., kxk squares anchored at bottom-right (r, c).',
+    description: 'Given an m x n matrix of ones and zeros, return the total number of square submatrices that contain all ones.',
+    constraints: ['1 <= m, n <= 300', 'matrix[i][j] is 0 or 1'],
+    examples: [
+      { input: 'matrix = [[0,1,1,1],[1,1,1,1],[0,1,1,1]]', output: '15' },
+      { input: 'matrix = [[1,0,1],[1,1,0],[1,1,0]]', output: '7' },
+    ],
+    hints: [
+      'A k x k square ending at bottom-right (r, c) exists iff 1x1..kxk all exist.',
+      'So dp[r][c] (max side ending at (r, c)) equals the exact number of squares ending there.',
+      'Accumulate sum(dp[r][c]) over all cells using 1 + min(dp[c], dp[c-1], prevDiag).',
+    ],
+    approaches: {
+      brute: { time: 'O(M * N * min(M, N)^2)', space: 'O(1)', summary: 'Expand square size k at every starting cell and verify.' },
+      better: { time: 'O(M * N)', space: 'O(M * N)', summary: '2D DP summing largest-square side values.' },
+      optimal: {
+        time: 'O(M * N)',
+        space: 'O(N)',
+        summary: '1D rolling DP accumulating max-square side sizes ending at each cell.',
+        python: `def countSquares(matrix):
+    m, n = len(matrix), len(matrix[0])
+    dp = [0] * (n + 1)
+    total = 0
+    for r in range(m):
+        prev_diag = 0
+        for c in range(1, n + 1):
+            temp = dp[c]
+            if matrix[r][c - 1] == 1:
+                dp[c] = 1 + min(dp[c], dp[c - 1], prev_diag)
+                total += dp[c]
+            else:
+                dp[c] = 0
+            prev_diag = temp
+    return total`,
+      },
+    },
+    company_tags: ['Google', 'Amazon', 'Microsoft'],
+    interview_followup: 'How do you adapt this exact recurrence to Count Submatrices With All Ones (rectangles)?',
+    function_name: 'countSquares',
+    params: [{ name: 'matrix', cppType: 'vector<vector<int>>&', javaType: 'int[][]' }],
+    returnType: { cpp: 'int', java: 'int' },
+    test_cases: [
+      { id: 't1', label: '15 squares', inputDisplay: '[[0,1,1,1],[1,1,1,1],[0,1,1,1]]', args: [[[0, 1, 1, 1], [1, 1, 1, 1], [0, 1, 1, 1]]], expected: 15 },
+      { id: 't2', label: '7 squares', inputDisplay: '[[1,0,1],[1,1,0],[1,1,0]]', args: [[[1, 0, 1], [1, 1, 0], [1, 1, 0]]], expected: 7, isHidden: true },
+      { id: 't3', label: 'All zeros', inputDisplay: '[[0,0],[0,0]]', args: [[[0, 0], [0, 0]]], expected: 0, isHidden: true },
     ],
   },
 ];
