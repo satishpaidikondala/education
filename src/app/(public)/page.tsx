@@ -46,7 +46,7 @@ export default function LandingPage() {
               Structured 12-Week DSA Mastery &amp; Self-Serve Placement Workspace
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Build pattern intuition across 180 curated algorithmic problems, execute C++, Java, and
+              Build pattern intuition across 240 curated algorithmic problems, execute C++, Java, and
               Python solutions in an isolated code arena, self-verify production capstones, and
               unlock curated placement openings at 75% mastery.
             </p>
@@ -71,7 +71,7 @@ export default function LandingPage() {
           <div className="mt-10 grid gap-4 border-t border-slate-100 pt-8 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
               <Terminal className="h-4 w-4 text-blue-600" />
-              <h2 className="mt-2.5 text-xs font-bold text-slate-900">180 Pattern Problems</h2>
+              <h2 className="mt-2.5 text-xs font-bold text-slate-900">240 Pattern Problems</h2>
               <p className="mt-1 text-xs text-slate-500">
                 12 structured weeks with progressive hints, dry-run visualizers, and multi-language
                 testing.
@@ -113,7 +113,7 @@ export default function LandingPage() {
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
               <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
-              12 Topics • 180 Problems
+              12 Topics • 240 Problems
             </span>
           </div>
 

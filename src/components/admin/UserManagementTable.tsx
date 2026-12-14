@@ -186,7 +186,7 @@ export function UserManagementTable({
                   <td className="px-4 py-3 font-semibold text-slate-800">
                     {u.diagnostic_score ?? 0}/12
                   </td>
-                  <td className="px-4 py-3 font-semibold text-blue-700">{u.solved_count}/180</td>
+                  <td className="px-4 py-3 font-semibold text-blue-700">{u.solved_count}/240</td>
                   <td className="px-4 py-3 font-semibold text-indigo-700">
                     {u.capstones_verified} verified
                   </td>

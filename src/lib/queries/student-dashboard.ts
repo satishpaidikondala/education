@@ -253,10 +253,10 @@ function computeAggregateFromProgress(params: {
     });
   }
 
-  const totalProblems = ALL_PROBLEMS.length || 180;
+  const totalProblems = ALL_PROBLEMS.length || 240;
   const coreTotal = ALL_PROBLEMS.filter((p) => p.is_must_do).length || 120;
   const stretchTotal = totalProblems - coreTotal;
-  const milestoneTargetCount = Math.ceil(totalProblems * 0.75); // 135 / 180
+  const milestoneTargetCount = Math.ceil(totalProblems * 0.75); // 180 / 240
   const independentPct = Math.round((solvedIndependent / Math.max(1, totalProblems)) * 100);
 
   return {
@@ -298,7 +298,7 @@ export const getStudentNavbarSummary = cache(
     const now = new Date();
     const todayIst = getIstDaysAgoKey(0, now);
     const yesterdayIst = getIstDaysAgoKey(1, now);
-    const milestoneTargetCount = Math.ceil((ALL_PROBLEMS.length || 180) * 0.75);
+    const milestoneTargetCount = Math.ceil((ALL_PROBLEMS.length || 240) * 0.75);
 
     if (!getSupabaseEnv().isConfigured) {
       const demo = await getDemoSessionFromCookies();

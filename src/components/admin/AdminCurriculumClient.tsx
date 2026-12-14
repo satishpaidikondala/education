@@ -192,7 +192,7 @@ export function AdminCurriculumClient({
         >
           <option value="all">Core + Stretch</option>
           <option value="core">Core 120</option>
-          <option value="stretch">Stretch 60</option>
+          <option value="stretch">Stretch 120</option>
         </select>
 
         <select

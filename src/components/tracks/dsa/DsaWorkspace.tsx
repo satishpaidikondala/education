@@ -372,7 +372,7 @@ export function DsaWorkspace() {
                 const st = topicStats.get(w.week_number) ?? {
                   mastered: 0,
                   solved: 0,
-                  total: 15,
+                  total: 20,
                 };
                 const isSelected = !isGlobalFilterActive && w.week_number === selectedTopic;
                 const allMastered = st.total > 0 && st.mastered === st.total;

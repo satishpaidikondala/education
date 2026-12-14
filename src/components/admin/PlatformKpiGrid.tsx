@@ -25,14 +25,14 @@ export function PlatformKpiGrid({ stats }: { stats: AdminDashboardStats }) {
     },
     {
       label: 'Avg Track 01 Mastery',
-      value: `${stats.avgDsaMastered} / 180`,
+      value: `${stats.avgDsaMastered} / 240`,
       sub: 'Independent solves / student',
       accent: 'text-indigo-600',
     },
     {
       label: 'Job-Board Unlocked',
       value: String(stats.jobBoardUnlockedStudents),
-      sub: '>= 75% mastery (135+ solved)',
+      sub: '>= 75% mastery (180+ solved)',
       accent: 'text-amber-600',
     },
   ];

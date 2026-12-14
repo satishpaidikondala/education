@@ -110,7 +110,7 @@ export const DEMO_ADMIN_USERS: AdminUserRow[] = [
     target_role: 'Platform Admin',
     diagnostic_score: 12,
     daily_problem_target: 4,
-    solved_count: 180,
+    solved_count: 240,
     capstones_verified: 1,
   },
 ];
@@ -225,7 +225,9 @@ export async function loadAdminDashboardStats(): Promise<AdminDashboardStats> {
       activeCount: demoUsers.length,
       suspendedCount: 0,
       avgDsaMastered,
-      jobBoardUnlockedStudents: students.filter((s) => s.solved_count >= 135).length,
+      jobBoardUnlockedStudents: students.filter(
+        (s) => s.solved_count >= Math.ceil((ALL_PROBLEMS.length || 240) * 0.75)
+      ).length,
       bottleneckProblems,
       roleDistribution: [
         { target_role: 'SDE-1 (Product / Core)', student_count: 1 },
@@ -289,7 +291,9 @@ export async function loadAdminDashboardStats(): Promise<AdminDashboardStats> {
     avgDsaMastered: rpcObj?.kpis?.avg_dsa_mastered ?? avgDsaMastered,
     jobBoardUnlockedStudents:
       rpcObj?.kpis?.job_board_unlocked_students ??
-      students.filter((s) => s.solved_count >= 135).length,
+      students.filter(
+        (s) => s.solved_count >= Math.ceil((ALL_PROBLEMS.length || 240) * 0.75)
+      ).length,
     bottleneckProblems: rpcObj?.bottleneck_problems ?? [],
     roleDistribution: rpcObj?.role_distribution ?? roleDistribution,
     users: directory.users,
