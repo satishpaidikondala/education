@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { SignOutButton } from '@/components/auth/SignOutButton';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
 const ADMIN_NAV = [
   { href: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -43,6 +44,7 @@ export function AdminSidebar({ children }: { children: React.ReactNode }) {
                   </span>
                 </div>
               </Link>
+              <ThemeToggle />
             </div>
 
             <nav className="mt-3 flex gap-1 overflow-x-auto md:mt-4 md:flex-col md:space-y-1">

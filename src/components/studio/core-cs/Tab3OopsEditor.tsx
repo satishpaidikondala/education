@@ -8,6 +8,7 @@ import { python } from '@codemirror/lang-python';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { CheckCircle2, Send, Terminal, XCircle } from 'lucide-react';
 import type { CoreCsProblem, UserCoreCsProgress } from '@/modules/core-cs/types';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 type OopsLang = 'python' | 'java' | 'cpp';
 
@@ -22,6 +23,7 @@ export function Tab3OopsEditor({
   hintsUsed: number;
   onProgressUpdated: (updated: UserCoreCsProgress) => void;
 }) {
+  const { theme } = useTheme();
   const availableLangs = (['python', 'java', 'cpp'] as OopsLang[]).filter(
     (l) => Boolean(problem.starter_payload.code?.[l])
   );
@@ -109,11 +111,11 @@ export function Tab3OopsEditor({
 
       <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <p className="mb-3 text-sm font-medium text-slate-800">{problem.prompt_text}</p>
-        <div className="overflow-hidden rounded-xl border border-slate-300">
+        <div className="overflow-hidden rounded-xl border border-slate-300 bg-white dark:bg-[#282c34]">
           <CodeMirror
             value={code}
             height="320px"
-            theme={oneDark}
+            theme={theme === 'dark' ? oneDark : 'light'}
             extensions={[langExtension]}
             onChange={(val) => setCode(val)}
           />
