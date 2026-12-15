@@ -20,6 +20,7 @@ import {
 import type { MockAssessmentSpec } from '@/modules/career/catalog';
 import type { StoredMockAttempt } from '@/modules/career/localStore';
 import type { ProblemRecord, SupportedLanguage } from '@/shared/types';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 interface LockedMockRunnerProps {
   mock: MockAssessmentSpec;
@@ -27,6 +28,7 @@ interface LockedMockRunnerProps {
 }
 
 export function LockedMockRunner({ mock, codingProblems }: LockedMockRunnerProps) {
+  const { theme } = useTheme();
   const totalSec = mock.duration_minutes * 60;
   const [secondsLeft, setSecondsLeft] = useState(totalSec);
   const [activeSection, setActiveSection] = useState<'mcqs' | string>('mcqs');
@@ -385,12 +387,12 @@ export function LockedMockRunner({ mock, codingProblems }: LockedMockRunnerProps
                     </span>
                   </div>
 
-                  <div className="min-h-[380px] flex-1 overflow-auto bg-[#282c34]">
+                  <div className="min-h-[380px] flex-1 overflow-auto bg-white dark:bg-[#282c34]">
                     <CodeMirror
                       value={codeByProbLang[activeProblem.problem_id]?.[activeLang] ?? ''}
                       height="100%"
                       minHeight="380px"
-                      theme={oneDark}
+                      theme={theme === 'dark' ? oneDark : 'light'}
                       extensions={cmExt}
                       onChange={(val) =>
                         setCodeByProbLang((prev) => ({

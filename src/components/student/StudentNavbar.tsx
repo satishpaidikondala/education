@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import { createClient } from '@/lib/supabase/client';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
 interface StudentNavbarProps {
   fullName: string;
@@ -135,8 +136,10 @@ export function StudentNavbar({
             </nav>
           </div>
 
-          {/* Right: Streak pill, Daily Target pill, Avatar dropdown */}
+          {/* Right: Theme toggle, Streak pill, Daily Target pill, Avatar dropdown */}
           <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle />
+
             <span
               title="Daily consistency streak"
               className="hidden items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 tabular-nums sm:inline-flex"

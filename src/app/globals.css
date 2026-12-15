@@ -1,10 +1,22 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
   body {
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: #f8fafc;
     color: #0f172a;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  html.dark body {
+    background-color: #090d16;
+    color: #f1f5f9;
   }
 
   ::-webkit-scrollbar {
@@ -16,12 +28,209 @@
     background: #f1f5f9;
   }
 
+  html.dark ::-webkit-scrollbar-track {
+    background: #090d16;
+  }
+
   ::-webkit-scrollbar-thumb {
     background: #cbd5e1;
     border-radius: 4px;
   }
 
+  html.dark ::-webkit-scrollbar-thumb {
+    background: #334155;
+  }
+
   ::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
   }
+
+  html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+}
+
+/*
+ * Platform-wide Dark Mode surface & contrast mappings for app shells, workspaces,
+ * studios, auth screens, and admin tables that were authored with light Tailwind tokens.
+ * The CodeVerse landing page (.cv-landing) uses native Tailwind `dark:` variants directly.
+ */
+html.dark [class~="bg-[#F8FAFC]"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: #090d16;
+}
+
+html.dark [class~="bg-white"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: #0f1624;
+}
+
+html.dark [class~="bg-white/95"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-white/90"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: rgba(15, 22, 36, 0.92);
+}
+
+html.dark [class~="bg-white/80"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-white/70"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: rgba(15, 22, 36, 0.8);
+}
+
+html.dark [class~="bg-slate-50"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-slate-50/80"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-slate-50/70"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-slate-50/60"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-slate-50/50"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: #131c2e;
+}
+
+html.dark [class~="bg-slate-100"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-slate-100/80"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: #1a253b;
+}
+
+html.dark [class~="bg-slate-200"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-slate-200/70"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: #24324d;
+}
+
+html.dark [class~="hover:bg-slate-50"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:hover:bg-"]):hover,
+html.dark [class~="hover:bg-white"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:hover:bg-"]):hover {
+  background-color: #182338;
+}
+
+html.dark [class~="hover:bg-slate-100"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:hover:bg-"]):hover {
+  background-color: #1e2c45;
+}
+
+html.dark [class~="hover:bg-blue-50"]:not(.cv-landing):not(.cv-landing *):hover {
+  background-color: rgba(37, 99, 235, 0.16);
+}
+
+html.dark [class~="hover:bg-rose-50"]:not(.cv-landing):not(.cv-landing *):hover {
+  background-color: rgba(244, 63, 94, 0.16);
+}
+
+html.dark [class~="hover:bg-emerald-50"]:not(.cv-landing):not(.cv-landing *):hover {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+
+html.dark [class~="text-slate-900"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:text-"]),
+html.dark [class~="text-slate-800"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:text-"]) {
+  color: #f1f5f9;
+}
+
+html.dark [class~="text-slate-700"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:text-"]) {
+  color: #cbd5e1;
+}
+
+html.dark [class~="text-slate-600"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:text-"]),
+html.dark [class~="text-slate-500"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:text-"]) {
+  color: #94a3b8;
+}
+
+html.dark [class~="hover:text-slate-900"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:hover:text-"]):hover {
+  color: #ffffff;
+}
+
+html.dark [class~="border-slate-200"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:border-"]),
+html.dark [class~="border-slate-200/90"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:border-"]),
+html.dark [class~="border-slate-200/80"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:border-"]) {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html.dark [class~="border-slate-100"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:border-"]) {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+html.dark [class~="border-slate-300"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:border-"]) {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+html.dark [class~="divide-slate-200"]:not(.cv-landing):not(.cv-landing *) > :not(:last-child),
+html.dark [class~="divide-slate-100"]:not(.cv-landing):not(.cv-landing *) > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Soft semantic tints across badges, banners, and alerts */
+html.dark [class~="bg-blue-50"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-blue-50/80"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-blue-50/70"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: rgba(37, 99, 235, 0.15);
+}
+
+html.dark [class~="border-blue-200"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="border-blue-300"]:not(.cv-landing):not(.cv-landing *) {
+  border-color: rgba(59, 130, 246, 0.32);
+}
+
+html.dark [class~="text-blue-600"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-blue-700"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-blue-800"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-blue-900"]:not(.cv-landing):not(.cv-landing *) {
+  color: #93c5fd;
+}
+
+html.dark [class~="bg-indigo-50"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: rgba(99, 102, 241, 0.16);
+}
+
+html.dark [class~="border-indigo-200"]:not(.cv-landing):not(.cv-landing *) {
+  border-color: rgba(99, 102, 241, 0.35);
+}
+
+html.dark [class~="text-indigo-600"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-indigo-700"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-indigo-800"]:not(.cv-landing):not(.cv-landing *) {
+  color: #a5b4fc;
+}
+
+html.dark [class~="bg-emerald-50"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-emerald-50/60"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-emerald-50/50"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-emerald-100"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: rgba(16, 185, 129, 0.15);
+}
+
+html.dark [class~="border-emerald-200"]:not(.cv-landing):not(.cv-landing *) {
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+html.dark [class~="text-emerald-600"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-emerald-700"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-emerald-800"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-emerald-900"]:not(.cv-landing):not(.cv-landing *) {
+  color: #6ee7b7;
+}
+
+html.dark [class~="bg-amber-50"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-amber-50/70"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-amber-100"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: rgba(245, 158, 11, 0.15);
+}
+
+html.dark [class~="border-amber-200"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="border-amber-300"]:not(.cv-landing):not(.cv-landing *) {
+  border-color: rgba(245, 158, 11, 0.34);
+}
+
+html.dark [class~="text-amber-700"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-amber-800"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-amber-900"]:not(.cv-landing):not(.cv-landing *) {
+  color: #fcd34d;
+}
+
+html.dark [class~="bg-rose-50"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-rose-50/70"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]),
+html.dark [class~="bg-rose-100"]:not(.cv-landing):not(.cv-landing *):not([class*="dark:bg-"]) {
+  background-color: rgba(244, 63, 94, 0.15);
+}
+
+html.dark [class~="border-rose-200"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="border-rose-300"]:not(.cv-landing):not(.cv-landing *) {
+  border-color: rgba(244, 63, 94, 0.32);
+}
+
+html.dark [class~="text-rose-600"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-rose-700"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-rose-800"]:not(.cv-landing):not(.cv-landing *),
+html.dark [class~="text-rose-900"]:not(.cv-landing):not(.cv-landing *) {
+  color: #fda4af;
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Code2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
 interface AuthShellProps {
   title: string;
@@ -14,14 +15,17 @@ export function AuthShell({ title, subtitle, isConfigured, children, footer }: A
   return (
     <div className="flex min-h-screen flex-col justify-center bg-[#F8FAFC] px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-md">
-        <Link href="/" className="mb-6 flex items-center justify-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
-            <Code2 className="h-5 w-5" />
-          </div>
-          <span className="text-base font-bold tracking-tight text-slate-900">
-            DSA &amp; Placement Prep
-          </span>
-        </Link>
+        <div className="mb-6 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+              <Code2 className="h-5 w-5" />
+            </div>
+            <span className="text-base font-bold tracking-tight text-slate-900">
+              CodeVerse
+            </span>
+          </Link>
+          <ThemeToggle showLabel />
+        </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-7 shadow-xs">
           <div className="mb-6">
