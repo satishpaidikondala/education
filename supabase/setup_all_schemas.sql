@@ -1068,7 +1068,11 @@ CREATE TABLE IF NOT EXISTS public.core_cs_sql_schemas (
 CREATE TABLE IF NOT EXISTS public.core_cs_problems (
   problem_id TEXT PRIMARY KEY,
   week_number INT NOT NULL CHECK (week_number BETWEEN 1 AND 6),
-  domain TEXT NOT NULL CHECK (domain IN ('OOPs', 'DBMS', 'SQL', 'OS', 'CN', 'Git')),
+  domain TEXT NOT NULL CHECK (domain IN ('DBMS', 'CN', 'OS', 'Git', 'System Design', 'OOPs')),
+  pillar_id TEXT,
+  progression_level TEXT DEFAULT 'Foundation' CHECK (
+    progression_level IN ('Foundation', 'Core', 'Interview / Advanced')
+  ),
   benchmark_source_style TEXT NOT NULL,
   topic TEXT NOT NULL,
   difficulty TEXT NOT NULL CHECK (difficulty IN ('Easy', 'Moderate', 'Difficult')),
@@ -1078,6 +1082,12 @@ CREATE TABLE IF NOT EXISTS public.core_cs_problems (
   supported_dialects TEXT[] DEFAULT ARRAY['sqlite', 'postgresql', 'mysql'],
   show_side_by_side_diff BOOLEAN DEFAULT TRUE,
   interview_hook TEXT NOT NULL,
+  real_world_analogy TEXT,
+  concept_explanation_md TEXT,
+  concept_diagram TEXT,
+  key_terms JSONB DEFAULT '[]'::jsonb,
+  worked_example_md TEXT,
+  common_mistakes JSONB DEFAULT '[]'::jsonb,
   lmn_summary_md TEXT,
   schema_seed_id TEXT REFERENCES public.core_cs_sql_schemas(schema_seed_id),
   prompt_text TEXT NOT NULL,
