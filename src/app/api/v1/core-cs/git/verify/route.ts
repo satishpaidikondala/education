@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { evaluateGitDagGoal, type GitDagState } from '@/lib/core-cs/git-dag-engine';
 import {
   persistCoreCsAttemptProgress,
-  resolveCoreCsProblemAndSchema,
+  resolveCoreCsProblemAndSchemaAsync,
 } from '@/lib/queries/core-cs';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid Git DAG state payload.' }, { status: 400 });
   }
 
-  const { problem } = resolveCoreCsProblemAndSchema(parsed.data.problemId);
+  const { problem } = await resolveCoreCsProblemAndSchemaAsync(parsed.data.problemId, ctx);
   if (!problem || !problem.validation_payload.gitTarget) {
     return NextResponse.json({ error: 'Git DAG level not found.' }, { status: 404 });
   }

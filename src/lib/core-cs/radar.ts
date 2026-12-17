@@ -1,3 +1,8 @@
+import {
+  CORE_CS_DOMAINS,
+  CORE_CS_DOMAIN_TO_PILLAR,
+  normalizeCoreCsDomain,
+} from '../../modules/core-cs/data/pillars';
 import type {
   CoreCsDomain,
   CoreCsProblem,
@@ -15,7 +20,7 @@ export interface CoreCsSummaryStats {
   weakestDomain: SixAxisRadarPoint | null;
 }
 
-const SIX_DOMAINS: CoreCsDomain[] = ['OOPs', 'DBMS', 'SQL', 'OS', 'CN', 'Git'];
+const SIX_DOMAINS: CoreCsDomain[] = CORE_CS_DOMAINS;
 
 export function computeCoreCsRadarAndSummary(
   problems: CoreCsProblem[],
@@ -24,21 +29,32 @@ export function computeCoreCsRadarAndSummary(
   const nowMs = Date.now();
 
   const radar: SixAxisRadarPoint[] = SIX_DOMAINS.map((domain) => {
-    const domProblems = problems.filter((p) => p.domain === domain);
+    const pillarId = CORE_CS_DOMAIN_TO_PILLAR[domain];
+    const domProblems = problems.filter((p) =>
+      p.pillar_id ? p.pillar_id === pillarId : normalizeCoreCsDomain(p.domain) === domain
+    );
     const mastered = domProblems.filter(
       (p) => progress[p.problem_id]?.status === 'mastered'
     ).length;
     const total = domProblems.length;
     const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
-    return { domain, mastered, total, pct };
+    return {
+      domain,
+      pillar_id: pillarId,
+      mastered,
+      total,
+      pct,
+    };
   });
 
+  const validIds = new Set(problems.map((p) => p.problem_id));
   let masteredCount = 0;
   let withHintCount = 0;
   let needsRevisionCount = 0;
   let dueRevisionsCount = 0;
 
-  for (const p of Object.values(progress)) {
+  for (const [problemId, p] of Object.entries(progress)) {
+    if (!validIds.has(problemId)) continue;
     if (p.status === 'mastered') masteredCount++;
     else if (p.status === 'passed_with_hint') withHintCount++;
     else if (p.status === 'needs_revision') needsRevisionCount++;

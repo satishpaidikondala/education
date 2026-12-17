@@ -8,7 +8,7 @@ import { checkDsaRateLimit } from '@/lib/judge0/client';
 import { getJudge0Headers, JUDGE0_LANGUAGE_IDS } from '@/lib/judge0/harness';
 import {
   persistCoreCsAttemptProgress,
-  resolveCoreCsProblemAndSchema,
+  resolveCoreCsProblemAndSchemaAsync,
 } from '@/lib/queries/core-cs';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
 
@@ -67,17 +67,20 @@ export async function POST(request: Request) {
     );
   }
 
-  const { problem } = resolveCoreCsProblemAndSchema(parsed.data.problemId);
+  const { problem } = await resolveCoreCsProblemAndSchemaAsync(parsed.data.problemId, ctx);
   if (!problem || problem.sandbox_type !== 'judge0_oops') {
     return NextResponse.json({ error: 'OOP refactoring lab not found.' }, { status: 404 });
   }
 
   const expectedOut = problem.validation_payload.oopsExpectedOutput ?? '';
-  const pyHarness = problem.validation_payload.oopsLanguageHarness?.python ?? '';
-  const combinedSource =
-    parsed.data.language === 'python'
-      ? `${parsed.data.code}\n\n${pyHarness}`
+  const langHarness = problem.validation_payload.oopsLanguageHarness?.[parsed.data.language] ?? '';
+  const studentSource =
+    parsed.data.language === 'java' && langHarness
+      ? parsed.data.code.replace(/\bpublic\s+class\b/g, 'class')
       : parsed.data.code;
+  const combinedSource = langHarness
+    ? `${studentSource}\n\n${langHarness}`
+    : studentSource;
 
   let stdout = '';
   let stderr = '';

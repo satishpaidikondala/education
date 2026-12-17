@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { getPillarIdForDomain, normalizeCoreCsDomain } from './data/pillars';
 import type {
   CoreCsProblem,
   CoreCsSqlSchema,
@@ -20,6 +21,22 @@ const EMPTY_DB: CoreCsLocalDb = {
   custom_schemas: [],
 };
 
+function normalizeStoredProblem(problem: CoreCsProblem): CoreCsProblem {
+  const canonicalDomain = normalizeCoreCsDomain(problem.domain);
+  return {
+    ...problem,
+    domain: canonicalDomain,
+    pillar_id: problem.pillar_id ?? getPillarIdForDomain(canonicalDomain),
+    progression_level:
+      problem.progression_level ??
+      (problem.difficulty === 'Easy'
+        ? 'Foundation'
+        : problem.difficulty === 'Moderate'
+          ? 'Core'
+          : 'Interview / Advanced'),
+  };
+}
+
 export function loadLocalCoreCsDb(): CoreCsLocalDb {
   try {
     if (!fs.existsSync(CORE_CS_DB_PATH)) {
@@ -29,7 +46,9 @@ export function loadLocalCoreCsDb(): CoreCsLocalDb {
     const parsed = JSON.parse(raw) as Partial<CoreCsLocalDb>;
     return {
       progress: parsed.progress ?? {},
-      custom_problems: Array.isArray(parsed.custom_problems) ? parsed.custom_problems : [],
+      custom_problems: Array.isArray(parsed.custom_problems)
+        ? parsed.custom_problems.map(normalizeStoredProblem)
+        : [],
       custom_schemas: Array.isArray(parsed.custom_schemas) ? parsed.custom_schemas : [],
     };
   } catch {

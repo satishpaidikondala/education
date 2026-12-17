@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { verifySqlSubmission } from '@/lib/core-cs/sql-engine';
 import {
   persistCoreCsAttemptProgress,
-  resolveCoreCsProblemAndSchema,
+  resolveCoreCsProblemAndSchemaAsync,
 } from '@/lib/queries/core-cs';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
 
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { problem, schema } = resolveCoreCsProblemAndSchema(parsed.data.problemId);
+  const { problem, schema } = await resolveCoreCsProblemAndSchemaAsync(parsed.data.problemId, ctx);
   if (!problem || !schema || !problem.validation_payload.referenceSql) {
     return NextResponse.json(
       { error: 'SQL problem or schema not found.' },

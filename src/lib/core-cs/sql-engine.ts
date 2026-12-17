@@ -565,6 +565,56 @@ function compareRows(
   return 0;
 }
 
+function stripSqlComments(rawSql: string): string {
+  let out = '';
+  let quote: "'" | '"' | null = null;
+  for (let i = 0; i < rawSql.length; i++) {
+    const ch = rawSql[i]!;
+    const next = rawSql[i + 1] ?? '';
+
+    if (quote) {
+      out += ch;
+      if (ch === quote) {
+        if (next === quote) {
+          out += next;
+          i++;
+        } else {
+          quote = null;
+        }
+      }
+      continue;
+    }
+
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      out += ch;
+      continue;
+    }
+
+    // -- line comment
+    if (ch === '-' && next === '-') {
+      i += 2;
+      while (i < rawSql.length && rawSql[i] !== '\n') i++;
+      out += '\n';
+      continue;
+    }
+
+    // /* block comment */
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < rawSql.length && !(rawSql[i] === '*' && rawSql[i + 1] === '/')) {
+        i++;
+      }
+      i++;
+      out += ' ';
+      continue;
+    }
+
+    out += ch;
+  }
+  return out;
+}
+
 /**
  * Executes a SQL query (including WITH CTEs) against an isolated in-memory dataset.
  */
@@ -574,14 +624,15 @@ export function executeSqlAgainstDataset(
   dialect: SqlDialect = 'postgresql'
 ): SqlExecutionOutput {
   const dialectNotes: string[] = [];
-  if (/\bTOP\s+\d+/i.test(rawSql) && dialect !== 'mysql') {
+  const cleanedRaw = stripSqlComments(rawSql);
+  if (/\bTOP\s+\d+/i.test(cleanedRaw) && dialect !== 'mysql') {
     dialectNotes.push('Use standard LIMIT N instead of T-SQL TOP N for SQLite/PostgreSQL portability.');
   }
-  if (/\bNVL\s*\(/i.test(rawSql)) {
+  if (/\bNVL\s*\(/i.test(cleanedRaw)) {
     dialectNotes.push('Prefer ANSI COALESCE(a, b) instead of Oracle NVL().');
   }
 
-  let sql = rawSql.trim();
+  let sql = cleanedRaw.trim();
   if (!sql) {
     return {
       columns: [],

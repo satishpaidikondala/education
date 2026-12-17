@@ -2,20 +2,63 @@ import type { GitDagState, GitTargetSpec } from '../../lib/core-cs/git-dag-engin
 import type { CoreCsMasteryStatus } from '../../lib/core-cs/progress-evaluator';
 import type { SqlDataset, SqlDialect } from '../../lib/core-cs/sql-engine';
 
-export type CoreCsDomain = 'OOPs' | 'DBMS' | 'SQL' | 'OS' | 'CN' | 'Git';
+export type CoreCsPillarId =
+  | 'dbms'
+  | 'cn'
+  | 'os'
+  | 'git'
+  | 'system-design'
+  | 'oops';
+
+export type CoreCsDomain =
+  | 'DBMS'
+  | 'CN'
+  | 'OS'
+  | 'Git'
+  | 'System Design'
+  | 'OOPs';
+
 export type CoreCsDifficulty = 'Easy' | 'Moderate' | 'Difficult';
+export type CoreCsProgressionLevel =
+  | 'Foundation'
+  | 'Core'
+  | 'Interview / Advanced';
+
 export type CoreCsSandboxType =
   | 'multi_engine_sql'
   | 'judge0_oops'
   | 'git_dag_cli'
   | 'scenario_drill';
 
+export type CoreCsLmnSheetId =
+  | 'lmn-dbms'
+  | 'lmn-cn'
+  | 'lmn-os'
+  | 'lmn-git'
+  | 'lmn-system-design'
+  | 'lmn-oops';
+
+export interface CoreCsPillarMeta {
+  id: CoreCsPillarId;
+  domain: CoreCsDomain;
+  week_number: number;
+  title: string;
+  shortLabel: string;
+  description: string;
+  interviewFocus: string;
+  lmn_sheet_id: CoreCsLmnSheetId;
+  foundationTopics: string[];
+  coreTopics: string[];
+  advancedTopics: string[];
+}
+
 export interface CoreCsWeek {
   week_number: number;
+  pillar_id: CoreCsPillarId;
   title: string;
   subtitle: string;
   domains: CoreCsDomain[];
-  lmn_sheet_id: CoreCsLmnSheet['id'];
+  lmn_sheet_id: CoreCsLmnSheetId;
 }
 
 export interface CoreCsSqlSchema {
@@ -28,10 +71,17 @@ export interface CoreCsSqlSchema {
   edge_case_dataset: SqlDataset;
 }
 
+export interface CoreCsKeyTerm {
+  term: string;
+  definition: string;
+}
+
 export interface CoreCsProblem {
   problem_id: string;
   week_number: number;
   domain: CoreCsDomain;
+  pillar_id?: CoreCsPillarId;
+  progression_level?: CoreCsProgressionLevel;
   benchmark_source_style: string;
   topic: string;
   difficulty: CoreCsDifficulty;
@@ -39,6 +89,12 @@ export interface CoreCsProblem {
   supported_dialects: SqlDialect[];
   show_side_by_side_diff: boolean;
   interview_hook: string;
+  real_world_analogy?: string;
+  concept_explanation_md?: string;
+  concept_diagram?: string;
+  key_terms?: CoreCsKeyTerm[];
+  worked_example_md?: string;
+  common_mistakes?: string[];
   lmn_summary_md: string;
   schema_seed_id: string | null;
   prompt_text: string;
@@ -46,6 +102,7 @@ export interface CoreCsProblem {
     sql?: string;
     code?: Partial<Record<'python' | 'java' | 'cpp', string>>;
     gitInitial?: GitDagState;
+    gitQuickCommands?: string[];
     options?: string[];
   };
   validation_payload: {
@@ -66,7 +123,9 @@ export interface CoreCsProblem {
 }
 
 export interface CoreCsLmnSheet {
-  id: 'lmn-oops-solid' | 'lmn-sql-dbms' | 'lmn-os-cn' | 'lmn-git-dag';
+  id: CoreCsLmnSheetId;
+  pillar_id: CoreCsPillarId;
+  domain: CoreCsDomain;
   title: string;
   subtitle: string;
   domain_tag: string;
@@ -89,6 +148,7 @@ export interface UserCoreCsProgress {
 }
 
 export interface SixAxisRadarPoint {
+  pillar_id: CoreCsPillarId;
   domain: CoreCsDomain;
   mastered: number;
   total: number;
