@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   persistCoreCsAttemptProgress,
-  resolveCoreCsProblemAndSchema,
+  resolveCoreCsProblemAndSchemaAsync,
 } from '@/lib/queries/core-cs';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
 import { getSupabaseEnv } from '@/lib/supabase/env';
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid scenario drill payload.' }, { status: 400 });
   }
 
-  const { problem } = resolveCoreCsProblemAndSchema(parsed.data.problemId);
+  const { problem } = await resolveCoreCsProblemAndSchemaAsync(parsed.data.problemId, ctx);
   if (
     !problem ||
     problem.validation_payload.scenarioCorrectIndex === undefined
@@ -92,15 +92,42 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ progress: db.progress[parsed.data.problemId] });
   }
 
-  await ctx.supabase.from('user_core_cs_progress').upsert(
-    {
-      user_id: ctx.userId,
-      problem_id: parsed.data.problemId,
-      personal_notes: parsed.data.personalNotes,
-      last_attempted_at: nowIso,
-    },
-    { onConflict: 'user_id,problem_id' }
-  );
+  const { data: savedRow, error: patchErr } = await ctx.supabase
+    .from('user_core_cs_progress')
+    .upsert(
+      {
+        user_id: ctx.userId,
+        problem_id: parsed.data.problemId,
+        personal_notes: parsed.data.personalNotes,
+        last_attempted_at: nowIso,
+      },
+      { onConflict: 'user_id,problem_id' }
+    )
+    .select('*')
+    .maybeSingle();
 
-  return NextResponse.json({ ok: true, personalNotes: parsed.data.personalNotes });
+  if (patchErr) {
+    return NextResponse.json({ error: patchErr.message }, { status: 500 });
+  }
+
+  return NextResponse.json({
+    ok: true,
+    personalNotes: parsed.data.personalNotes,
+    progress: savedRow
+      ? {
+          problem_id: String(savedRow.problem_id),
+          status: savedRow.status,
+          dialect_or_lang_used: savedRow.dialect_or_lang_used ?? null,
+          hints_used: Number(savedRow.hints_used ?? 0),
+          attempts_count: Number(savedRow.attempts_count ?? 0),
+          revision_stage: Number(savedRow.revision_stage ?? 0),
+          submitted_code_or_query: savedRow.submitted_code_or_query ?? '',
+          last_execution_meta: (savedRow.last_execution_meta as Record<string, unknown>) ?? {},
+          passed_edge_cases: Boolean(savedRow.passed_edge_cases),
+          personal_notes: savedRow.personal_notes ?? parsed.data.personalNotes,
+          last_attempted_at: savedRow.last_attempted_at ?? nowIso,
+          next_revision_due: savedRow.next_revision_due ?? null,
+        }
+      : null,
+  });
 }

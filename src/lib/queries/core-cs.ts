@@ -1,23 +1,30 @@
 import { getDemoSessionFromCookies } from '@/lib/auth/demo-server';
 import {
-  computeCoreCsRadarAndSummary,
-  type CoreCsSummaryStats,
-} from '@/lib/core-cs/radar';
-import {
   evaluateCoreCsProgress,
   type CoreCsMasteryStatus,
 } from '@/lib/core-cs/progress-evaluator';
+import {
+  computeCoreCsRadarAndSummary,
+  type CoreCsSummaryStats,
+} from '@/lib/core-cs/radar';
 import type { ApiSessionResult } from '@/lib/supabase/api-auth';
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import { createClient } from '@/lib/supabase/server';
 import { CORE_CS_LMN_SHEETS } from '@/modules/core-cs/data/lmnSheets';
-import { CORE_CS_PROBLEMS } from '@/modules/core-cs/data/problems';
+import {
+  CORE_CS_PILLARS,
+  getPillarIdForDomain,
+  getProgressionLevelForProblem,
+  normalizeCoreCsDomain,
+} from '@/modules/core-cs/data/pillars';
+import { CORE_CS_PROBLEM_MAP, CORE_CS_PROBLEMS } from '@/modules/core-cs/data/problems';
 import { CORE_CS_SQL_SCHEMAS } from '@/modules/core-cs/data/schemas';
 import { CORE_CS_WEEKS } from '@/modules/core-cs/data/weeks';
 import { loadLocalCoreCsDb, saveLocalCoreCsDb } from '@/modules/core-cs/store';
 import { getSupabaseCoreCsProgress } from '@/modules/core-cs/supabaseStore';
 import type {
   CoreCsLmnSheet,
+  CoreCsPillarMeta,
   CoreCsProblem,
   CoreCsSqlSchema,
   CoreCsWeek,
@@ -28,6 +35,7 @@ import type {
 export type { CoreCsSummaryStats };
 
 export interface CoreCsWorkspaceBundle {
+  pillars: CoreCsPillarMeta[];
   weeks: CoreCsWeek[];
   schemas: CoreCsSqlSchema[];
   problems: CoreCsProblem[];
@@ -37,18 +45,131 @@ export interface CoreCsWorkspaceBundle {
   summary: CoreCsSummaryStats;
 }
 
+function mapDbRowToProblem(row: Record<string, unknown>): CoreCsProblem {
+  const problemId = String(row.problem_id);
+  const seed = CORE_CS_PROBLEM_MAP.get(problemId);
+  const canonicalDomain = normalizeCoreCsDomain(String(row.domain ?? seed?.domain ?? 'DBMS'));
+  const difficulty = (row.difficulty ?? seed?.difficulty ?? 'Easy') as CoreCsProblem['difficulty'];
+  const progressionLevel = getProgressionLevelForProblem({
+    progression_level: (row.progression_level ?? seed?.progression_level) as CoreCsProblem['progression_level'],
+    difficulty,
+  });
+
+  return {
+    problem_id: problemId,
+    week_number: Number(row.week_number ?? seed?.week_number ?? 1),
+    domain: canonicalDomain,
+    pillar_id: (row.pillar_id as CoreCsProblem['pillar_id']) ?? getPillarIdForDomain(canonicalDomain),
+    progression_level: progressionLevel,
+    benchmark_source_style: String(row.benchmark_source_style ?? seed?.benchmark_source_style ?? 'Core CS'),
+    topic: String(row.topic ?? seed?.topic ?? ''),
+    difficulty,
+    sandbox_type: (row.sandbox_type ?? seed?.sandbox_type ?? 'scenario_drill') as CoreCsProblem['sandbox_type'],
+    supported_dialects: Array.isArray(row.supported_dialects)
+      ? (row.supported_dialects as CoreCsProblem['supported_dialects'])
+      : (seed?.supported_dialects ?? ['postgresql']),
+    show_side_by_side_diff: Boolean(row.show_side_by_side_diff ?? seed?.show_side_by_side_diff ?? true),
+    interview_hook: String(row.interview_hook ?? seed?.interview_hook ?? ''),
+    real_world_analogy: (row.real_world_analogy as string | undefined) ?? seed?.real_world_analogy,
+    concept_explanation_md: (row.concept_explanation_md as string | undefined) ?? seed?.concept_explanation_md,
+    concept_diagram: (row.concept_diagram as string | undefined) ?? seed?.concept_diagram,
+    key_terms: Array.isArray(row.key_terms) && row.key_terms.length > 0
+      ? (row.key_terms as CoreCsProblem['key_terms'])
+      : seed?.key_terms,
+    worked_example_md: (row.worked_example_md as string | undefined) ?? seed?.worked_example_md,
+    common_mistakes: Array.isArray(row.common_mistakes) && row.common_mistakes.length > 0
+      ? (row.common_mistakes as string[])
+      : seed?.common_mistakes,
+    lmn_summary_md: String(row.lmn_summary_md ?? seed?.lmn_summary_md ?? ''),
+    schema_seed_id: (row.schema_seed_id as string | null) ?? seed?.schema_seed_id ?? null,
+    prompt_text: String(row.prompt_text ?? seed?.prompt_text ?? ''),
+    starter_payload: (row.starter_payload as CoreCsProblem['starter_payload']) ?? seed?.starter_payload ?? {},
+    validation_payload: (row.validation_payload as CoreCsProblem['validation_payload']) ?? seed?.validation_payload ?? {},
+    hints: (Array.isArray(row.hints) && row.hints.length === 3
+      ? row.hints
+      : (seed?.hints ?? ['', '', ''])) as [string, string, string],
+    approaches: (row.approaches as CoreCsProblem['approaches']) ??
+      seed?.approaches ?? {
+        naive: { title: 'Standard Approach', summary: '', code: '' },
+        optimal: { title: 'Optimal Approach', summary: '', code: '' },
+      },
+    company_tags: Array.isArray(row.company_tags)
+      ? (row.company_tags as string[])
+      : (seed?.company_tags ?? []),
+    interview_followup: String(row.interview_followup ?? seed?.interview_followup ?? ''),
+  };
+}
+
 export function resolveCoreCsProblemAndSchema(problemId: string): {
   problem: CoreCsProblem | null;
   schema: CoreCsSqlSchema | null;
 } {
   const db = !getSupabaseEnv().isConfigured ? loadLocalCoreCsDb() : null;
-  const allProblems = db ? [...CORE_CS_PROBLEMS, ...db.custom_problems] : CORE_CS_PROBLEMS;
-  const allSchemas = db ? [...CORE_CS_SQL_SCHEMAS, ...db.custom_schemas] : CORE_CS_SQL_SCHEMAS;
+  const mergedProblems = [...CORE_CS_PROBLEMS];
+  if (db) {
+    for (const custom of db.custom_problems) {
+      const idx = mergedProblems.findIndex((p) => p.problem_id === custom.problem_id);
+      if (idx >= 0) mergedProblems[idx] = custom;
+      else mergedProblems.push(custom);
+    }
+  }
+  const allSchemas = db
+    ? [...CORE_CS_SQL_SCHEMAS, ...db.custom_schemas]
+    : CORE_CS_SQL_SCHEMAS;
 
-  const problem = allProblems.find((p) => p.problem_id === problemId) ?? null;
+  const problem = mergedProblems.find((p) => p.problem_id === problemId) ?? null;
   const schema = problem?.schema_seed_id
     ? allSchemas.find((s) => s.schema_seed_id === problem.schema_seed_id) ?? null
     : null;
+  return { problem, schema };
+}
+
+export async function resolveCoreCsProblemAndSchemaAsync(
+  problemId: string,
+  ctx: Exclude<ApiSessionResult, { mode: 'error' }>
+): Promise<{
+  problem: CoreCsProblem | null;
+  schema: CoreCsSqlSchema | null;
+}> {
+  if (ctx.mode === 'local') {
+    return resolveCoreCsProblemAndSchema(problemId);
+  }
+
+  let problem: CoreCsProblem | null = CORE_CS_PROBLEM_MAP.get(problemId) ?? null;
+  const { data: probRow } = await ctx.supabase
+    .from('core_cs_problems')
+    .select('*')
+    .eq('problem_id', problemId)
+    .maybeSingle();
+
+  if (probRow) {
+    problem = mapDbRowToProblem(probRow as Record<string, unknown>);
+  }
+
+  let schema: CoreCsSqlSchema | null = null;
+  if (problem?.schema_seed_id) {
+    schema =
+      CORE_CS_SQL_SCHEMAS.find((s) => s.schema_seed_id === problem!.schema_seed_id) ?? null;
+    if (!schema) {
+      const { data: schemaRow } = await ctx.supabase
+        .from('core_cs_sql_schemas')
+        .select('*')
+        .eq('schema_seed_id', problem.schema_seed_id)
+        .maybeSingle();
+      if (schemaRow) {
+        schema = {
+          schema_seed_id: String(schemaRow.schema_seed_id),
+          title: String(schemaRow.title),
+          description: String(schemaRow.description),
+          er_diagram_mermaid: String(schemaRow.er_diagram_mermaid ?? ''),
+          ddl_sql: String(schemaRow.ddl_sql),
+          sample_dataset: JSON.parse(String(schemaRow.seed_dml_sql)),
+          edge_case_dataset: JSON.parse(String(schemaRow.edge_case_seed_sql)),
+        };
+      }
+    }
+  }
+
   return { problem, schema };
 }
 
@@ -117,7 +238,8 @@ export async function persistCoreCsAttemptProgress(params: {
     revision_stage: evalRes.revisionStage,
     submitted_code_or_query: params.submittedCodeOrQuery,
     last_execution_meta: params.lastExecutionMeta,
-    passed_edge_cases: params.passedEdgeCases || Boolean(prevRow?.passed_edge_cases),
+    passed_edge_cases:
+      params.passedEdgeCases || Boolean(prevRow?.passed_edge_cases),
     personal_notes: prevRow?.personal_notes ?? '',
     last_attempted_at: nowIso,
     next_revision_due: evalRes.nextRevisionDue,
@@ -157,8 +279,12 @@ export async function getCoreCsWorkspaceData(): Promise<CoreCsWorkspaceBundle | 
       else mergedProblems.push(custom);
     }
     const schemas = [...CORE_CS_SQL_SCHEMAS, ...db.custom_schemas];
-    const { radar, summary } = computeCoreCsRadarAndSummary(mergedProblems, db.progress);
+    const { radar, summary } = computeCoreCsRadarAndSummary(
+      mergedProblems,
+      db.progress
+    );
     return {
+      pillars: CORE_CS_PILLARS,
       weeks: CORE_CS_WEEKS,
       schemas,
       problems: mergedProblems,
@@ -175,13 +301,31 @@ export async function getCoreCsWorkspaceData(): Promise<CoreCsWorkspaceBundle | 
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const progress = await getSupabaseCoreCsProgress(supabase, user.id);
-  const { radar, summary } = computeCoreCsRadarAndSummary(CORE_CS_PROBLEMS, progress);
+  const [progress, dbProblemsRes] = await Promise.all([
+    getSupabaseCoreCsProgress(supabase, user.id),
+    supabase.from('core_cs_problems').select('*'),
+  ]);
+
+  const mergedProblems = [...CORE_CS_PROBLEMS];
+  if (!dbProblemsRes.error && Array.isArray(dbProblemsRes.data)) {
+    for (const row of dbProblemsRes.data) {
+      const mapped = mapDbRowToProblem(row as Record<string, unknown>);
+      const idx = mergedProblems.findIndex((p) => p.problem_id === mapped.problem_id);
+      if (idx >= 0) mergedProblems[idx] = mapped;
+      else mergedProblems.push(mapped);
+    }
+  }
+
+  const { radar, summary } = computeCoreCsRadarAndSummary(
+    mergedProblems,
+    progress
+  );
 
   return {
+    pillars: CORE_CS_PILLARS,
     weeks: CORE_CS_WEEKS,
     schemas: CORE_CS_SQL_SCHEMAS,
-    problems: CORE_CS_PROBLEMS,
+    problems: mergedProblems,
     lmnSheets: CORE_CS_LMN_SHEETS,
     progress,
     radar,

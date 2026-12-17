@@ -50,7 +50,7 @@ export function CheatSheetsHubClient({ puzzles }: { puzzles: InterviewPuzzle[] }
               Speed Cheat Sheets &amp; 1-on-1 Interview Puzzles Vault
             </h1>
             <p className="text-xs text-slate-500">
-              Downloadable revision handbooks + 25 curated placement interview puzzles
+              Downloadable revision handbooks + {puzzles.length} curated placement puzzles
             </p>
           </div>
         </div>

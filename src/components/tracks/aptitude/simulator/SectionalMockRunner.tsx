@@ -265,7 +265,7 @@ export function SectionalMockRunner({
           </Link>
 
           <div className="flex flex-wrap gap-1.5">
-            {(['tcs-nqt', 'infosys-se-dse', 'accenture'] as CompanyMockSlug[]).map((slug) => (
+            {(['tcs-nqt', 'infosys-se-dse', 'accenture', 'cognizant-genc', 'wipro-nlth'] as CompanyMockSlug[]).map((slug) => (
               <Link
                 key={slug}
                 href={`/tracks/aptitude/simulator/${slug}`}

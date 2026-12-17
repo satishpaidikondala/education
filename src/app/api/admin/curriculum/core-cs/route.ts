@@ -1,18 +1,35 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
+import { getPillarIdForDomain, normalizeCoreCsDomain } from '@/modules/core-cs/data/pillars';
 import { loadLocalCoreCsDb, saveLocalCoreCsDb } from '@/modules/core-cs/store';
 import type { CoreCsProblem } from '@/modules/core-cs/types';
 
 const problemUpsertSchema = z.object({
   problem_id: z.string().min(2),
   week_number: z.number().int().min(1).max(6),
-  domain: z.enum(['OOPs', 'DBMS', 'SQL', 'OS', 'CN', 'Git']),
+  domain: z.enum(['DBMS', 'CN', 'OS', 'Git', 'System Design', 'OOPs', 'SQL']),
+  progression_level: z
+    .enum(['Foundation', 'Core', 'Interview / Advanced'])
+    .optional(),
   benchmark_source_style: z.string().min(2).default('Admin CMS Entry'),
   topic: z.string().min(2),
   difficulty: z.enum(['Easy', 'Moderate', 'Difficult']),
-  sandbox_type: z.enum(['multi_engine_sql', 'judge0_oops', 'git_dag_cli', 'scenario_drill']),
+  sandbox_type: z.enum([
+    'multi_engine_sql',
+    'judge0_oops',
+    'git_dag_cli',
+    'scenario_drill',
+  ]),
   interview_hook: z.string().min(5),
+  real_world_analogy: z.string().optional(),
+  concept_explanation_md: z.string().optional(),
+  concept_diagram: z.string().optional(),
+  key_terms: z
+    .array(z.object({ term: z.string(), definition: z.string() }))
+    .optional(),
+  worked_example_md: z.string().optional(),
+  common_mistakes: z.array(z.string()).optional(),
   lmn_summary_md: z.string().default(''),
   schema_seed_id: z.string().nullable().default(null),
   prompt_text: z.string().min(5),
@@ -44,17 +61,39 @@ export async function POST(request: Request) {
     );
   }
 
-  const normalizedItems: CoreCsProblem[] = parsed.data.problems.map((p) => ({
-    ...p,
-    supported_dialects: ['sqlite', 'postgresql', 'mysql'],
-    show_side_by_side_diff: true,
-    approaches: {
-      naive: { title: 'Standard Approach', summary: 'Baseline implementation.', code: '' },
-      optimal: { title: 'Optimal Pattern', summary: p.interview_hook, code: '' },
-    },
-    starter_payload: p.starter_payload as CoreCsProblem['starter_payload'],
-    validation_payload: p.validation_payload as CoreCsProblem['validation_payload'],
-  }));
+  const normalizedItems: CoreCsProblem[] = parsed.data.problems.map((p) => {
+    const canonicalDomain = normalizeCoreCsDomain(p.domain);
+    const level =
+      p.progression_level ??
+      (p.difficulty === 'Easy'
+        ? 'Foundation'
+        : p.difficulty === 'Moderate'
+          ? 'Core'
+          : 'Interview / Advanced');
+
+    return {
+      ...p,
+      domain: canonicalDomain,
+      pillar_id: getPillarIdForDomain(canonicalDomain),
+      progression_level: level,
+      supported_dialects: ['sqlite', 'postgresql', 'mysql'],
+      show_side_by_side_diff: true,
+      approaches: {
+        naive: {
+          title: 'Standard Approach',
+          summary: 'Baseline implementation.',
+          code: '',
+        },
+        optimal: {
+          title: 'Optimal Pattern',
+          summary: p.interview_hook,
+          code: '',
+        },
+      },
+      starter_payload: p.starter_payload as CoreCsProblem['starter_payload'],
+      validation_payload: p.validation_payload as CoreCsProblem['validation_payload'],
+    };
+  });
 
   if (ctx.mode === 'local') {
     const db = loadLocalCoreCsDb();
@@ -72,6 +111,8 @@ export async function POST(request: Request) {
       problem_id: p.problem_id,
       week_number: p.week_number,
       domain: p.domain,
+      pillar_id: p.pillar_id ?? null,
+      progression_level: p.progression_level ?? 'Foundation',
       benchmark_source_style: p.benchmark_source_style,
       topic: p.topic,
       difficulty: p.difficulty,
@@ -79,6 +120,12 @@ export async function POST(request: Request) {
       supported_dialects: p.supported_dialects,
       show_side_by_side_diff: p.show_side_by_side_diff,
       interview_hook: p.interview_hook,
+      real_world_analogy: p.real_world_analogy ?? null,
+      concept_explanation_md: p.concept_explanation_md ?? null,
+      concept_diagram: p.concept_diagram ?? null,
+      key_terms: p.key_terms ?? [],
+      worked_example_md: p.worked_example_md ?? null,
+      common_mistakes: p.common_mistakes ?? [],
       lmn_summary_md: p.lmn_summary_md,
       schema_seed_id: p.schema_seed_id,
       prompt_text: p.prompt_text,

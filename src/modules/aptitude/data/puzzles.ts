@@ -300,6 +300,190 @@ export const INTERVIEW_PUZZLES: InterviewPuzzle[] = [
       '**Answer: 22 times.** Between 11:00 and 1:00 they coincide only once (at 12:00), giving 11 overlaps per 12 hours = 22 times in 24 hours.',
     company_tags: ['TCS NQT', 'Accenture', 'Cognizant'],
   },
+  {
+    puzzle_id: 'puz-26',
+    title: '8-Person Circular Seating Arrangement (Multi-Clue)',
+    category: 'Strategy',
+    difficulty: 'Moderate',
+    problem_statement:
+      'Eight friends A, B, C, D, E, F, G, and H sit around a circular table facing the center. A sits directly opposite B. E sits immediately to the left of A, while C sits immediately to the right of A. G sits second to the left of B, and F sits strictly between B and G. D does not sit opposite C. Who sits third to the left of C?',
+    hint_text:
+      'Fix A at position 0 (12 o-clock) and B at 4 (6 o-clock). Remember facing inward: left is clockwise (+1) and right is counter-clockwise (-1).',
+    solution_md:
+      '**Answer: D.**\n1. Clockwise positions `0..7` (left = `+1`, right = `-1`): fix `A = 0` and opposite `B = 4`.\n2. `E` is immediately left of `A` (`0 + 1 = 1`); `C` is immediately right of `A` (`0 - 1 = 7`).\n3. `G` is 2nd left of `B` (`4 + 2 = 6`); `F` sits strictly between `B(4)` and `G(6)` -> `F = 5`.\n4. Slots remaining: `2` and `3`. Since `D` is not opposite `C(7)` (not `3`), `D = 2` and `H = 3`.\n5. Order clockwise: `A, E, D, H, B, F, G, C`. Counting 3 seats left (clockwise) from `C(7)`: `A(0) -> E(1) -> D(2)` = **D**.',
+    company_tags: ['TCS NQT', 'Infosys SE', 'Cognizant'],
+  },
+  {
+    puzzle_id: 'puz-27',
+    title: '3-Generation Family Tree & Married Couples',
+    category: 'Lateral Thinking',
+    difficulty: 'Moderate',
+    problem_statement:
+      'In a 7-member family (P, Q, R, S, T, U, V) with exactly two married couples across three generations: P is the grandfather of V. R is the only son of Q and is married to T. S is the unmarried sister of R. U is the daughter of T, and V is U\'s brother. How is S related to U?',
+    hint_text: 'Lock married couple 1 (P-Q) in Gen 1, then trace R-T as Gen 2 parents of U and V.',
+    solution_md:
+      '**Answer: Paternal Aunt.**\n- Gen 1: Couple `P (Male) = Q (Female)`.\n- Gen 2: Their children are `R (Male, only son)` and `S (Female, unmarried sister)`. `R` is married to `T (Female)`.\n- Gen 3: Children of `R` and `T` are `V (Male)` and `U (Female)`.\n- Therefore, `S` is the sister of `U`\'s father (`R`) = **Paternal Aunt**.',
+    company_tags: ['Infosys SE', 'Wipro', 'AMCAT'],
+  },
+  {
+    puzzle_id: 'puz-28',
+    title: '5-Engineer Sprint Domain Logic Grid',
+    category: 'Strategy',
+    difficulty: 'Moderate',
+    problem_statement:
+      'Five interns — Ravi, Meera, Karan, Neha, and Arjun — demo five modules (Cloud, Backend, ML, Security, Data) one per day from Monday to Friday. Meera presents Security on Wednesday. The ML demo is on Friday, and Ravi presents immediately before ML on Thursday. Karan presents strictly one day before the Cloud demo. Neha handles Cloud, and Arjun handles neither Data nor Backend. Which engineer presents on Monday and which module?',
+    hint_text:
+      'Fix Wednesday (Meera-Security), Thursday (Ravi), and Friday (ML) first, then place the consecutive Karan -> Cloud pair.',
+    solution_md:
+      '**Answer: Karan presents Backend on Monday.**\n1. Fixed slots: `Wed = Meera (Security)`, `Thu = Ravi`, `Fri = ML`.\n2. The only remaining consecutive two-day slot for `(Karan -> Cloud)` is `Mon -> Tue`, so **Mon = Karan** and **Tue = Cloud**.\n3. Neha handles Cloud -> **Tue = Neha (Cloud)**.\n4. Arjun sits in the only open person slot (**Fri = Arjun — ML**), leaving **Thu = Ravi (Data)** and **Mon = Karan (Backend)**.',
+    company_tags: ['Infosys DSE', 'Accenture', 'Cognizant'],
+  },
+  {
+    puzzle_id: 'puz-29',
+    title: 'Dual Parallel Row Facing Arrangement',
+    category: 'Strategy',
+    difficulty: 'Moderate',
+    problem_statement:
+      'Eight candidates sit in two parallel rows of 4 facing each other. Row 1 (P, Q, R, S) sits facing South, while Row 2 (A, B, C, D) sits facing North directly opposite them. P sits at the East extreme end of Row 1 and faces D. Q sits strictly between P and R, placing S at the West extreme end. A sits directly opposite Q, and B sits immediately to the left of A (Row 2 North-facing perspective). Who sits directly opposite C?',
+    hint_text:
+      'Align both rows on West-to-East columns 1..4 so P and D share Column 4 and Q and A share Column 3.',
+    solution_md:
+      '**Answer: S sits opposite C.**\n- Align columns West -> East (`1..4`):\n  - Row 1 (South-facing): `[Col 1: S, Col 2: R, Col 3: Q, Col 4: P]`.\n  - Row 2 (North-facing): `D` faces `P` (`Col 4`), `A` faces `Q` (`Col 3`). North-facing left moves Westward (`Col 2`), giving `B = Col 2` and leaving `C = Col 1`.\n- Column 1 pairs **S** opposite **C**.',
+    company_tags: ['TCS Digital', 'Infosys SE', 'AMCAT'],
+  },
+  {
+    puzzle_id: 'puz-30',
+    title: 'Campus Placement Conversion DI Caselet',
+    category: 'Lateral Thinking',
+    difficulty: 'Moderate',
+    problem_statement:
+      'Out of 600 final-year students across CSE, ECE, and ME branches: 40% are in CSE, 35% are in ECE, and the rest are in ME. 75% of CSE students, 60% of ECE students, and 40% of ME students received at least one job offer. Among all placed students, 1/6th (16.67%) received multiple offers. How many students received exactly one offer?',
+    hint_text:
+      'Compute branch totals (`240, 210, 150`) -> sum total placed students (`366`) -> take `5/6` for single offers.',
+    solution_md:
+      '**Answer: 305 students received exactly one offer.**\n- Branch headcounts: `CSE = 240`, `ECE = 210`, `ME = 150`.\n- Placed students: `0.75 * 240 = 180`, `0.60 * 210 = 126`, `0.40 * 150 = 60`.\n- Total placed = `180 + 126 + 60 = 366`.\n- Multiple-offer students = `366 / 6 = 61` -> Single-offer students = `366 - 61 = 305`.',
+    company_tags: ['TCS NQT', 'Infosys DSE', 'Deloitte'],
+  },
+  {
+    puzzle_id: 'puz-31',
+    title: '7-Floor Building Allotment Deduction',
+    category: 'Strategy',
+    difficulty: 'Difficult',
+    problem_statement:
+      'Seven engineers (A, B, C, D, E, F, G) live on floors 1 to 7 of a building (ground = 1, top = 7). G lives on Floor 1 and C lives on Floor 4. Exactly two people live between C and F. B lives on an even-numbered floor immediately below E. A lives on a floor above D. On which floor does A live?',
+    hint_text: 'Fix G=1 and C=4 first. Two floors between C(4) and F forces F=7 because Floor 1 is occupied by G.',
+    solution_md:
+      '**Answer: A lives on Floor 6 (bottom-to-top: 1-G, 2-B, 3-E, 4-C, 5-D, 6-A, 7-F).**\n1. `G = 1` and `C = 4`.\n2. Two people between `C(4)` and `F`: Floor `1` is occupied by `G`, forcing `F = 7`.\n3. Remaining floors `{2, 3, 5, 6}`: `B` must be on an even floor immediately below `E`. Floor `6` has `F` directly above it, forcing `B = 2` and `E = 3`.\n4. Remaining floors `{5, 6}` with `A` above `D` -> **A = Floor 6**, `D = Floor 5`.',
+    company_tags: ['Infosys DSE', 'TCS Digital', 'Cognizant'],
+  },
+  {
+    puzzle_id: 'puz-32',
+    title: 'Semiconductor Fab Defect (Bayes Probability)',
+    category: 'Probability',
+    difficulty: 'Moderate',
+    problem_statement:
+      'In a chip fabrication plant, Line A produces 60% of total wafers with a 2% defect rate, while Line B produces 40% with a 5% defect rate. If a randomly sampled wafer tests defective, what is the probability that it came from Line B?',
+    hint_text: 'Compute P(B and Defective) / [P(A and Defective) + P(B and Defective)].',
+    solution_md:
+      '**Answer: 5/8 (62.5%).**\n- `P(A ∩ D) = 0.60 * 0.02 = 0.012`.\n- `P(B ∩ D) = 0.40 * 0.05 = 0.020`.\n- `P(B | D) = 0.020 / (0.012 + 0.020) = 20 / 32 = 5/8 = 62.5%`.',
+    company_tags: ['Infosys SP', 'TCS Prime', 'Deloitte'],
+  },
+  {
+    puzzle_id: 'puz-33',
+    title: 'Split-Lot Inventory Pricing Caselet',
+    category: 'Lateral Thinking',
+    difficulty: 'Moderate',
+    problem_statement:
+      'A distributor buys 120 server SSDs at ₹4,000 each. He sells 40% of them at a 10% loss due to minor packaging damage. At what profit percentage must he sell the remaining SSDs to earn a 20% overall profit across all 120 units?',
+    hint_text: 'Ignore ₹4,000 completely using weighted average percentage: `0.4*(-10) + 0.6*(x) = +20`.',
+    solution_md:
+      '**Answer: 40% profit on the remaining SSDs.**\n- `40%` at `-10%` contributes `-4%` to the whole.\n- Target net profit across `100%` is `+20%`, so the remaining `60%` must contribute `+24%` (`20 - (-4)`).\n- Profit % on remaining = `24 / 0.60 = 40%` (`₹5,600` per SSD).',
+    company_tags: ['TCS NQT', 'Accenture', 'Wipro'],
+  },
+  {
+    puzzle_id: 'puz-34',
+    title: 'Round-Robin League Draws Deduction',
+    category: 'Strategy',
+    difficulty: 'Moderate',
+    problem_statement:
+      'Five teams (T1..T5) compete in a single round-robin tournament (every pair plays once; Win = 2 pts, Draw = 1 pt each, Loss = 0 pts). At the end, T1..T4 finish with 7, 6, 4, and 2 points respectively, and T1 lost zero matches while beating T2, T3, and T4. How many matches in the entire tournament ended in a draw?',
+    hint_text: 'Every match awards 2 total points (`10 * 2 = 20`), so subtract top-4 totals to find T5 points first.',
+    solution_md:
+      '**Answer: 1 draw (`T1 vs T5`).**\n- Total matches = `C(5,2) = 10` -> total points distributed = `20`.\n- `T5 = 20 - (7 + 6 + 4 + 2) = 1` point (`0W 1D 3L`).\n- `T1 (7 pts, 0 losses)` = `3W 1D 0L`, meaning `T1` beat `T2, T3, T4` and drew `T5`.\n- All remaining points (`T2=6, T3=4, T4=2`) match decisive head-to-head wins (`T2` beats `T3,T4,T5`; `T3` beats `T4,T5`; `T4` beats `T5`), so **exactly 1 match ended in a draw**.',
+    company_tags: ['TCS Digital', 'Infosys SP', 'Amazon'],
+  },
+  {
+    puzzle_id: 'puz-35',
+    title: 'Multi-Leg Campus Drone Displacement',
+    category: 'Lateral Thinking',
+    difficulty: 'Easy',
+    problem_statement:
+      'An autonomous delivery bot starts at Gate A, moves 12 m North, turns East and moves 9 m, turns South and moves 4 m, and finally moves 6 m East to Pad B. What is the straight-line shortest distance and direction from Gate A to Pad B?',
+    hint_text: 'Track net North (`+N - S`) and net East (`+E - W`), then apply Pythagorean triplet `(8, 15, 17)`.',
+    solution_md:
+      '**Answer: 17 meters North-East.**\n- Net North-South = `12 - 4 = 8 m North`.\n- Net East-West = `9 + 6 = 15 m East`.\n- Straight-line distance = `sqrt(8^2 + 15^2) = sqrt(64 + 225) = sqrt(289) = 17 m North-East`.',
+    company_tags: ['TCS NQT', 'Cognizant', 'Wipro'],
+  },
+  {
+    puzzle_id: 'puz-36',
+    title: 'Expected Rolls to Collect All 4 Distinct Badges',
+    category: 'Probability',
+    difficulty: 'Difficult',
+    problem_statement:
+      'Every time you clear a quiz level, you receive one of 4 collectible badges uniformly at random (with replacement). What is the expected number of levels needed to collect all 4 distinct badges?',
+    hint_text: 'Use Linearity of Expectation over geometric waiting times: `1 + 4/3 + 4/2 + 4/1`.',
+    solution_md:
+      '**Answer: 8.33 levels (`25/3`).**\n- Badge #1: probability `4/4 = 1` -> `1` try.\n- Badge #2: `3/4` chance -> `4/3` tries.\n- Badge #3: `2/4` chance -> `4/2 = 2` tries.\n- Badge #4: `1/4` chance -> `4/1 = 4` tries.\n- Total = `1 + 1.333 + 2 + 4 = 25/3 ≈ 8.33`.',
+    company_tags: ['Infosys SP', 'TCS Prime', 'Amazon'],
+  },
+  {
+    puzzle_id: 'puz-37',
+    title: 'Twin Drifting Clocks Resynchronization',
+    category: 'Strategy',
+    difficulty: 'Moderate',
+    problem_statement:
+      'Two 12-hour analog wall clocks are set to true 12:00 PM at noon on Monday. Clock X gains 2 minutes every real hour, while Clock Y loses 1 minute every real hour. After how many hours will both clocks simultaneously show the exact same dial time again?',
+    hint_text: 'Combined relative separation speed is `2 + 1 = 3 min/hour`. Both hands align modulo 12 hours (`720 minutes`).',
+    solution_md:
+      '**Answer: 240 hours (10 days).**\n- Clock X moves `+2 min/hr` relative to real time; Clock Y moves `-1 min/hr`.\n- Relative separation rate = `2 - (-1) = 3 minutes per hour`.\n- On a 12-hour dial (`720 minutes`), they next agree whenever separation hits `720 minutes`: `720 / 3 = 240 hours` (10 days, showing `8:00` on both).',
+    company_tags: ['TCS NQT', 'Infosys SE', 'AMCAT'],
+  },
+  {
+    puzzle_id: 'puz-38',
+    title: 'Unlabelled Underground Tunnel Wires (Minimum Walks)',
+    category: 'Lateral Thinking',
+    difficulty: 'Difficult',
+    problem_statement:
+      'Six unlabelled identical copper wires run through a long conduit between Basement A and Floor B (far apart). With a continuity tester and spare jumpers, how many one-way walks between A and B are needed at minimum to label every wire?',
+    hint_text: 'Tie wires into unequal group sizes `(1), (2), (3)` at A so the group size identifies each wire at B.',
+    solution_md:
+      '**Answer: 2 one-way walks (A -> B, then B -> A).**\n1. At A, leave wire 1 free (`size 1`), twist `{2, 3}` together (`size 2`), and twist `{4, 5, 6}` together (`size 3`).\n2. Walk to B (`Walk 1`): find the connected components using your tester to label group sizes 1, 2, 3 (`W1` is immediately identified!). Break previous ties and twist one wire from each group (`size-2 wire + size-3 wire + W1`) in distinct new groupings (`e.g. W1 + a2`, `b2 + c3`, etc.).\n3. Walk back to A (`Walk 2`): probe which wire in each known A-group connects to W1 -> uniquely resolves all 6 wires!',
+    company_tags: ['Infosys SP', 'Amazon', 'Google'],
+  },
+  {
+    puzzle_id: 'puz-39',
+    title: '5-Engineer Bonus Pool (Sequential Bargaining)',
+    category: 'Strategy',
+    difficulty: 'Difficult',
+    problem_statement:
+      'Five rational engineers ranked A (most senior) to E must divide 100 bonus tokens. A proposes a split and all remaining engineers vote; a proposal passes with >= 50% approval (including proposer), otherwise the proposer is eliminated and the next senior engineer proposes. Each engineer maximizes tokens and breaks ties in favor of eliminating senior proposers. What is the maximum number of tokens A can secure?',
+    hint_text: 'Solve backward from the 2-player `{D, E}` endgame up to `{A, B, C, D, E}`.',
+    solution_md:
+      '**Answer: 98 points (`A:98, B:0, C:1, D:0, E:1`).**\n- `{D, E}`: `D` proposes `(100, 0)` (passes 1/2 = 50%).\n- `{C, D, E}`: `C` needs 2 votes -> bribes `E` with 1 point: `(99, 0, 1)`.\n- `{B, C, D, E}`: `B` needs 2 votes (1 other) -> bribes `D` (who gets 0 under C): `(99, 0, 1, 0)`.\n- `{A, B, C, D, E}`: `A` needs 3 votes (`A` + 2 others) -> bribes `C` and `E` (who each get 0 under B): **`(98, 0, 1, 0, 1)`**.',
+    company_tags: ['TCS Prime', 'Infosys SP', 'Microsoft'],
+  },
+  {
+    puzzle_id: 'puz-40',
+    title: 'Shuttle Bus Assigned Seat #100 Probability',
+    category: 'Probability',
+    difficulty: 'Moderate',
+    problem_statement:
+      '100 interns with assigned seats 1..100 board a 100-seat shuttle sequentially. Intern #1 loses their ticket and picks a seat uniformly at random. Every next intern sits in their assigned seat if free, otherwise chooses uniformly at random among empty seats. What is the probability that Intern #100 gets assigned Seat #100?',
+    hint_text: 'Every decision settles before Seat #1 or Seat #100 is ever filled; track only `{Seat 1, Seat 100}`.',
+    solution_md:
+      '**Answer: 1/2 (50%).**\nBefore Intern #100 boards, either Seat #1 or Seat #100 gets occupied (never anyone else\'s assigned seat remains open except whichever of `#1` or `#100` wasn\'t chosen). By symmetry, Seat #1 and Seat #100 have equal probability at every random step -> exact `50%` (`0.5`).',
+    company_tags: ['Deloitte', 'Infosys SP', 'Amazon'],
+  },
 ];
 
 export const INTERVIEW_PUZZLE_MAP = new Map(

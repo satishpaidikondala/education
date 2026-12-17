@@ -21,6 +21,7 @@ export interface GitTargetSpec {
   requiredRemoteBranches?: Record<string, string>; // e.g. { 'origin/main': 'match:main' }
   requireMergedBranchInto?: Array<{ source: string; target: string }>;
   requireLinearHistoryOn?: string[];
+  requireCommitMessagesOn?: Record<string, string[]>;
   parCommands: number;
 }
 
@@ -130,6 +131,58 @@ export function executeGitCommand(prevState: GitDagState, rawInput: string): Git
   }
 
   const sub = tokens[1] ?? '';
+
+  // Read-only inspection commands (do not increment commandCount against par)
+  if (sub === 'status') {
+    const headLabel =
+      prevState.head.type === 'branch'
+        ? `On branch ${prevState.head.ref}`
+        : `HEAD detached at ${prevState.head.commitId}`;
+    const branchName = prevState.head.type === 'branch' ? prevState.head.ref : null;
+    const remoteRef = branchName ? `origin/${branchName}` : null;
+    const localTip = branchName ? prevState.branches[branchName] : null;
+    const remoteTip = remoteRef ? prevState.remoteBranches[remoteRef] : null;
+    let syncLine = 'nothing to commit, working tree clean';
+    if (remoteRef && remoteTip && localTip) {
+      if (remoteTip === localTip) {
+        syncLine = `Your branch is up to date with '${remoteRef}'.`;
+      } else if (prevState.remoteCommits?.[remoteTip] || !isAncestor(prevState.commits, remoteTip, localTip)) {
+        syncLine = `Your branch and '${remoteRef}' have diverged/remote has new commits (git fetch/pull recommended).`;
+      } else {
+        syncLine = `Your branch is ahead of '${remoteRef}' (ready to git push).`;
+      }
+    }
+    return { state: prevState, output: `${headLabel}\n${syncLine}`, ok: true };
+  }
+
+  if (sub === 'log') {
+    const startId = resolveHeadCommitId(prevState);
+    const list = getReachableList(prevState.commits, startId);
+    const lines = list.map((node) => {
+      const refs: string[] = [];
+      if (prevState.head.type === 'branch' && prevState.branches[prevState.head.ref] === node.id) {
+        refs.push(`HEAD -> ${prevState.head.ref}`);
+      } else if (prevState.head.type === 'detached' && prevState.head.commitId === node.id) {
+        refs.push('HEAD');
+      }
+      for (const [b, cid] of Object.entries(prevState.branches)) {
+        if (cid === node.id && !(prevState.head.type === 'branch' && prevState.head.ref === b)) {
+          refs.push(b);
+        }
+      }
+      for (const [rb, cid] of Object.entries(prevState.remoteBranches)) {
+        if (cid === node.id) refs.push(rb);
+      }
+      const badge = refs.length > 0 ? ` (${refs.join(', ')})` : '';
+      return `${node.id}${badge} ${node.message}`;
+    });
+    return {
+      state: prevState,
+      output: lines.length > 0 ? lines.join('\n') : '(no commits yet)',
+      ok: true,
+    };
+  }
+
   const state = cloneGitState(prevState);
   state.commandCount += 1;
 
@@ -283,6 +336,29 @@ export function executeGitCommand(prevState: GitDagState, rawInput: string): Git
     return { state, output: `Cherry-picked ${pickId} -> ${id}`, ok: true };
   }
 
+  if (sub === 'revert') {
+    const revToken = tokens[2] ?? '';
+    const targetId = resolveRef(state, revToken);
+    if (!targetId || !state.commits[targetId]) {
+      return { state: prevState, output: `fatal: bad revision '${revToken}'`, ok: false };
+    }
+    const parentId = resolveHeadCommitId(state);
+    const id = allocId();
+    const origMsg = state.commits[targetId]!.message;
+    state.commits[id] = {
+      id,
+      message: `Revert "${origMsg}" (${targetId})`,
+      parents: parentId ? [parentId] : [],
+    };
+    if (state.head.type === 'branch') state.branches[state.head.ref] = id;
+    else state.head = { type: 'detached', commitId: id };
+    return {
+      state,
+      output: `[${state.head.type === 'branch' ? state.head.ref : 'detached HEAD'} ${id}] Revert "${origMsg}"`,
+      ok: true,
+    };
+  }
+
   if (sub === 'reset') {
     const mode = ['--soft', '--mixed', '--hard'].includes(tokens[2] ?? '') ? tokens[2] : '--mixed';
     const refToken = mode === tokens[2] ? tokens[3] : tokens[2];
@@ -358,7 +434,7 @@ export function executeGitCommand(prevState: GitDagState, rawInput: string): Git
 
   return {
     state: prevState,
-    output: `Unsupported command "${sub}". Supported: commit, branch, checkout, switch, merge, rebase, cherry-pick, reset, fetch, pull, push.`,
+    output: `Unsupported command "${sub}". Supported: status, log, commit, branch, checkout, switch, merge, rebase, cherry-pick, revert, reset, fetch, pull, push.`,
     ok: false,
   };
 }
@@ -436,6 +512,19 @@ export function evaluateGitDagGoal(
       const list = getReachableList(state.commits, tip);
       if (list.some((c) => c.parents.length > 1)) {
         feedback.push(`Branch '${b}' must maintain linear history (use rebase instead of merge).`);
+      }
+    }
+  }
+
+  if (target.requireCommitMessagesOn) {
+    for (const [b, substrings] of Object.entries(target.requireCommitMessagesOn)) {
+      const tip = state.branches[b];
+      if (!tip) continue;
+      const list = getReachableList(state.commits, tip);
+      for (const needle of substrings) {
+        if (!list.some((c) => c.message.toLowerCase().includes(needle.toLowerCase()))) {
+          feedback.push(`Branch '${b}' is missing an expected commit matching '${needle}'.`);
+        }
       }
     }
   }

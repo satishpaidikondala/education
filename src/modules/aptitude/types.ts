@@ -101,7 +101,7 @@ export interface SectionalScoreEntry {
 
 export interface UserAptitudeMock {
   session_id: string;
-  company_slug: 'tcs-nqt' | 'infosys-se-dse' | 'accenture';
+  company_slug: 'tcs-nqt' | 'infosys-se-dse' | 'accenture' | 'cognizant-genc' | 'wipro-nlth';
   status: 'in_progress' | 'completed';
   question_ids: string[];
   sectional_scores: Record<string, SectionalScoreEntry> | null;
