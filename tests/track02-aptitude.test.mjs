@@ -13,7 +13,11 @@ import {
   evaluateInfosysEssay,
 } from '../dist-server/src/lib/aptitude/company-blueprints.js';
 import { APTITUDE_QUESTIONS } from '../dist-server/src/modules/aptitude/data/questions.js';
-import { INTERVIEW_PUZZLE_MAP } from '../dist-server/src/modules/aptitude/data/puzzles.js';
+import { APTITUDE_CHEAT_SHEETS } from '../dist-server/src/modules/aptitude/data/cheatSheets.js';
+import {
+  INTERVIEW_PUZZLES,
+  INTERVIEW_PUZZLE_MAP,
+} from '../dist-server/src/modules/aptitude/data/puzzles.js';
 import { APTITUDE_WEEKS } from '../dist-server/src/modules/aptitude/data/weeks.js';
 
 test('aptitude quadrant classifier: exact boundary 60s graduates as fast_accurate', () => {
@@ -103,6 +107,34 @@ test('company blueprints & essay rubric: enforces 250-350 words across 3 paragra
   assert.ok(COMPANY_MOCK_BLUEPRINTS['tcs-nqt'].sections.length >= 4);
   assert.ok(COMPANY_MOCK_BLUEPRINTS['infosys-se-dse'].sections.length >= 6);
   assert.ok(COMPANY_MOCK_BLUEPRINTS['accenture'].sections.length >= 2);
+  assert.ok(COMPANY_MOCK_BLUEPRINTS['cognizant-genc'].sections.length >= 3);
+  assert.ok(COMPANY_MOCK_BLUEPRINTS['wipro-nlth'].sections.length >= 5);
+
+  for (const bp of Object.values(COMPANY_MOCK_BLUEPRINTS)) {
+    const usedIds = new Set();
+    for (const sec of bp.sections) {
+      if (sec.allowEssay) {
+        const essay = APTITUDE_QUESTIONS.find((q) => q.question_format === 'essay');
+        assert.ok(essay, `Missing essay prompt for ${bp.slug}/${sec.sectionId}`);
+        usedIds.add(essay.id);
+        continue;
+      }
+      const primaryPool = APTITUDE_QUESTIONS.filter(
+        (q) =>
+          !usedIds.has(q.id) &&
+          q.question_format !== 'essay' &&
+          (sec.allowFub || q.question_format !== 'fub') &&
+          sec.categories.includes(q.category)
+      );
+      assert.ok(
+        primaryPool.length >= sec.questionCount,
+        `${bp.slug}/${sec.sectionId} needs ${sec.questionCount} questions but matched only ${primaryPool.length}`
+      );
+      for (const picked of primaryPool.slice(0, sec.questionCount)) {
+        usedIds.add(picked.id);
+      }
+    }
+  }
 
   const para = Array.from({ length: 95 }, (_, i) => `word${i}`).join(' ');
   const validEssay = `${para}\n\n${para}\n\n${para}`; // 285 words, 3 paragraphs
@@ -114,14 +146,45 @@ test('company blueprints & essay rubric: enforces 250-350 words across 3 paragra
 
 test('two-pass metrics & catalog integrity: covers all 8 weeks and valid linked puzzles', () => {
   assert.equal(APTITUDE_WEEKS.length, 8);
-  const weeksCovered = new Set(APTITUDE_QUESTIONS.map((q) => q.week_number));
-  for (let w = 1; w <= 8; w++) {
-    assert.equal(weeksCovered.has(w), true, `Missing Week ${w} questions`);
+  assert.ok(APTITUDE_QUESTIONS.length >= 120, `Expected >= 120 questions, got ${APTITUDE_QUESTIONS.length}`);
+  assert.ok(INTERVIEW_PUZZLES.length >= 40, `Expected >= 40 puzzles, got ${INTERVIEW_PUZZLES.length}`);
+  assert.ok(APTITUDE_CHEAT_SHEETS.length >= 3);
+  for (const sheet of APTITUDE_CHEAT_SHEETS) {
+    assert.ok(sheet.markdown.length >= 1000, `Cheat sheet ${sheet.id} is too short`);
   }
 
+  const weekCounts = new Map();
+  const seenIds = new Set();
+  const seenCodes = new Set();
+
   for (const q of APTITUDE_QUESTIONS) {
-    assert.ok(q.recognition_cue.length >= 10);
-    assert.ok(q.shortcut_method_md.length >= 5);
+    assert.equal(seenIds.has(q.id), false, `Duplicate question id: ${q.id}`);
+    assert.equal(seenCodes.has(q.question_code), false, `Duplicate question code: ${q.question_code}`);
+    seenIds.add(q.id);
+    seenCodes.add(q.question_code);
+    weekCounts.set(q.week_number, (weekCounts.get(q.week_number) ?? 0) + 1);
+
+    assert.ok(q.recognition_cue.length >= 10, `Short recognition_cue on ${q.id}`);
+    assert.ok(q.shortcut_method_md.length >= 5, `Short shortcut_method_md on ${q.id}`);
+    assert.ok(q.standard_method_md.length >= 5, `Short standard_method_md on ${q.id}`);
+    assert.ok(q.company_tags.length >= 1, `Missing company_tags on ${q.id}`);
+    assert.ok(q.target_time_sec >= 15 && q.target_time_sec <= 900, `Invalid target_time_sec on ${q.id}`);
+
+    if (q.question_format === 'mcq' || q.question_format === 'di_set') {
+      assert.ok(Array.isArray(q.options) && q.options.length === 4, `Expected 4 options on ${q.id}`);
+      assert.equal(new Set(q.options.map((o) => o.trim())).size, 4, `Duplicate options on ${q.id}`);
+      assert.ok(['0', '1', '2', '3'].includes(q.correct_answer), `Invalid answer index on ${q.id}: ${q.correct_answer}`);
+      if (q.question_format === 'di_set') {
+        assert.ok(q.di_passage_or_chart && q.di_passage_or_chart.title && q.di_passage_or_chart.passage, `Missing DI config on ${q.id}`);
+      }
+    } else if (q.question_format === 'fub') {
+      assert.equal(q.options, null, `Expected options=null for FUB on ${q.id}`);
+      assert.notEqual(parseNumericToken(q.correct_answer), null, `Unparseable FUB answer on ${q.id}: ${q.correct_answer}`);
+    } else if (q.question_format === 'essay') {
+      assert.equal(q.options, null, `Expected options=null for essay on ${q.id}`);
+      assert.equal(q.correct_answer, 'ESSAY_RUBRIC', `Expected ESSAY_RUBRIC on ${q.id}`);
+    }
+
     if (q.related_interview_puzzle_id) {
       assert.equal(
         INTERVIEW_PUZZLE_MAP.has(q.related_interview_puzzle_id),
@@ -129,6 +192,16 @@ test('two-pass metrics & catalog integrity: covers all 8 weeks and valid linked 
         `Missing puzzle ${q.related_interview_puzzle_id}`
       );
     }
+  }
+
+  for (let w = 1; w <= 8; w++) {
+    assert.ok((weekCounts.get(w) ?? 0) >= 15, `Week ${w} has only ${weekCounts.get(w) ?? 0} questions`);
+  }
+
+  const seenPuzzles = new Set();
+  for (const p of INTERVIEW_PUZZLES) {
+    assert.equal(seenPuzzles.has(p.puzzle_id), false, `Duplicate puzzle_id: ${p.puzzle_id}`);
+    seenPuzzles.add(p.puzzle_id);
   }
 
   const metrics = computeTwoPassMetrics([

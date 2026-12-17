@@ -237,7 +237,7 @@ export function AptitudeWorkspaceShell({
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <BookOpen className="h-3.5 w-3.5 text-blue-600" />
-            Cheat Sheets &amp; 25 Puzzles
+            Cheat Sheets &amp; {initialData.puzzles.length} Puzzles
           </Link>
 
           <Link
@@ -315,6 +315,8 @@ export function AptitudeWorkspaceShell({
                   { slug: 'tcs-nqt', label: 'TCS NQT (111m)' },
                   { slug: 'infosys-se-dse', label: 'Infosys SE/DSE (110m)' },
                   { slug: 'accenture', label: 'Accenture (90m)' },
+                  { slug: 'cognizant-genc', label: 'Cognizant GenC (90m)' },
+                  { slug: 'wipro-nlth', label: 'Wipro NLTH (100m)' },
                 ].map((sim) => (
                   <Link
                     key={sim.slug}

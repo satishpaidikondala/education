@@ -12,7 +12,7 @@ import { loadLocalAptitudeDb, saveLocalAptitudeDb } from '@/modules/aptitude/sto
 import type { AptitudeQuestion, UserAptitudeMock } from '@/modules/aptitude/types';
 
 const startSchema = z.object({
-  companySlug: z.enum(['tcs-nqt', 'infosys-se-dse', 'accenture']),
+  companySlug: z.enum(['tcs-nqt', 'infosys-se-dse', 'accenture', 'cognizant-genc', 'wipro-nlth']),
 });
 
 function pickSectionQuestions(

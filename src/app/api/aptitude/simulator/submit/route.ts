@@ -24,7 +24,7 @@ const responseItemSchema = z.object({
 
 const submitSchema = z.object({
   sessionId: z.string().min(1),
-  companySlug: z.enum(['tcs-nqt', 'infosys-se-dse', 'accenture']),
+  companySlug: z.enum(['tcs-nqt', 'infosys-se-dse', 'accenture', 'cognizant-genc', 'wipro-nlth']),
   responses: z.array(responseItemSchema).min(1),
 });
 
