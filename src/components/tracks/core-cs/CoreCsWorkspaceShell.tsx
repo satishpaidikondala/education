@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Boxes,
@@ -29,11 +29,11 @@ import {
 import {
   CoreCsMarkdown,
   renderInlineMarkdown,
-} from '@/components/studio/core-cs/CoreCsMarkdown';
+} from '@/components/tracks/core-cs/studio-tabs/CoreCsMarkdown';
 import {
   CoreCsStudioModal,
   type CoreCsStudioTab,
-} from '@/components/studio/core-cs/CoreCsStudioModal';
+} from '@/components/tracks/core-cs/CoreCsStudioModal';
 import { computeCoreCsRadarAndSummary } from '@/lib/core-cs/radar';
 import type { CoreCsWorkspaceBundle } from '@/lib/queries/core-cs';
 import {
@@ -119,6 +119,21 @@ export function CoreCsWorkspaceShell({
   const [activeLmnId, setActiveLmnId] = useState<CoreCsLmnSheet['id']>(
     initialData.lmnSheets[0]?.id ?? 'lmn-dbms'
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const targetProblemId = new URLSearchParams(window.location.search).get('problemId');
+    if (!targetProblemId) return;
+    const found = initialData.problems.find((p) => p.problem_id === targetProblemId);
+    if (found) {
+      setDomainFilter(normalizeCoreCsDomain(found.domain));
+      setStudioState({
+        problemId: found.problem_id,
+        initialTab: 'sandbox',
+        sessionKey: 1,
+      });
+    }
+  }, [initialData.problems]);
 
   const schemaMap = useMemo(
     () => new Map(initialData.schemas.map((s) => [s.schema_seed_id, s])),

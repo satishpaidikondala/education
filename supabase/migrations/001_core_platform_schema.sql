@@ -39,7 +39,7 @@ CREATE TABLE student_profiles (
 
 -- 3. Track 01 (DSA) Problems Bank (Managed by Seed & Admin CMS)
 CREATE TABLE dsa_problems (
-  id VARCHAR(64) PRIMARY KEY,                      -- e.g., 'dsa-sw-01'
+  id VARCHAR(64) PRIMARY KEY,                      -- e.g., 'dsa-str-01'
   week_number INT NOT NULL CHECK (week_number BETWEEN 1 AND 12),
   topic_title VARCHAR(120) NOT NULL,
   title VARCHAR(200) NOT NULL,

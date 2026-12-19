@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeJsonAtomicSync } from '../../lib/fs/atomic-json';
 import type {
   RoleMilestone,
   UserRoleCapstoneSubmission,
@@ -42,9 +43,5 @@ export function loadLocalRoleTracksDb(): RoleTracksLocalDb {
 }
 
 export function saveLocalRoleTracksDb(next: RoleTracksLocalDb): void {
-  const dir = path.dirname(ROLE_TRACKS_DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  fs.writeFileSync(ROLE_TRACKS_DB_PATH, JSON.stringify(next, null, 2), 'utf8');
+  writeJsonAtomicSync(ROLE_TRACKS_DB_PATH, next);
 }

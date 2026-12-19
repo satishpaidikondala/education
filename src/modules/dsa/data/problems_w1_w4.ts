@@ -6,7 +6,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
   // WEEK 1: Complexity & Foundations (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w1-01',
+    problem_id: 'dsa-fnd-01',
     week_number: 1,
     title: 'Two Sum',
     difficulty: 'Easy',
@@ -14,7 +14,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: true,
     pattern_tag: 'Hashing & Complement Lookup',
     pattern_trigger: 'Unsorted array + find pair summing to target -> Store value -> index in HashMap and check (target - x).',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'hashing_map',
     concept_summary: 'Trade O(N) extra hash space to turn an O(N^2) nested pair scan into a single O(N) pass.',
     description: 'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target. You may assume each input has exactly one solution, and you may not use the same element twice.',
     constraints: ['2 <= nums.length <= 10^4', '-10^9 <= nums[i] <= 10^9', 'Only one valid answer exists.'],
@@ -67,7 +67,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-02',
+    problem_id: 'dsa-fnd-02',
     week_number: 1,
     title: 'Single Number',
     difficulty: 'Easy',
@@ -75,7 +75,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: true,
     pattern_tag: 'Bit Manipulation (XOR)',
     pattern_trigger: 'Every element appears twice except one + O(1) space required -> XOR all elements together.',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'bit_xor',
     concept_summary: 'XOR is associative, commutative, and self-cancelling: a ^ a = 0 and a ^ 0 = a.',
     description: 'Given a non-empty array of integers nums, every element appears twice except for one. Find that single one in linear runtime and constant extra space.',
     constraints: ['1 <= nums.length <= 3 * 10^4', '-3 * 10^4 <= nums[i] <= 3 * 10^4'],
@@ -112,7 +112,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-03',
+    problem_id: 'dsa-fnd-03',
     week_number: 1,
     title: 'Contains Duplicate',
     difficulty: 'Easy',
@@ -120,7 +120,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: false,
     pattern_tag: 'Hashing & Frequency Maps',
     pattern_trigger: 'Check if any value repeats in unsorted array -> Insert into HashSet and detect collision.',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'hashing_map',
     concept_summary: 'HashSet membership checks run in O(1) average time, eliminating O(N log N) sorting overhead.',
     description: 'Given an integer array nums, return true if any value appears at least twice in the array, and return false if every element is distinct.',
     constraints: ['1 <= nums.length <= 10^5', '-10^9 <= nums[i] <= 10^9'],
@@ -152,7 +152,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-04',
+    problem_id: 'dsa-fnd-04',
     week_number: 1,
     title: 'Valid Anagram',
     difficulty: 'Easy',
@@ -160,7 +160,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: true,
     pattern_tag: 'Frequency Array (26 Chars)',
     pattern_trigger: 'Permutations / same character counts over lowercase English letters -> Fixed int[26] balance array.',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'hashing_map',
     concept_summary: 'A fixed 26-bucket array gives O(1) space complexity without HashMap boxing overhead.',
     description: 'Given two strings s and t, return true if t is an anagram of s, and false otherwise.',
     constraints: ['1 <= s.length, t.length <= 5 * 10^4', 's and t consist of lowercase English letters.'],
@@ -195,7 +195,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-05',
+    problem_id: 'dsa-fnd-05',
     week_number: 1,
     title: 'Missing Number',
     difficulty: 'Easy',
@@ -203,7 +203,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: false,
     pattern_tag: 'Math / Bit Manipulation (XOR)',
     pattern_trigger: 'Distinct integers in range [0, n] with one missing -> XOR indices 0..n with values or use Gauss sum.',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'bit_xor',
     concept_summary: 'XOR avoids potential integer overflow that Gauss sum n*(n+1)/2 can hit in 32-bit ints when n is large.',
     description: 'Given an array nums containing n distinct numbers in the range [0, n], return the only number in the range that is missing from the array.',
     constraints: ['n == nums.length', '1 <= n <= 10^4', '0 <= nums[i] <= n'],
@@ -235,7 +235,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-06',
+    problem_id: 'dsa-fnd-06',
     week_number: 1,
     title: 'Number of 1 Bits (Hamming Weight)',
     difficulty: 'Easy',
@@ -243,7 +243,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: false,
     pattern_tag: 'Bit Manipulation (Brian Kernighan)',
     pattern_trigger: 'Count set bits -> Clear lowest set bit repeatedly using n & (n - 1).',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'bit_xor',
     concept_summary: 'n & (n - 1) drops the rightmost 1-bit in O(number of set bits) iterations instead of 32 fixed shifts.',
     description: 'Write a function that takes a positive integer n and returns the number of set bits (1s) in its binary representation.',
     constraints: ['1 <= n <= 2^31 - 1'],
@@ -275,7 +275,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-07',
+    problem_id: 'dsa-fnd-07',
     week_number: 1,
     title: 'Power of Two',
     difficulty: 'Easy',
@@ -311,7 +311,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-08',
+    problem_id: 'dsa-fnd-08',
     week_number: 1,
     title: 'Fibonacci Number (Recursion vs DP Intro)',
     difficulty: 'Easy',
@@ -351,7 +351,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-09',
+    problem_id: 'dsa-fnd-09',
     week_number: 1,
     title: 'Greatest Common Divisor (Euclidean)',
     difficulty: 'Easy',
@@ -390,7 +390,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-10',
+    problem_id: 'dsa-fnd-10',
     week_number: 1,
     title: 'Group Anagrams',
     difficulty: 'Medium',
@@ -398,7 +398,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: true,
     pattern_tag: 'Hashing & Canonical Keys',
     pattern_trigger: 'Partition strings by equivalence class -> Map canonical frequency signature or sorted string -> list.',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'hashing_map',
     concept_summary: 'Choosing a 26-count tuple key gives O(N * K) time instead of O(N * K log K) per-word sorting.',
     description: 'Given an array of strings strs, group the anagrams together. Return the groups in any order (for deterministic test comparison, sort each group and sort groups by first element).',
     constraints: ['1 <= strs.length <= 10^4', '0 <= strs[i].length <= 100'],
@@ -436,7 +436,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
   },
   // Week 1 Stretch (5)
   {
-    problem_id: 'dsa-w1-11',
+    problem_id: 'dsa-fnd-11',
     week_number: 1,
     title: 'Counting Bits (0 to N)',
     difficulty: 'Easy',
@@ -466,7 +466,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-12',
+    problem_id: 'dsa-fnd-12',
     week_number: 1,
     title: 'Fast Exponentiation (Pow(x, n))',
     difficulty: 'Medium',
@@ -483,7 +483,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N)', space: 'O(1)', summary: 'Multiply x by itself n times (TLEs for 2^31).' },
       better: { time: 'O(log N)', space: 'O(log N)', summary: 'Recursive divide-and-conquer half = pow(x, n/2).' },
-      optimal: { time: 'O(log N)', space: 'O(1)', summary: 'Iterative binary exponentiation over bits of |n|.' },
+      optimal: {
+        time: 'O(log N)',
+        space: 'O(1)',
+        summary: 'Iterative binary exponentiation over bits of |n|.',
+        python: `def myPow(x, n):\n    if n < 0:\n        x = 1.0 / x\n        n = -n\n    ans = 1.0\n    while n > 0:\n        if n & 1:\n            ans *= x\n        x *= x\n        n >>= 1\n    return ans`,
+      },
     },
     company_tags: ['Amazon', 'Facebook', 'Bloomberg', 'Adobe'],
     interview_followup: 'How do you handle INT_MIN (-2^31) overflow in C++/Java when negating n?',
@@ -499,7 +504,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-13',
+    problem_id: 'dsa-fnd-13',
     week_number: 1,
     title: 'Longest Consecutive Sequence',
     difficulty: 'Medium',
@@ -507,7 +512,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: true,
     pattern_tag: 'Hashing (Sequence Start Detection)',
     pattern_trigger: 'Unsorted array + O(N) consecutive run -> Put all nums in HashSet; only expand forward from x if (x - 1) is NOT in set.',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'hashing_map',
     concept_summary: 'Checking !(x - 1 in set) ensures each number is visited in the inner while loop at most once across the entire run.',
     description: 'Given an unsorted array of integers nums, return the length of the longest consecutive elements sequence in O(N) time.',
     constraints: ['0 <= nums.length <= 10^5', '-10^9 <= nums[i] <= 10^9'],
@@ -520,7 +525,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N^3)', space: 'O(1)', summary: 'For each element linearly scan for x+1, x+2...' },
       better: { time: 'O(N log N)', space: 'O(1)', summary: 'Sort array and count adjacent +1 runs (skipping duplicates).' },
-      optimal: { time: 'O(N)', space: 'O(N)', summary: 'HashSet + only start counting from sequence heads (x-1 missing).' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(N)',
+        summary: 'HashSet + only start counting from sequence heads (x-1 missing).',
+        python: `def longestConsecutive(nums):\n    num_set = set(nums)\n    best = 0\n    for x in num_set:\n        if x - 1 not in num_set:\n            cur = x\n            while cur + 1 in num_set:\n                cur += 1\n            best = max(best, cur - x + 1)\n    return best`,
+      },
     },
     company_tags: ['Google', 'Amazon', 'Microsoft', 'DE Shaw'],
     interview_followup: 'Why is this O(N) despite having a nested while loop inside a for loop?',
@@ -533,7 +543,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-14',
+    problem_id: 'dsa-fnd-14',
     week_number: 1,
     title: 'Reverse Bits (32-bit Unsigned)',
     difficulty: 'Easy',
@@ -541,7 +551,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: false,
     pattern_tag: 'Bit Manipulation',
     pattern_trigger: 'Reverse bit order -> Shift result left, extract LSB of n, shift n right 32 times.',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'bit_xor',
     concept_summary: 'Builds the mirrored 32-bit integer bit by bit with bitwise OR and shifts.',
     description: 'Reverse bits of a given 32-bit unsigned integer n.',
     constraints: ['n is a 32-bit unsigned integer'],
@@ -562,7 +572,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-15',
+    problem_id: 'dsa-fnd-15',
     week_number: 1,
     title: 'Count Primes (Sieve of Eratosthenes)',
     difficulty: 'Medium',
@@ -592,7 +602,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-16',
+    problem_id: 'dsa-fnd-16',
     week_number: 1,
     title: 'Palindrome Number',
     difficulty: 'Easy',
@@ -636,7 +646,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-17',
+    problem_id: 'dsa-fnd-17',
     week_number: 1,
     title: 'Valid Sudoku',
     difficulty: 'Medium',
@@ -708,7 +718,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-18',
+    problem_id: 'dsa-fnd-18',
     week_number: 1,
     title: 'Single Number II (Appears Once vs Thrice)',
     difficulty: 'Medium',
@@ -716,7 +726,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: false,
     pattern_tag: 'Bitwise Modulo-3 Counting',
     pattern_trigger: 'Every element appears 3 times except one + O(1) space -> Sum bit i across all nums mod 3 (or ones/twos state machine).',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'bit_xor',
     concept_summary: 'Each bit position is independent: modulo 3 cancels triples cleanly in O(32 * N) = O(N) time and O(1) space.',
     description: 'Given an integer array nums where every element appears three times except for one, which appears exactly once, find the single element in O(N) time and O(1) space.',
     constraints: ['1 <= nums.length <= 3 * 10^4', '-2^31 <= nums[i] <= 2^31 - 1'],
@@ -747,7 +757,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-19',
+    problem_id: 'dsa-fnd-19',
     week_number: 1,
     title: 'Ransom Note',
     difficulty: 'Easy',
@@ -755,7 +765,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: false,
     pattern_tag: 'Frequency Array (26 Chars)',
     pattern_trigger: 'Can string A be built from multiset of chars in string B? -> Count magazine chars in int[26] and decrement for ransomNote.',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'hashing_map',
     concept_summary: 'Early false return when any required character count drops below 0.',
     description: 'Given two strings ransomNote and magazine, return true if ransomNote can be constructed using letters from magazine (each letter used at most once).',
     constraints: ['1 <= ransomNote.length, magazine.length <= 10^5'],
@@ -792,7 +802,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w1-20',
+    problem_id: 'dsa-fnd-20',
     week_number: 1,
     title: 'Roman to Integer',
     difficulty: 'Easy',
@@ -838,7 +848,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
   // WEEK 2: Arrays & Two Pointers (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w2-01',
+    problem_id: 'dsa-arr-01',
     week_number: 2,
     title: "Maximum Subarray (Kadane's Algorithm)",
     difficulty: 'Medium',
@@ -881,7 +891,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-02',
+    problem_id: 'dsa-arr-02',
     week_number: 2,
     title: 'Sort Colors (Dutch National Flag)',
     difficulty: 'Medium',
@@ -920,7 +930,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-03',
+    problem_id: 'dsa-arr-03',
     week_number: 2,
     title: 'Two Sum II (Sorted Input)',
     difficulty: 'Medium',
@@ -958,7 +968,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-04',
+    problem_id: 'dsa-arr-04',
     week_number: 2,
     title: '3Sum',
     difficulty: 'Medium',
@@ -997,7 +1007,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-05',
+    problem_id: 'dsa-arr-05',
     week_number: 2,
     title: 'Container With Most Water',
     difficulty: 'Medium',
@@ -1036,7 +1046,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-06',
+    problem_id: 'dsa-arr-06',
     week_number: 2,
     title: 'Subarray Sum Equals K',
     difficulty: 'Medium',
@@ -1044,7 +1054,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     is_last_minute_100: true,
     pattern_tag: 'Prefix Sum + HashMap',
     pattern_trigger: 'Count subarrays summing to K with negative numbers -> Store prefixSum frequencies; add freq[curSum - k].',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'hashing_map',
     concept_summary: 'Sliding window fails when negatives exist; Prefix Sum + HashMap handles arbitrary negatives in O(N).',
     description: 'Given an array of integers nums and an integer k, return the total number of continuous subarrays whose sum equals to k.',
     constraints: ['1 <= nums.length <= 2 * 10^4', '-1000 <= nums[i] <= 1000'],
@@ -1078,7 +1088,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-07',
+    problem_id: 'dsa-arr-07',
     week_number: 2,
     title: 'Move Zeroes',
     difficulty: 'Easy',
@@ -1113,7 +1123,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-08',
+    problem_id: 'dsa-arr-08',
     week_number: 2,
     title: 'Best Time to Buy and Sell Stock',
     difficulty: 'Easy',
@@ -1148,7 +1158,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-09',
+    problem_id: 'dsa-arr-09',
     week_number: 2,
     title: 'Product of Array Except Self',
     difficulty: 'Medium',
@@ -1183,7 +1193,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-10',
+    problem_id: 'dsa-arr-10',
     week_number: 2,
     title: 'Rotate Array by K Steps',
     difficulty: 'Medium',
@@ -1217,7 +1227,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
   },
   // Week 2 Stretch (5)
   {
-    problem_id: 'dsa-w2-11',
+    problem_id: 'dsa-arr-11',
     week_number: 2,
     title: 'Trapping Rain Water',
     difficulty: 'Hard',
@@ -1234,7 +1244,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N^2)', space: 'O(1)', summary: 'Scan left and right max for every bar i.' },
       better: { time: 'O(N)', space: 'O(N)', summary: 'Precompute prefixMax[] and suffixMax[] arrays.' },
-      optimal: { time: 'O(N)', space: 'O(1)', summary: 'Two pointers converging with running leftMax and rightMax.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Two pointers converging with running leftMax and rightMax.',
+        python: `def trap(height):\n    l, r = 0, len(height) - 1\n    left_max = right_max = water = 0\n    while l < r:\n        if height[l] <= height[r]:\n            left_max = max(left_max, height[l])\n            water += left_max - height[l]\n            l += 1\n        else:\n            right_max = max(right_max, height[r])\n            water += right_max - height[r]\n            r -= 1\n    return water`,
+      },
     },
     company_tags: ['Amazon', 'Google', 'Goldman Sachs', 'Flipkart', 'Adobe'],
     interview_followup: 'How do you compute trapped water in a 2D height matrix?',
@@ -1247,7 +1262,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-12',
+    problem_id: 'dsa-arr-12',
     week_number: 2,
     title: 'Next Permutation',
     difficulty: 'Medium',
@@ -1264,7 +1279,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N!)', space: 'O(N)', summary: 'Generate all permutations and find next.' },
       better: { time: 'O(N log N)', space: 'O(1)', summary: 'Find pivot and sort suffix.' },
-      optimal: { time: 'O(N)', space: 'O(1)', summary: 'Find pivot, swap with smallest suffix greater element, reverse suffix.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Find pivot, swap with smallest suffix greater element, reverse suffix.',
+        python: `def nextPermutation(nums):\n    i = len(nums) - 2\n    while i >= 0 and nums[i] >= nums[i + 1]:\n        i -= 1\n    if i >= 0:\n        j = len(nums) - 1\n        while nums[j] <= nums[i]:\n            j -= 1\n        nums[i], nums[j] = nums[j], nums[i]\n    nums[i + 1:] = reversed(nums[i + 1:])\n    return nums`,
+      },
     },
     company_tags: ['Google', 'Amazon', 'Microsoft', 'DE Shaw'],
     interview_followup: 'How do you find the K-th permutation directly without iterating K times?',
@@ -1277,7 +1297,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-13',
+    problem_id: 'dsa-arr-13',
     week_number: 2,
     title: 'Majority Element (Boyer-Moore Voting)',
     difficulty: 'Easy',
@@ -1294,7 +1314,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N^2)', space: 'O(1)', summary: 'Count occurrences of each element.' },
       better: { time: 'O(N)', space: 'O(N)', summary: 'HashMap frequency counter.' },
-      optimal: { time: 'O(N)', space: 'O(1)', summary: 'Boyer-Moore voting algorithm.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Boyer-Moore voting algorithm.',
+        python: `def majorityElement(nums):\n    cand, count = 0, 0\n    for x in nums:\n        if count == 0:\n            cand = x\n        count += 1 if x == cand else -1\n    return cand`,
+      },
     },
     company_tags: ['Amazon', 'Microsoft', 'Adobe', 'TCS'],
     interview_followup: 'How do you generalize Boyer-Moore to find elements appearing > N/3 times?',
@@ -1306,7 +1331,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-14',
+    problem_id: 'dsa-arr-14',
     week_number: 2,
     title: '4Sum',
     difficulty: 'Medium',
@@ -1338,7 +1363,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-15',
+    problem_id: 'dsa-arr-15',
     week_number: 2,
     title: 'Maximum Product Subarray',
     difficulty: 'Medium',
@@ -1355,7 +1380,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N^2)', space: 'O(1)', summary: 'Compute all subarray products.' },
       better: { time: 'O(N)', space: 'O(1)', summary: 'Prefix and suffix product passes resetting on 0.' },
-      optimal: { time: 'O(N)', space: 'O(1)', summary: 'Track rolling curMax and curMin at each element.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Track rolling curMax and curMin at each element.',
+        python: `def maxProduct(nums):\n    cur_max = cur_min = ans = nums[0]\n    for x in nums[1:]:\n        cands = (x, x * cur_max, x * cur_min)\n        cur_max = max(cands)\n        cur_min = min(cands)\n        ans = max(ans, cur_max)\n    return ans`,
+      },
     },
     company_tags: ['Amazon', 'LinkedIn', 'Google', 'Morgan Stanley'],
     interview_followup: 'Why do prefix and suffix product passes also solve this problem?',
@@ -1368,7 +1398,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-16',
+    problem_id: 'dsa-arr-16',
     week_number: 2,
     title: 'Merge Sorted Array (In-Place Reverse Merge)',
     difficulty: 'Easy',
@@ -1412,7 +1442,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-17',
+    problem_id: 'dsa-arr-17',
     week_number: 2,
     title: 'Remove Duplicates from Sorted Array',
     difficulty: 'Easy',
@@ -1451,7 +1481,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-18',
+    problem_id: 'dsa-arr-18',
     week_number: 2,
     title: 'Squares of a Sorted Array',
     difficulty: 'Easy',
@@ -1490,7 +1520,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-19',
+    problem_id: 'dsa-arr-19',
     week_number: 2,
     title: 'Best Time to Buy and Sell Stock II',
     difficulty: 'Medium',
@@ -1529,7 +1559,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w2-20',
+    problem_id: 'dsa-arr-20',
     week_number: 2,
     title: 'Contiguous Array (Equal 0s and 1s)',
     difficulty: 'Medium',
@@ -1572,7 +1602,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
   // WEEK 3: Sliding Window & Strings (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-sw-01',
+    problem_id: 'dsa-str-01',
     week_number: 3,
     title: 'Longest Substring Without Repeating Characters',
     difficulty: 'Medium',
@@ -1636,7 +1666,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-02',
+    problem_id: 'dsa-str-02',
     week_number: 3,
     title: 'Maximum Average Subarray I (Fixed Window)',
     difficulty: 'Easy',
@@ -1669,7 +1699,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-03',
+    problem_id: 'dsa-str-03',
     week_number: 3,
     title: 'Longest Repeating Character Replacement',
     difficulty: 'Medium',
@@ -1690,7 +1720,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N^2)', space: 'O(1)', summary: 'Check every substring frequency.' },
       better: { time: 'O(26 * N)', space: 'O(1)', summary: 'Recompute max of 26 counts on shrink.' },
-      optimal: { time: 'O(N)', space: 'O(1)', summary: 'Keep monotonic maxFreq across single O(N) window pass.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Keep monotonic maxFreq across single O(N) window pass.',
+        python: `def characterReplacement(s, k):\n    freq = {}\n    left = max_freq = best = 0\n    for right, ch in enumerate(s):\n        freq[ch] = freq.get(ch, 0) + 1\n        max_freq = max(max_freq, freq[ch])\n        while (right - left + 1) - max_freq > k:\n            freq[s[left]] -= 1\n            left += 1\n        best = max(best, right - left + 1)\n    return best`,
+      },
     },
     company_tags: ['Google', 'Amazon', 'Uber', 'Microsoft'],
     interview_followup: 'Why is it safe not to recompute maxFreq when shrinking left?',
@@ -1706,7 +1741,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-04',
+    problem_id: 'dsa-str-04',
     week_number: 3,
     title: 'Permutation in String',
     difficulty: 'Medium',
@@ -1723,7 +1758,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N1!)', space: 'O(N1)', summary: 'Generate permutations of s1 and search.' },
       better: { time: 'O(26 * N2)', space: 'O(1)', summary: 'Compare 26-element arrays at each window step.' },
-      optimal: { time: 'O(N1 + N2)', space: 'O(1)', summary: 'Track exact match count across 26 characters.' },
+      optimal: {
+        time: 'O(N1 + N2)',
+        space: 'O(1)',
+        summary: 'Track exact match count across 26 characters.',
+        python: `def checkInclusion(s1, s2):\n    if len(s1) > len(s2):\n        return False\n    need, win = [0] * 26, [0] * 26\n    for c in s1:\n        need[ord(c) - 97] += 1\n    for i, c in enumerate(s2):\n        win[ord(c) - 97] += 1\n        if i >= len(s1):\n            win[ord(s2[i - len(s1)]) - 97] -= 1\n        if win == need:\n            return True\n    return False`,
+      },
     },
     company_tags: ['Microsoft', 'Amazon', 'Oracle', 'Paytm'],
     interview_followup: 'How do you return ALL start indices of anagrams (Find All Anagrams)?',
@@ -1739,7 +1779,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-05',
+    problem_id: 'dsa-str-05',
     week_number: 3,
     title: 'Minimum Size Subarray Sum',
     difficulty: 'Medium',
@@ -1756,7 +1796,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N^2)', space: 'O(1)', summary: 'Check every subarray start and end.' },
       better: { time: 'O(N log N)', space: 'O(N)', summary: 'Prefix sums + binary search for each i.' },
-      optimal: { time: 'O(N)', space: 'O(1)', summary: 'Two pointers sliding window.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Two pointers sliding window.',
+        python: `def minSubArrayLen(target, nums):\n    left = cur = 0\n    best = float('inf')\n    for right, x in enumerate(nums):\n        cur += x\n        while cur >= target:\n            best = min(best, right - left + 1)\n            cur -= nums[left]\n            left += 1\n    return 0 if best == float('inf') else best`,
+      },
     },
     company_tags: ['Goldman Sachs', 'Amazon', 'Facebook'],
     interview_followup: 'How do you solve Shortest Subarray with Sum >= K if negative numbers ARE allowed?',
@@ -1772,7 +1817,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-06',
+    problem_id: 'dsa-str-06',
     week_number: 3,
     title: 'Valid Palindrome',
     difficulty: 'Easy',
@@ -1802,7 +1847,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-07',
+    problem_id: 'dsa-str-07',
     week_number: 3,
     title: 'Max Consecutive Ones III',
     difficulty: 'Medium',
@@ -1819,7 +1864,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N^2)', space: 'O(1)', summary: 'Scan all subarrays counting zeros.' },
       better: { time: 'O(2N)', space: 'O(1)', summary: 'Shrinking while loop when zeros > k.' },
-      optimal: { time: 'O(N)', space: 'O(1)', summary: 'Non-shrinking window keeping max span.' },
+      optimal: {
+        time: 'O(N)',
+        space: 'O(1)',
+        summary: 'Non-shrinking window keeping max span.',
+        python: `def longestOnes(nums, k):\n    left = zeros = best = 0\n    for right, x in enumerate(nums):\n        if x == 0:\n            zeros += 1\n        while zeros > k:\n            if nums[left] == 0:\n                zeros -= 1\n            left += 1\n        best = max(best, right - left + 1)\n    return best`,
+      },
     },
     company_tags: ['Google', 'Amazon', 'Facebook', 'Swiggy'],
     interview_followup: 'What if the input is an infinite stream of bits?',
@@ -1834,7 +1884,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-08',
+    problem_id: 'dsa-str-08',
     week_number: 3,
     title: 'Longest Palindromic Substring',
     difficulty: 'Medium',
@@ -1851,7 +1901,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N^3)', space: 'O(1)', summary: 'Test every substring for palindrome.' },
       better: { time: 'O(N^2)', space: 'O(N^2)', summary: '2D DP table dp[i][j].' },
-      optimal: { time: 'O(N^2)', space: 'O(1)', summary: 'Expand around 2N-1 centers (Manacher achieves O(N)).' },
+      optimal: {
+        time: 'O(N^2)',
+        space: 'O(1)',
+        summary: 'Expand around 2N-1 centers (Manacher achieves O(N)).',
+        python: `def longestPalindrome(s):\n    best = ""\n    def expand(l, r):\n        while l >= 0 and r < len(s) and s[l] == s[r]:\n            l -= 1\n            r += 1\n        return s[l + 1:r]\n    for i in range(len(s)):\n        p1 = expand(i, i)\n        p2 = expand(i, i + 1)\n        cand = p1 if len(p1) >= len(p2) else p2\n        if len(cand) > len(best):\n            best = cand\n    return best`,
+      },
     },
     company_tags: ['Amazon', 'Microsoft', 'Adobe', 'Cisco'],
     interview_followup: 'How does Manacher algorithm solve this in O(N) time?',
@@ -1864,7 +1919,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-09',
+    problem_id: 'dsa-str-09',
     week_number: 3,
     title: 'Fruit Into Baskets (At Most 2 Distinct)',
     difficulty: 'Medium',
@@ -1894,7 +1949,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-10',
+    problem_id: 'dsa-str-10',
     week_number: 3,
     title: 'Longest Common Prefix',
     difficulty: 'Easy',
@@ -1925,7 +1980,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
   },
   // Week 3 Stretch (5)
   {
-    problem_id: 'dsa-w3-11',
+    problem_id: 'dsa-str-11',
     week_number: 3,
     title: 'Minimum Window Substring',
     difficulty: 'Hard',
@@ -1946,7 +2001,12 @@ const RAW_W1_W4: CompactProblemInput[] = [
     approaches: {
       brute: { time: 'O(N^2)', space: 'O(1)', summary: 'Check all substrings against target counts.' },
       better: { time: 'O(N * |Σ|)', space: 'O(|Σ|)', summary: 'Verify all 128 chars on every step.' },
-      optimal: { time: 'O(N + M)', space: 'O(|Σ|)', summary: 'Single-pass window tracking formed == required.' },
+      optimal: {
+        time: 'O(N + M)',
+        space: 'O(|Σ|)',
+        summary: 'Single-pass window tracking formed == required.',
+        python: `def minWindow(s, t):\n    if not t or not s:\n        return ""\n    need = {}\n    for c in t:\n        need[c] = need.get(c, 0) + 1\n    have, required = {}, len(need)\n    formed = left = 0\n    best = (float('inf'), 0, 0)\n    for right, c in enumerate(s):\n        have[c] = have.get(c, 0) + 1\n        if c in need and have[c] == need[c]:\n            formed += 1\n        while left <= right and formed == required:\n            if right - left + 1 < best[0]:\n                best = (right - left + 1, left, right)\n            out = s[left]\n            have[out] -= 1\n            if out in need and have[out] < need[out]:\n                formed -= 1\n            left += 1\n    return "" if best[0] == float('inf') else s[best[1]:best[2] + 1]`,
+      },
     },
     company_tags: ['Facebook', 'Amazon', 'Google', 'Uber', 'Airbnb'],
     interview_followup: 'How do you optimize if s is huge and t is tiny (filtered s)?',
@@ -1962,7 +2022,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-12',
+    problem_id: 'dsa-str-12',
     week_number: 3,
     title: 'Find All Anagrams in a String',
     difficulty: 'Medium',
@@ -1994,7 +2054,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-13',
+    problem_id: 'dsa-str-13',
     week_number: 3,
     title: 'Sliding Window Maximum',
     difficulty: 'Hard',
@@ -2026,7 +2086,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-14',
+    problem_id: 'dsa-str-14',
     week_number: 3,
     title: 'Subarrays with K Different Integers',
     difficulty: 'Hard',
@@ -2058,7 +2118,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-15',
+    problem_id: 'dsa-str-15',
     week_number: 3,
     title: 'String Compression (In-Place)',
     difficulty: 'Medium',
@@ -2087,7 +2147,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-16',
+    problem_id: 'dsa-str-16',
     week_number: 3,
     title: 'Reverse Words in a String',
     difficulty: 'Medium',
@@ -2126,7 +2186,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-17',
+    problem_id: 'dsa-str-17',
     week_number: 3,
     title: 'Isomorphic Strings',
     difficulty: 'Easy',
@@ -2171,7 +2231,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-18',
+    problem_id: 'dsa-str-18',
     week_number: 3,
     title: 'Longest Substring with At Most K Distinct Characters',
     difficulty: 'Medium',
@@ -2213,7 +2273,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-19',
+    problem_id: 'dsa-str-19',
     week_number: 3,
     title: 'Count Number of Nice Subarrays',
     difficulty: 'Medium',
@@ -2255,7 +2315,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w3-20',
+    problem_id: 'dsa-str-20',
     week_number: 3,
     title: 'Palindromic Substrings (Count All)',
     difficulty: 'Medium',
@@ -2301,7 +2361,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
   // WEEK 4: Binary Search Mastery (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w4-01',
+    problem_id: 'dsa-bs-01',
     week_number: 4,
     title: 'Binary Search (Standard)',
     difficulty: 'Easy',
@@ -2344,7 +2404,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-02',
+    problem_id: 'dsa-bs-02',
     week_number: 4,
     title: 'Find First and Last Position of Element',
     difficulty: 'Medium',
@@ -2381,7 +2441,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-03',
+    problem_id: 'dsa-bs-03',
     week_number: 4,
     title: 'Search in Rotated Sorted Array',
     difficulty: 'Medium',
@@ -2423,7 +2483,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-04',
+    problem_id: 'dsa-bs-04',
     week_number: 4,
     title: 'Find Minimum in Rotated Sorted Array',
     difficulty: 'Medium',
@@ -2453,7 +2513,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-05',
+    problem_id: 'dsa-bs-05',
     week_number: 4,
     title: 'Koko Eating Bananas',
     difficulty: 'Medium',
@@ -2495,7 +2555,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-06',
+    problem_id: 'dsa-bs-06',
     week_number: 4,
     title: 'Capacity To Ship Packages Within D Days',
     difficulty: 'Medium',
@@ -2527,7 +2587,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-07',
+    problem_id: 'dsa-bs-07',
     week_number: 4,
     title: 'Search a 2D Matrix',
     difficulty: 'Medium',
@@ -2560,7 +2620,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-08',
+    problem_id: 'dsa-bs-08',
     week_number: 4,
     title: 'Find Peak Element',
     difficulty: 'Medium',
@@ -2589,7 +2649,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-09',
+    problem_id: 'dsa-bs-09',
     week_number: 4,
     title: 'Sqrt(x) (Integer Square Root)',
     difficulty: 'Easy',
@@ -2619,7 +2679,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-10',
+    problem_id: 'dsa-bs-10',
     week_number: 4,
     title: 'Single Element in a Sorted Array',
     difficulty: 'Medium',
@@ -2649,7 +2709,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
   },
   // Week 4 Stretch (5)
   {
-    problem_id: 'dsa-w4-11',
+    problem_id: 'dsa-bs-11',
     week_number: 4,
     title: 'Aggressive Cows (Maximize Min Distance)',
     difficulty: 'Medium',
@@ -2681,7 +2741,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-12',
+    problem_id: 'dsa-bs-12',
     week_number: 4,
     title: 'Median of Two Sorted Arrays',
     difficulty: 'Hard',
@@ -2714,7 +2774,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-13',
+    problem_id: 'dsa-bs-13',
     week_number: 4,
     title: 'Split Array Largest Sum',
     difficulty: 'Hard',
@@ -2746,7 +2806,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-14',
+    problem_id: 'dsa-bs-14',
     week_number: 4,
     title: 'Search in Rotated Sorted Array II (Duplicates)',
     difficulty: 'Medium',
@@ -2779,7 +2839,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-15',
+    problem_id: 'dsa-bs-15',
     week_number: 4,
     title: 'Minimum Days to Make M Bouquets',
     difficulty: 'Medium',
@@ -2813,7 +2873,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-16',
+    problem_id: 'dsa-bs-16',
     week_number: 4,
     title: 'Search Insert Position',
     difficulty: 'Easy',
@@ -2858,7 +2918,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-17',
+    problem_id: 'dsa-bs-17',
     week_number: 4,
     title: 'Search a 2D Matrix II (Staircase Search)',
     difficulty: 'Medium',
@@ -2900,7 +2960,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-18',
+    problem_id: 'dsa-bs-18',
     week_number: 4,
     title: 'Find K Closest Elements',
     difficulty: 'Medium',
@@ -2943,7 +3003,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-19',
+    problem_id: 'dsa-bs-19',
     week_number: 4,
     title: 'Successful Pairs of Spells and Potions',
     difficulty: 'Medium',
@@ -2986,7 +3046,7 @@ const RAW_W1_W4: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w4-20',
+    problem_id: 'dsa-bs-20',
     week_number: 4,
     title: 'Allocate Minimum Number of Pages',
     difficulty: 'Hard',

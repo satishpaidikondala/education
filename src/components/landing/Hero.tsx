@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 
 const QUICK_PROOFS = [
-  '180+ Curated DSA Problems',
+  '240 Curated DSA Problems',
   '5-Check GitHub Capstone Audit',
   '75-Min Locked Placement Mocks',
 ] as const;
@@ -52,7 +52,7 @@ export function Hero() {
           <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
             Stop juggling disconnected sheets and tutorial repos. Master{' '}
             <span className="font-semibold text-slate-900 dark:text-white">
-              180+ curated DSA problems
+              240 curated DSA problems
             </span>
             , pass{' '}
             <span className="font-semibold text-slate-900 dark:text-white">
@@ -71,10 +71,10 @@ export function Hero() {
 
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
             <Link
-              href="/login"
+              href="/signup"
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:-translate-y-0.5 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
             >
-              <span>Start Free Diagnostic</span>
+              <span>Get Started Free</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
 

@@ -3,9 +3,17 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
 
+const ALLOWED_AUDIO_MIME_TYPES = new Set(['audio/webm', 'audio/mp4', 'audio/m4a']);
+
 const presignSchema = z.object({
   promptId: z.string().min(1),
-  contentType: z.string().default('audio/webm'),
+  contentType: z
+    .string()
+    .default('audio/webm')
+    .transform((val) => val.split(';')[0]?.trim().toLowerCase() ?? 'audio/webm')
+    .refine((val) => ALLOWED_AUDIO_MIME_TYPES.has(val), {
+      message: 'Only audio/webm and audio/mp4 recordings are allowed.',
+    }),
 });
 
 function createR2PresignedPutUrl(params: {

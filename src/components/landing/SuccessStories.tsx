@@ -20,7 +20,7 @@ const STORIES: readonly StudentStory[] = [
     company: 'Razorpay',
     metrics: '198/240 DSA Solved • 94% Mock Score',
     quote:
-      'I kept abandoning random DSA sheets in Week 2. Watching my 12-week daily IST streak climb and grinding the 180+ problem track took me from struggling on basic arrays to clearing all three Razorpay technical rounds.',
+      'I kept abandoning random DSA sheets in Week 2. Watching my 12-week daily IST streak climb and grinding the 240-problem track took me from struggling on basic arrays to clearing all three technical rounds.',
     accentBg:
       'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-400/30',
   },
@@ -44,7 +44,7 @@ const STORIES: readonly StudentStory[] = [
     company: 'Deloitte',
     metrics: '92% Locked Mock • STAR HR Ready',
     quote:
-      'Coming from Electronics, campus OAs used to intimidate me. The baseline diagnostic pinned down my exact weak spots, and practicing with 75-minute locked mocks plus STAR HR scripts helped me land my first day-zero offer.',
+      'Coming from Electronics, campus OAs used to intimidate me. The speed & pattern tracker pinned down my exact weak spots, and practicing with 75-minute locked mocks plus STAR HR scripts helped me land my first day-zero offer.',
     accentBg:
       'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-400/30',
   },
@@ -60,7 +60,7 @@ export function SuccessStories() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
             <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-              Verified Student Outcomes
+              Illustrative Student Journeys (Sample Preview)
             </span>
             <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
               Built for Real Campus &amp; Off-Campus Journeys

@@ -1,6 +1,6 @@
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import { createClient } from '@/lib/supabase/server';
-import { ALL_PROBLEMS, PROBLEM_MAP } from '@/modules/dsa/data/problems';
+import { ALL_PROBLEMS, getProblemById } from '@/modules/dsa/data/problems';
 import type {
   DsaComparatorMode,
   DsaSignatureMeta,
@@ -50,7 +50,7 @@ function normalizeComparatorMode(raw?: string | null): DsaComparatorMode {
 }
 
 function mapDbRowToProblemRecord(row: DsaProblemDbRow): ProblemRecord {
-  const fallback = PROBLEM_MAP.get(row.id);
+  const fallback = getProblemById(row.id);
 
   const hintsArr = Array.isArray(row.hints) ? row.hints.map(String) : [];
   const hints: [string, string, string] = [
@@ -89,7 +89,7 @@ function mapDbRowToProblemRecord(row: DsaProblemDbRow): ProblemRecord {
     java: starterFromRow.java || fallback?.starter_code.java || `class Solution {\n}\n`,
   };
 
-  const approaches =
+  const rawApproaches =
     row.approaches &&
     typeof row.approaches === 'object' &&
     'brute' in (row.approaches as Record<string, unknown>) &&
@@ -115,6 +115,26 @@ function mapDbRowToProblemRecord(row: DsaProblemDbRow): ProblemRecord {
             code: { cpp: starter_code.cpp, java: starter_code.java, python: starter_code.python },
           },
         };
+
+  const mergeTier = (tier: 'brute' | 'better' | 'optimal') => ({
+    ...(fallback?.approaches[tier] ?? {}),
+    ...(rawApproaches[tier] ?? {}),
+    approachProse: rawApproaches[tier]?.approachProse ?? fallback?.approaches[tier]?.approachProse,
+    algorithmSteps:
+      rawApproaches[tier]?.algorithmSteps ?? fallback?.approaches[tier]?.algorithmSteps,
+    timeReason: rawApproaches[tier]?.timeReason ?? fallback?.approaches[tier]?.timeReason,
+    spaceReason: rawApproaches[tier]?.spaceReason ?? fallback?.approaches[tier]?.spaceReason,
+    code: {
+      ...(fallback?.approaches[tier]?.code ?? {}),
+      ...(rawApproaches[tier]?.code ?? {}),
+    },
+  });
+
+  const approaches: ProblemRecord['approaches'] = {
+    brute: mergeTier('brute'),
+    better: mergeTier('better'),
+    optimal: mergeTier('optimal'),
+  };
 
   const constraints = row.constraints_md
     ? row.constraints_md
@@ -170,6 +190,7 @@ function mapDbRowToProblemRecord(row: DsaProblemDbRow): ProblemRecord {
     interview_variations: fallback?.interview_variations ?? [
       `Handle streaming or memory-constrained inputs for ${row.title}`,
     ],
+    faqs: fallback?.faqs,
     function_name: fnName,
     starter_code,
     test_cases: rawTestCases,
@@ -220,7 +241,7 @@ export async function getDsaProblemById(
     prob ? (includeHidden ? prob : stripHiddenTestCases(prob)) : null;
 
   if (!getSupabaseEnv().isConfigured) {
-    return sanitize(PROBLEM_MAP.get(problemId) ?? null);
+    return sanitize(getProblemById(problemId) ?? null);
   }
 
   try {
@@ -239,5 +260,5 @@ export async function getDsaProblemById(
     // fallback to static bank below
   }
 
-  return sanitize(PROBLEM_MAP.get(problemId) ?? null);
+  return sanitize(getProblemById(problemId) ?? null);
 }

@@ -9,7 +9,10 @@ import { SuccessStories } from '@/components/landing/SuccessStories';
 export const metadata: Metadata = {
   title: 'CodeVerse — Placement-Ready Engineer in 12 Weeks',
   description:
-    'Built for final-year engineering & degree students: 180+ curated DSA problems, 5-check GitHub capstone audits, 75-minute locked placement mocks, and gated hiring access.',
+    'Built for final-year engineering & degree students: 240 curated DSA problems, 5-check GitHub capstone audits, 75-minute locked placement mocks, and milestone-gated hiring access.',
+  alternates: {
+    canonical: '/',
+  },
 };
 
 export default function LandingPage() {

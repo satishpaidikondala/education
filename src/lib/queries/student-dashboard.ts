@@ -8,6 +8,16 @@ import { getAllProgress, getDashboardSummary } from '@/modules/dsa/store';
 import { getSupabaseUserProgressBundle } from '@/modules/dsa/supabaseStore';
 import { loadLocalCapstoneSubmissions } from '@/modules/placement/localSubmissions';
 import type { UserProblemProgress } from '@/shared/types';
+import { getAptitudeWorkspaceData } from './aptitude';
+import { getCommWorkspaceData } from './comm';
+import { getCoreCsWorkspaceData } from './core-cs';
+import {
+  buildCrossTrackDueQueue,
+  buildMultiTrackCards,
+  type CrossTrackDueItem,
+  type MultiTrackSummaryCard,
+} from './cross-track-summary';
+import { getRoleTracksDashboardSummary } from './role-tracks';
 
 export interface DashboardHeatmapCell {
   date: string; // YYYY-MM-DD in Asia/Kolkata
@@ -67,6 +77,8 @@ export interface StudentDashboardData {
   heatmap: DashboardHeatmapCell[];
   solved_last_30_days: number;
   capstones_verified: number;
+  due_queue?: CrossTrackDueItem[];
+  track_cards?: MultiTrackSummaryCard[];
 }
 
 const IST_FORMATTER = new Intl.DateTimeFormat('en-CA', {
@@ -382,6 +394,72 @@ export const getStudentNavbarSummary = cache(
   }
 );
 
+async function attachCrossTrackData(
+  base: StudentDashboardData,
+  dsaProgressMap: Record<string, UserProblemProgress>
+): Promise<StudentDashboardData> {
+  const [aptBundle, commBundle, coreCsBundle, roleSummary] = await Promise.all([
+    getAptitudeWorkspaceData().catch(() => null),
+    getCommWorkspaceData().catch(() => null),
+    getCoreCsWorkspaceData().catch(() => null),
+    getRoleTracksDashboardSummary(base.profile.target_role).catch(() => null),
+  ]);
+
+  const nowMs = Date.now();
+  const dsaDueCount = Object.values(dsaProgressMap).filter(
+    (rec) =>
+      (rec.status === 'solved_with_hint' || rec.status === 'needs_revision') &&
+      rec.next_revision_due &&
+      Date.parse(rec.next_revision_due) <= nowMs
+  ).length;
+
+  const dueQueue = buildCrossTrackDueQueue({
+    nowMs,
+    dsaProblems: ALL_PROBLEMS,
+    dsaProgress: dsaProgressMap,
+    aptitudeQuestions: aptBundle?.questions ?? [],
+    aptitudeProgress: aptBundle?.progress ?? {},
+    commSrQueue: commBundle?.srQueue ?? {},
+    coreCsProblems: coreCsBundle?.problems ?? [],
+    coreCsProgress: coreCsBundle?.progress ?? {},
+  });
+
+  const trackCards = buildMultiTrackCards({
+    dsa: {
+      solvedIndependent: base.dsa_stats.solved_independent,
+      totalProblems: base.dsa_stats.total_problems,
+      dueCount: dsaDueCount,
+      weakestPattern: base.weakest_pattern?.pattern_tag ?? null,
+    },
+    aptitude: aptBundle
+      ? {
+          fastAccurateCount: aptBundle.summary.fastAccurateCount,
+          totalQuestions: aptBundle.summary.totalQuestions,
+          accuracyPct: aptBundle.summary.accuracyPct,
+          dueRevisionsCount: aptBundle.summary.dueRevisionsCount,
+          weakestTopic: aptBundle.summary.weakestTopic?.topic ?? null,
+        }
+      : null,
+    comm: commBundle
+      ? {
+          latestCefr: commBundle.summary.latestCefr,
+          latestGse: commBundle.summary.latestGse,
+          drillsSolvedCount: commBundle.summary.drillsSolvedCount,
+          totalDrills: commBundle.summary.totalDrills,
+          dueRulesCount: commBundle.summary.dueRulesCount,
+        }
+      : null,
+    coreCs: coreCsBundle?.summary ?? null,
+    roleTrack: roleSummary,
+  });
+
+  return {
+    ...base,
+    due_queue: dueQueue,
+    track_cards: trackCards,
+  };
+}
+
 export const getStudentDashboardData = cache(
   async (): Promise<StudentDashboardData | null> => {
   if (!getSupabaseEnv().isConfigured) {
@@ -394,7 +472,7 @@ export const getStudentDashboardData = cache(
       (s) => s.status === 'verified'
     ).length;
 
-    return computeAggregateFromProgress({
+    const base = computeAggregateFromProgress({
       progressMap,
       profileMeta: {
         full_name: demo.fullName,
@@ -410,6 +488,7 @@ export const getStudentDashboardData = cache(
       },
       capstonesVerified,
     });
+    return attachCrossTrackData(base, progressMap);
   }
 
   const supabase = await createClient();
@@ -437,8 +516,9 @@ export const getStudentDashboardData = cache(
         .eq('status', 'verified'),
     ]);
 
-  return computeAggregateFromProgress({
-    progressMap: bundle?.progress ?? {},
+  const progressMap = bundle?.progress ?? {};
+  const base = computeAggregateFromProgress({
+    progressMap,
     profileMeta: {
       full_name: resolveUserDisplayName(profileRow?.full_name, user),
       email: profileRow?.email ?? user.email ?? '',
@@ -453,10 +533,11 @@ export const getStudentDashboardData = cache(
     },
     capstonesVerified: capstonesCount ?? 0,
   });
+  return attachCrossTrackData(base, progressMap);
 });
 
 export function getFirstProblemFallback() {
-  const first = PROBLEM_MAP.get('dsa-w1-01') ?? ALL_PROBLEMS[0];
+  const first = PROBLEM_MAP.get('dsa-fnd-01') ?? ALL_PROBLEMS[0];
   return {
     problem_id: first.problem_id,
     title: first.title,

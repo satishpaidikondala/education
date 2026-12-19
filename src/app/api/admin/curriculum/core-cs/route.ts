@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { recordAdminAuditLog } from '@/lib/admin/audit';
+import { resolveAdminDbClient } from '@/lib/admin/users';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
 import { getPillarIdForDomain, normalizeCoreCsDomain } from '@/modules/core-cs/data/pillars';
 import { loadLocalCoreCsDb, saveLocalCoreCsDb } from '@/modules/core-cs/store';
@@ -106,7 +108,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ upserted: normalizedItems.length, mode: 'local' });
   }
 
-  const { error } = await ctx.supabase.from('core_cs_problems').upsert(
+  const db = resolveAdminDbClient(ctx.supabase);
+  const { error } = await db.from('core_cs_problems').upsert(
     normalizedItems.map((p) => ({
       problem_id: p.problem_id,
       week_number: p.week_number,
@@ -142,6 +145,15 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await recordAdminAuditLog({
+    db,
+    actorId: ctx.userId,
+    action: 'CORE_CS_BULK_UPSERT',
+    targetTable: 'core_cs_problems',
+    targetId: normalizedItems.length === 1 ? normalizedItems[0]!.problem_id : 'bulk',
+    metadata: { count: normalizedItems.length },
+  });
 
   return NextResponse.json({ upserted: normalizedItems.length, mode: 'supabase' });
 }

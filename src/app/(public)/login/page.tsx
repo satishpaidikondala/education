@@ -1,5 +1,14 @@
+import type { Metadata } from 'next';
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import { LoginForm } from '@/components/auth/LoginForm';
+
+export const metadata: Metadata = {
+  title: 'Sign In',
+  description: 'Sign in to CodeVerse to continue your DSA, Core CS, Capstone, and placement prep.',
+  alternates: {
+    canonical: '/login',
+  },
+};
 
 export const dynamic = 'force-dynamic';
 

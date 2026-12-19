@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { DEMO_SESSION_COOKIE, parseDemoSession } from './lib/auth/demo-session';
 import { getSupabaseEnv } from './lib/supabase/env';
 import {
+  isOnboardingPath,
   resolveRouteRedirect,
   type AppRole,
 } from './lib/auth/route-guard';
@@ -29,7 +30,7 @@ export async function proxy(request: NextRequest) {
     if (redirectTo && redirectTo !== pathname) {
       const target = request.nextUrl.clone();
       target.pathname = redirectTo;
-      if (!demoSession && redirectTo === '/login') {
+      if (!demoSession && redirectTo === '/login' && !isOnboardingPath(pathname)) {
         target.searchParams.set('redirectTo', pathname);
       }
       return NextResponse.redirect(target);
@@ -72,7 +73,9 @@ export async function proxy(request: NextRequest) {
     if (redirectTo) {
       const target = request.nextUrl.clone();
       target.pathname = redirectTo;
-      target.searchParams.set('redirectTo', pathname);
+      if (!isOnboardingPath(pathname)) {
+        target.searchParams.set('redirectTo', pathname);
+      }
       return NextResponse.redirect(target);
     }
     return response;

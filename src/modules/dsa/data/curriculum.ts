@@ -12,8 +12,8 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Calculating time limits (10^8 ops rule) & avoiding TLE',
-    cheat_sheet_id: 'week-1',
+    core_focus: 'Calculating time limits (10^8 ops rule) & avoiding TLE',
+    cheat_sheet_id: 'foundations',
     unlock_dependencies: [],
   },
   {
@@ -27,7 +27,7 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Turning O(N^2) brute force into O(N)',
+    core_focus: 'Turning O(N^2) brute force into O(N)',
     unlock_dependencies: [1],
   },
   {
@@ -41,7 +41,7 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Identifying sliding window shrink/expand conditions',
+    core_focus: 'Identifying sliding window shrink/expand conditions',
     unlock_dependencies: [2],
   },
   {
@@ -55,7 +55,7 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Handling strict inequality vs. inclusive bounds and avoiding infinite loops',
+    core_focus: 'Handling strict inequality vs. inclusive bounds and avoiding infinite loops',
     unlock_dependencies: [2],
   },
   {
@@ -69,7 +69,7 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Dry-running pointer edge cases (null checks)',
+    core_focus: 'Dry-running pointer edge cases (null checks)',
     unlock_dependencies: [2, 3],
   },
   {
@@ -83,8 +83,8 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Drawing recursion trees & pruning branches',
-    cheat_sheet_id: 'week-6',
+    core_focus: 'Drawing recursion trees & pruning branches',
+    cheat_sheet_id: 'core-patterns',
     unlock_dependencies: [1, 4],
   },
   {
@@ -98,7 +98,7 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Thinking recursively at a single tree node',
+    core_focus: 'Thinking recursively at a single tree node',
     unlock_dependencies: [5, 6],
   },
   {
@@ -112,7 +112,7 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Proving why a greedy choice is safe',
+    core_focus: 'Proving why a greedy choice is safe',
     unlock_dependencies: [4, 5],
   },
   {
@@ -126,7 +126,7 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Modeling matrix/network problems as graphs',
+    core_focus: 'Modeling matrix/network problems as graphs',
     unlock_dependencies: [6, 7],
   },
   {
@@ -140,7 +140,7 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Choosing between BFS, Dijkstra, and DSU',
+    core_focus: 'Choosing between BFS, Dijkstra, and DSU',
     unlock_dependencies: [8, 9],
   },
   {
@@ -154,7 +154,7 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Defining DP states and base cases cleanly',
+    core_focus: 'Defining DP states and base cases cleanly',
     unlock_dependencies: [6, 7],
   },
   {
@@ -168,8 +168,8 @@ export const CURRICULUM_WEEKS: WeekCurriculum[] = [
     ],
     problem_quota: { core: 10, stretch: 10 },
     estimated_hours: '15–18 hrs',
-    weekend_mentor_focus: 'Live timed mock coding & approach communication',
-    cheat_sheet_id: 'week-12',
+    core_focus: 'Live timed mock coding & approach communication',
+    cheat_sheet_id: 'advanced-dp-graphs',
     unlock_dependencies: [9, 10, 11],
   },
 ];

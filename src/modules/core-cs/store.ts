@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeJsonAtomicSync } from '../../lib/fs/atomic-json';
 import { getPillarIdForDomain, normalizeCoreCsDomain } from './data/pillars';
 import type {
   CoreCsProblem,
@@ -57,9 +58,5 @@ export function loadLocalCoreCsDb(): CoreCsLocalDb {
 }
 
 export function saveLocalCoreCsDb(next: CoreCsLocalDb): void {
-  const dir = path.dirname(CORE_CS_DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  fs.writeFileSync(CORE_CS_DB_PATH, JSON.stringify(next, null, 2), 'utf8');
+  writeJsonAtomicSync(CORE_CS_DB_PATH, next);
 }

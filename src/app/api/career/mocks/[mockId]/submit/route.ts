@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { sanitizeSubmitExecutionResult } from '@/lib/dsa/spaced-repetition';
 import { checkDsaRateLimit, runJudge0OrLocal } from '@/lib/judge0/client';
+import { getDsaProblemById } from '@/lib/queries/dsa-problems';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
 import { PLACEMENT_MOCK_TESTS } from '@/modules/career/catalog';
 import {
@@ -9,7 +10,6 @@ import {
   saveLocalCareerDb,
   type StoredMockAttempt,
 } from '@/modules/career/localStore';
-import { PROBLEM_MAP } from '@/modules/dsa/data/problems';
 
 const submitMockSchema = z.object({
   mcq_answers: z.record(z.string(), z.number().int().min(0).max(3)).default({}),
@@ -65,7 +65,7 @@ export async function POST(
   // Grade Coding Submissions (never exposing raw hidden test inputs)
   const codingResults: StoredMockAttempt['detailed_report']['coding_results'] = [];
   for (const pid of mockSpec.coding_problem_ids) {
-    const prob = PROBLEM_MAP.get(pid);
+    const prob = await getDsaProblemById(pid, { includeHidden: true });
     if (!prob) continue;
 
     const sub = parsed.data.coding_submissions.find((s) => s.problem_id === pid);

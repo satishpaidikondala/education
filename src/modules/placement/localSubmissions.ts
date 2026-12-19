@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeJsonAtomicSync } from '../../lib/fs/atomic-json';
 import type {
   CapstoneAuditReport,
   CapstoneSubmissionStatus,
@@ -36,12 +37,8 @@ export function saveLocalCapstoneSubmission(
   briefId: string,
   submission: StoredCapstoneSubmission
 ): StoredCapstoneSubmission {
-  const dir = path.dirname(CAPSTONES_DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
   const all = loadLocalCapstoneSubmissions();
   all[briefId] = submission;
-  fs.writeFileSync(CAPSTONES_DB_PATH, JSON.stringify(all, null, 2), 'utf8');
+  writeJsonAtomicSync(CAPSTONES_DB_PATH, all);
   return submission;
 }

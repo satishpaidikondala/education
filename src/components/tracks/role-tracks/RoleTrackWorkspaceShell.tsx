@@ -19,7 +19,7 @@ import type {
   UserRoleCapstoneSubmission,
   UserRoleMilestoneProgress,
 } from '@/modules/role-tracks/types';
-import { RoleStudioModal } from '@/components/studio/role-tracks/RoleStudioModal';
+import { RoleStudioModal } from '@/components/tracks/role-tracks/RoleStudioModal';
 
 export function RoleTrackWorkspaceShell({
   initialData,

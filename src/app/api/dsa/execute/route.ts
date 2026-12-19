@@ -8,6 +8,8 @@ const executeSchema = z.object({
   problem_id: z.string().min(1),
   language: z.enum(['python', 'cpp', 'java', 'javascript']).default('python'),
   code: z.string().min(1, 'Source code cannot be empty'),
+  custom_args: z.array(z.unknown()).optional(),
+  custom_expected: z.unknown().optional(),
 });
 
 export async function POST(request: Request) {
@@ -38,8 +40,24 @@ export async function POST(request: Request) {
   }
 
   try {
+    const effectiveProblem =
+      parsed.data.custom_args !== undefined
+        ? {
+            ...problem,
+            test_cases: [
+              {
+                id: 'custom-case',
+                label: 'Custom Input',
+                inputDisplay: JSON.stringify(parsed.data.custom_args),
+                args: parsed.data.custom_args,
+                expected: parsed.data.custom_expected ?? null,
+              },
+            ],
+          }
+        : problem;
+
     const result = await runJudge0OrLocal({
-      problem,
+      problem: effectiveProblem,
       language: parsed.data.language,
       code: parsed.data.code,
       includeHidden: false,
