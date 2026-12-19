@@ -6,7 +6,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
   // WEEK 5: Linked Lists & Stacks/Queues (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w5-01',
+    problem_id: 'dsa-llq-01',
     week_number: 5,
     title: 'Reverse Linked List',
     difficulty: 'Easy',
@@ -42,7 +42,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-02',
+    problem_id: 'dsa-llq-02',
     week_number: 5,
     title: 'Linked List Cycle Detection (Floyd Tortoise & Hare)',
     difficulty: 'Easy',
@@ -75,7 +75,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-03',
+    problem_id: 'dsa-llq-03',
     week_number: 5,
     title: 'Merge Two Sorted Lists',
     difficulty: 'Easy',
@@ -107,7 +107,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-04',
+    problem_id: 'dsa-llq-04',
     week_number: 5,
     title: 'Remove Nth Node From End of List',
     difficulty: 'Medium',
@@ -140,7 +140,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-05',
+    problem_id: 'dsa-llq-05',
     week_number: 5,
     title: 'Valid Parentheses',
     difficulty: 'Easy',
@@ -176,7 +176,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-06',
+    problem_id: 'dsa-llq-06',
     week_number: 5,
     title: 'Min Stack (O(1) getMin)',
     difficulty: 'Medium',
@@ -211,7 +211,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-07',
+    problem_id: 'dsa-llq-07',
     week_number: 5,
     title: 'Daily Temperatures (Monotonic Stack)',
     difficulty: 'Medium',
@@ -245,7 +245,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-08',
+    problem_id: 'dsa-llq-08',
     week_number: 5,
     title: 'Evaluate Reverse Polish Notation',
     difficulty: 'Medium',
@@ -275,7 +275,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-09',
+    problem_id: 'dsa-llq-09',
     week_number: 5,
     title: 'Middle of the Linked List',
     difficulty: 'Easy',
@@ -305,7 +305,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-10',
+    problem_id: 'dsa-llq-10',
     week_number: 5,
     title: 'Implement Queue using Stacks',
     difficulty: 'Easy',
@@ -335,7 +335,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
   },
   // Week 5 Stretch (5)
   {
-    problem_id: 'dsa-w5-11',
+    problem_id: 'dsa-llq-11',
     week_number: 5,
     title: 'LRU Cache',
     difficulty: 'Medium',
@@ -373,7 +373,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-12',
+    problem_id: 'dsa-llq-12',
     week_number: 5,
     title: 'Largest Rectangle in Histogram',
     difficulty: 'Hard',
@@ -402,7 +402,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-13',
+    problem_id: 'dsa-llq-13',
     week_number: 5,
     title: 'Reverse Nodes in k-Group',
     difficulty: 'Hard',
@@ -435,7 +435,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-14',
+    problem_id: 'dsa-llq-14',
     week_number: 5,
     title: 'Asteroid Collision',
     difficulty: 'Medium',
@@ -465,7 +465,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-15',
+    problem_id: 'dsa-llq-15',
     week_number: 5,
     title: 'Palindrome Linked List',
     difficulty: 'Easy',
@@ -495,7 +495,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-16',
+    problem_id: 'dsa-llq-16',
     week_number: 5,
     title: 'Next Greater Element I',
     difficulty: 'Easy',
@@ -548,7 +548,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-17',
+    problem_id: 'dsa-llq-17',
     week_number: 5,
     title: 'Reorder List',
     difficulty: 'Medium',
@@ -600,7 +600,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-18',
+    problem_id: 'dsa-llq-18',
     week_number: 5,
     title: 'Add Two Numbers',
     difficulty: 'Medium',
@@ -659,7 +659,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-19',
+    problem_id: 'dsa-llq-19',
     week_number: 5,
     title: 'Car Fleet',
     difficulty: 'Medium',
@@ -715,7 +715,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w5-20',
+    problem_id: 'dsa-llq-20',
     week_number: 5,
     title: 'Decode String',
     difficulty: 'Medium',
@@ -778,7 +778,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
   // WEEK 6: Recursion & Backtracking (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w6-01',
+    problem_id: 'dsa-rec-01',
     week_number: 6,
     title: 'Subsets (Power Set)',
     difficulty: 'Medium',
@@ -816,7 +816,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-02',
+    problem_id: 'dsa-rec-02',
     week_number: 6,
     title: 'Subsets II (With Duplicates)',
     difficulty: 'Medium',
@@ -845,7 +845,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-03',
+    problem_id: 'dsa-rec-03',
     week_number: 6,
     title: 'Permutations',
     difficulty: 'Medium',
@@ -874,7 +874,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-04',
+    problem_id: 'dsa-rec-04',
     week_number: 6,
     title: 'Combination Sum',
     difficulty: 'Medium',
@@ -906,7 +906,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-05',
+    problem_id: 'dsa-rec-05',
     week_number: 6,
     title: 'Combination Sum II (Unique Combinations)',
     difficulty: 'Medium',
@@ -938,7 +938,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-06',
+    problem_id: 'dsa-rec-06',
     week_number: 6,
     title: 'Generate Parentheses',
     difficulty: 'Medium',
@@ -967,7 +967,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-07',
+    problem_id: 'dsa-rec-07',
     week_number: 6,
     title: 'Letter Combinations of a Phone Number',
     difficulty: 'Medium',
@@ -997,7 +997,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-08',
+    problem_id: 'dsa-rec-08',
     week_number: 6,
     title: 'Word Search (Grid Backtracking)',
     difficulty: 'Medium',
@@ -1030,7 +1030,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-09',
+    problem_id: 'dsa-rec-09',
     week_number: 6,
     title: 'Palindrome Partitioning',
     difficulty: 'Medium',
@@ -1059,7 +1059,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-10',
+    problem_id: 'dsa-rec-10',
     week_number: 6,
     title: 'Combinations (N choose K)',
     difficulty: 'Medium',
@@ -1092,7 +1092,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
   },
   // Week 6 Stretch (5)
   {
-    problem_id: 'dsa-w6-11',
+    problem_id: 'dsa-rec-11',
     week_number: 6,
     title: 'N-Queens (Count / Placements)',
     difficulty: 'Hard',
@@ -1122,7 +1122,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-12',
+    problem_id: 'dsa-rec-12',
     week_number: 6,
     title: 'Rat in a Maze (All Paths)',
     difficulty: 'Medium',
@@ -1151,7 +1151,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-13',
+    problem_id: 'dsa-rec-13',
     week_number: 6,
     title: 'Permutations II (With Duplicates)',
     difficulty: 'Medium',
@@ -1180,7 +1180,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-14',
+    problem_id: 'dsa-rec-14',
     week_number: 6,
     title: 'Restore IP Addresses',
     difficulty: 'Medium',
@@ -1209,7 +1209,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-15',
+    problem_id: 'dsa-rec-15',
     week_number: 6,
     title: 'Expression Add Operators',
     difficulty: 'Hard',
@@ -1241,7 +1241,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-16',
+    problem_id: 'dsa-rec-16',
     week_number: 6,
     title: 'Combination Sum III',
     difficulty: 'Medium',
@@ -1302,7 +1302,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-17',
+    problem_id: 'dsa-rec-17',
     week_number: 6,
     title: 'Target Sum',
     difficulty: 'Medium',
@@ -1358,7 +1358,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-18',
+    problem_id: 'dsa-rec-18',
     week_number: 6,
     title: 'Partition to K Equal Sum Subsets',
     difficulty: 'Medium',
@@ -1431,7 +1431,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-19',
+    problem_id: 'dsa-rec-19',
     week_number: 6,
     title: 'Sudoku Solver',
     difficulty: 'Hard',
@@ -1567,7 +1567,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w6-20',
+    problem_id: 'dsa-rec-20',
     week_number: 6,
     title: 'Letter Case Permutation',
     difficulty: 'Medium',
@@ -1630,7 +1630,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
   // WEEK 7: Binary Trees & BSTs (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w7-01',
+    problem_id: 'dsa-tree-01',
     week_number: 7,
     title: 'Maximum Depth of Binary Tree',
     difficulty: 'Easy',
@@ -1660,7 +1660,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-02',
+    problem_id: 'dsa-tree-02',
     week_number: 7,
     title: 'Invert Binary Tree',
     difficulty: 'Easy',
@@ -1689,7 +1689,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-03',
+    problem_id: 'dsa-tree-03',
     week_number: 7,
     title: 'Diameter of Binary Tree',
     difficulty: 'Easy',
@@ -1718,7 +1718,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-04',
+    problem_id: 'dsa-tree-04',
     week_number: 7,
     title: 'Binary Tree Level Order Traversal',
     difficulty: 'Medium',
@@ -1747,7 +1747,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-05',
+    problem_id: 'dsa-tree-05',
     week_number: 7,
     title: 'Lowest Common Ancestor of a Binary Tree',
     difficulty: 'Medium',
@@ -1781,7 +1781,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-06',
+    problem_id: 'dsa-tree-06',
     week_number: 7,
     title: 'Validate Binary Search Tree',
     difficulty: 'Medium',
@@ -1811,7 +1811,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-07',
+    problem_id: 'dsa-tree-07',
     week_number: 7,
     title: 'Kth Smallest Element in a BST',
     difficulty: 'Medium',
@@ -1844,7 +1844,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-08',
+    problem_id: 'dsa-tree-08',
     week_number: 7,
     title: 'Binary Tree Right Side View',
     difficulty: 'Medium',
@@ -1873,7 +1873,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-09',
+    problem_id: 'dsa-tree-09',
     week_number: 7,
     title: 'Balanced Binary Tree',
     difficulty: 'Easy',
@@ -1903,7 +1903,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-10',
+    problem_id: 'dsa-tree-10',
     week_number: 7,
     title: 'Symmetric Tree (Mirror Check)',
     difficulty: 'Easy',
@@ -1934,7 +1934,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
   },
   // Week 7 Stretch (5)
   {
-    problem_id: 'dsa-w7-11',
+    problem_id: 'dsa-tree-11',
     week_number: 7,
     title: 'Binary Tree Maximum Path Sum',
     difficulty: 'Hard',
@@ -1963,7 +1963,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-12',
+    problem_id: 'dsa-tree-12',
     week_number: 7,
     title: 'Construct Binary Tree from Preorder and Inorder',
     difficulty: 'Medium',
@@ -1995,7 +1995,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-13',
+    problem_id: 'dsa-tree-13',
     week_number: 7,
     title: 'Binary Tree Zigzag Level Order Traversal',
     difficulty: 'Medium',
@@ -2024,7 +2024,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-14',
+    problem_id: 'dsa-tree-14',
     week_number: 7,
     title: 'Serialize and Deserialize Binary Tree',
     difficulty: 'Hard',
@@ -2053,7 +2053,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-15',
+    problem_id: 'dsa-tree-15',
     week_number: 7,
     title: 'Subtree of Another Tree',
     difficulty: 'Easy',
@@ -2085,7 +2085,7 @@ const RAW_W5_W8: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w7-16',
+    problem_id: 'dsa-tree-16',
     week_number: 7,
     title: 'Same Tree',
     difficulty: 'Easy',
@@ -2165,7 +2165,7 @@ def isSameTree(p, q):
     ],
   },
   {
-    problem_id: 'dsa-w7-17',
+    problem_id: 'dsa-tree-17',
     week_number: 7,
     title: 'Path Sum',
     difficulty: 'Easy',
@@ -2246,7 +2246,7 @@ def hasPathSum(root, targetSum):
     ],
   },
   {
-    problem_id: 'dsa-w7-18',
+    problem_id: 'dsa-tree-18',
     week_number: 7,
     title: 'Count Good Nodes in Binary Tree',
     difficulty: 'Medium',
@@ -2324,7 +2324,7 @@ def goodNodes(root):
     ],
   },
   {
-    problem_id: 'dsa-w7-19',
+    problem_id: 'dsa-tree-19',
     week_number: 7,
     title: 'Lowest Common Ancestor of a BST',
     difficulty: 'Medium',
@@ -2406,7 +2406,7 @@ def lowestCommonAncestorBST(root, p, q):
     ],
   },
   {
-    problem_id: 'dsa-w7-20',
+    problem_id: 'dsa-tree-20',
     week_number: 7,
     title: 'Flatten Binary Tree to Preorder Sequence',
     difficulty: 'Medium',
@@ -2497,7 +2497,7 @@ def flattenTreeToPreorder(root):
   // WEEK 8: Heaps & Greedy Algorithms (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w8-01',
+    problem_id: 'dsa-heap-01',
     week_number: 8,
     title: 'Kth Largest Element in an Array',
     difficulty: 'Medium',
@@ -2530,7 +2530,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-02',
+    problem_id: 'dsa-heap-02',
     week_number: 8,
     title: 'Top K Frequent Elements',
     difficulty: 'Medium',
@@ -2562,7 +2562,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-03',
+    problem_id: 'dsa-heap-03',
     week_number: 8,
     title: 'Merge Intervals',
     difficulty: 'Medium',
@@ -2570,7 +2570,7 @@ def flattenTreeToPreorder(root):
     is_last_minute_100: true,
     pattern_tag: 'Sort by Start + Greedy Merge',
     pattern_trigger: 'Overlapping [start, end] intervals -> Sort by start; if next.start <= last.end, extend last.end = max(last.end, next.end).',
-    visualizer_type: 'heap_priority_queue',
+    visualizer_type: 'intervals_sweep',
     concept_summary: 'Sorting by start time ensures all overlapping intervals become contiguous.',
     description: 'Given an array of intervals [start, end], merge all overlapping intervals and return an array of the non-overlapping intervals.',
     constraints: ['1 <= intervals.length <= 10^4'],
@@ -2596,7 +2596,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-04',
+    problem_id: 'dsa-heap-04',
     week_number: 8,
     title: 'Non-overlapping Intervals (Activity Selection)',
     difficulty: 'Medium',
@@ -2604,7 +2604,7 @@ def flattenTreeToPreorder(root):
     is_last_minute_100: true,
     pattern_tag: 'Greedy Interval Scheduling (Sort by End)',
     pattern_trigger: 'Keep maximum non-overlapping / remove minimum -> Sort by END time; greedily keep earliest-ending interval.',
-    visualizer_type: 'heap_priority_queue',
+    visualizer_type: 'intervals_sweep',
     concept_summary: 'Exchange argument: finishing earlier always leaves strictly more room for future intervals.',
     description: 'Given an array of intervals, return the minimum number of intervals you need to remove to make the rest of the intervals non-overlapping.',
     constraints: ['1 <= intervals.length <= 10^5'],
@@ -2625,7 +2625,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-05',
+    problem_id: 'dsa-heap-05',
     week_number: 8,
     title: 'Jump Game',
     difficulty: 'Medium',
@@ -2655,7 +2655,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-06',
+    problem_id: 'dsa-heap-06',
     week_number: 8,
     title: 'Jump Game II (Minimum Jumps)',
     difficulty: 'Medium',
@@ -2684,7 +2684,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-07',
+    problem_id: 'dsa-heap-07',
     week_number: 8,
     title: 'Merge K Sorted Lists (K-Way Heap Merge)',
     difficulty: 'Hard',
@@ -2713,7 +2713,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-08',
+    problem_id: 'dsa-heap-08',
     week_number: 8,
     title: 'Minimum Platforms Required (Sweep Line)',
     difficulty: 'Medium',
@@ -2745,7 +2745,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-09',
+    problem_id: 'dsa-heap-09',
     week_number: 8,
     title: 'Last Stone Weight (Max-Heap)',
     difficulty: 'Easy',
@@ -2774,7 +2774,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-10',
+    problem_id: 'dsa-heap-10',
     week_number: 8,
     title: 'Gas Station (Circular Greedy)',
     difficulty: 'Medium',
@@ -2808,7 +2808,7 @@ def flattenTreeToPreorder(root):
   },
   // Week 8 Stretch (5)
   {
-    problem_id: 'dsa-w8-11',
+    problem_id: 'dsa-heap-11',
     week_number: 8,
     title: 'Find Median from Data Stream (Dual Heaps)',
     difficulty: 'Hard',
@@ -2837,7 +2837,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-12',
+    problem_id: 'dsa-heap-12',
     week_number: 8,
     title: 'Task Scheduler (Cooldown Greedy / Heap)',
     difficulty: 'Medium',
@@ -2869,7 +2869,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-13',
+    problem_id: 'dsa-heap-13',
     week_number: 8,
     title: 'Candy Distribution (Two-Pass Greedy)',
     difficulty: 'Hard',
@@ -2899,7 +2899,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-14',
+    problem_id: 'dsa-heap-14',
     week_number: 8,
     title: 'K Closest Points to Origin',
     difficulty: 'Medium',
@@ -2931,7 +2931,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-15',
+    problem_id: 'dsa-heap-15',
     week_number: 8,
     title: 'Hand of Straights (Greedy Frequency Map)',
     difficulty: 'Medium',
@@ -2963,7 +2963,7 @@ def flattenTreeToPreorder(root):
     ],
   },
   {
-    problem_id: 'dsa-w8-16',
+    problem_id: 'dsa-heap-16',
     week_number: 8,
     title: 'Reorganize String',
     difficulty: 'Medium',
@@ -3027,7 +3027,7 @@ def reorganizeString(s):
     ],
   },
   {
-    problem_id: 'dsa-w8-17',
+    problem_id: 'dsa-heap-17',
     week_number: 8,
     title: 'Assign Cookies',
     difficulty: 'Easy',
@@ -3081,7 +3081,7 @@ def reorganizeString(s):
     ],
   },
   {
-    problem_id: 'dsa-w8-18',
+    problem_id: 'dsa-heap-18',
     week_number: 8,
     title: 'Partition Labels',
     difficulty: 'Medium',
@@ -3133,7 +3133,7 @@ def reorganizeString(s):
     ],
   },
   {
-    problem_id: 'dsa-w8-19',
+    problem_id: 'dsa-heap-19',
     week_number: 8,
     title: 'Kth Smallest Element in a Sorted Matrix',
     difficulty: 'Medium',
@@ -3190,7 +3190,7 @@ def kthSmallestInMatrix(matrix, k):
     ],
   },
   {
-    problem_id: 'dsa-w8-20',
+    problem_id: 'dsa-heap-20',
     week_number: 8,
     title: 'Job Sequencing Problem (Max Profit)',
     difficulty: 'Medium',

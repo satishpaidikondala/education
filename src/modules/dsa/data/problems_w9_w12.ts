@@ -6,7 +6,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
   // WEEK 9: Graphs — Traversals & Topo Sort (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w9-01',
+    problem_id: 'dsa-grp-01',
     week_number: 9,
     title: 'Number of Islands',
     difficulty: 'Medium',
@@ -44,7 +44,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-02',
+    problem_id: 'dsa-grp-02',
     week_number: 9,
     title: 'Rotting Oranges (Multi-Source BFS)',
     difficulty: 'Medium',
@@ -74,7 +74,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-03',
+    problem_id: 'dsa-grp-03',
     week_number: 9,
     title: 'Flood Fill',
     difficulty: 'Easy',
@@ -108,7 +108,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-04',
+    problem_id: 'dsa-grp-04',
     week_number: 9,
     title: "Course Schedule (Kahn's Topological Sort)",
     difficulty: 'Medium',
@@ -150,7 +150,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-05',
+    problem_id: 'dsa-grp-05',
     week_number: 9,
     title: 'Course Schedule II (Topological Order)',
     difficulty: 'Medium',
@@ -182,7 +182,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-06',
+    problem_id: 'dsa-grp-06',
     week_number: 9,
     title: 'Max Area of Island',
     difficulty: 'Medium',
@@ -211,7 +211,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-07',
+    problem_id: 'dsa-grp-07',
     week_number: 9,
     title: 'Is Graph Bipartite? (2-Coloring)',
     difficulty: 'Medium',
@@ -241,7 +241,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-08',
+    problem_id: 'dsa-grp-08',
     week_number: 9,
     title: '01 Matrix (Nearest Zero Distance)',
     difficulty: 'Medium',
@@ -270,7 +270,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-09',
+    problem_id: 'dsa-grp-09',
     week_number: 9,
     title: 'Surrounded Regions (Boundary DFS)',
     difficulty: 'Medium',
@@ -305,7 +305,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-10',
+    problem_id: 'dsa-grp-10',
     week_number: 9,
     title: 'Number of Provinces (Connected Components)',
     difficulty: 'Medium',
@@ -335,7 +335,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
   },
   // Week 9 Stretch (5)
   {
-    problem_id: 'dsa-w9-11',
+    problem_id: 'dsa-grp-11',
     week_number: 9,
     title: 'Word Ladder (Shortest Transformation BFS)',
     difficulty: 'Hard',
@@ -368,7 +368,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-12',
+    problem_id: 'dsa-grp-12',
     week_number: 9,
     title: 'Pacific Atlantic Water Flow',
     difficulty: 'Medium',
@@ -403,7 +403,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-13',
+    problem_id: 'dsa-grp-13',
     week_number: 9,
     title: 'Shortest Path in Binary Matrix',
     difficulty: 'Medium',
@@ -432,7 +432,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-14',
+    problem_id: 'dsa-grp-14',
     week_number: 9,
     title: 'Alien Dictionary (Topological Sort)',
     difficulty: 'Hard',
@@ -461,7 +461,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-15',
+    problem_id: 'dsa-grp-15',
     week_number: 9,
     title: 'Find Eventual Safe States',
     difficulty: 'Medium',
@@ -490,7 +490,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-16',
+    problem_id: 'dsa-grp-16',
     week_number: 9,
     title: 'Keys and Rooms',
     difficulty: 'Medium',
@@ -542,7 +542,7 @@ const RAW_W9_W12: CompactProblemInput[] = [
     ],
   },
   {
-    problem_id: 'dsa-w9-17',
+    problem_id: 'dsa-grp-17',
     week_number: 9,
     title: 'Walls and Gates',
     difficulty: 'Medium',
@@ -612,7 +612,7 @@ def wallsAndGates(rooms):
     ],
   },
   {
-    problem_id: 'dsa-w9-18',
+    problem_id: 'dsa-grp-18',
     week_number: 9,
     title: 'Count Sub Islands',
     difficulty: 'Medium',
@@ -706,7 +706,7 @@ def countSubIslands(grid1, grid2):
     ],
   },
   {
-    problem_id: 'dsa-w9-19',
+    problem_id: 'dsa-grp-19',
     week_number: 9,
     title: 'Open the Lock',
     difficulty: 'Medium',
@@ -775,7 +775,7 @@ def openLock(deadends, target):
     ],
   },
   {
-    problem_id: 'dsa-w9-20',
+    problem_id: 'dsa-grp-20',
     week_number: 9,
     title: 'Snakes and Ladders',
     difficulty: 'Medium',
@@ -857,7 +857,7 @@ def snakesAndLadders(board):
   // WEEK 10: Graphs — Shortest Path & DSU (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w10-01',
+    problem_id: 'dsa-dsu-01',
     week_number: 10,
     title: 'Network Delay Time (Dijkstra)',
     difficulty: 'Medium',
@@ -895,7 +895,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-02',
+    problem_id: 'dsa-dsu-02',
     week_number: 10,
     title: 'Redundant Connection (Union-Find / DSU)',
     difficulty: 'Medium',
@@ -929,7 +929,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-03',
+    problem_id: 'dsa-dsu-03',
     week_number: 10,
     title: 'Cheapest Flights Within K Stops',
     difficulty: 'Medium',
@@ -964,7 +964,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-04',
+    problem_id: 'dsa-dsu-04',
     week_number: 10,
     title: 'Path With Minimum Effort (Grid Dijkstra)',
     difficulty: 'Medium',
@@ -993,7 +993,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-05',
+    problem_id: 'dsa-dsu-05',
     week_number: 10,
     title: 'Min Cost to Connect All Points (MST)',
     difficulty: 'Medium',
@@ -1022,7 +1022,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-06',
+    problem_id: 'dsa-dsu-06',
     week_number: 10,
     title: 'Number of Operations to Make Network Connected',
     difficulty: 'Medium',
@@ -1055,7 +1055,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-07',
+    problem_id: 'dsa-dsu-07',
     week_number: 10,
     title: 'Accounts Merge (DSU on Strings)',
     difficulty: 'Medium',
@@ -1090,7 +1090,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-08',
+    problem_id: 'dsa-dsu-08',
     week_number: 10,
     title: 'Find the City With Smallest Neighbors at Threshold',
     difficulty: 'Medium',
@@ -1123,7 +1123,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-09',
+    problem_id: 'dsa-dsu-09',
     week_number: 10,
     title: 'Satisfiability of Equality Equations',
     difficulty: 'Medium',
@@ -1153,7 +1153,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-10',
+    problem_id: 'dsa-dsu-10',
     week_number: 10,
     title: 'Shortest Path in Weighted Undirected Graph (Path Recovery)',
     difficulty: 'Medium',
@@ -1186,7 +1186,7 @@ def snakesAndLadders(board):
   },
   // Week 10 Stretch (5)
   {
-    problem_id: 'dsa-w10-11',
+    problem_id: 'dsa-dsu-11',
     week_number: 10,
     title: 'Swim in Rising Water (Binary Search / Dijkstra)',
     difficulty: 'Hard',
@@ -1215,7 +1215,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-12',
+    problem_id: 'dsa-dsu-12',
     week_number: 10,
     title: 'Number of Ways to Arrive at Destination',
     difficulty: 'Medium',
@@ -1247,7 +1247,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-13',
+    problem_id: 'dsa-dsu-13',
     week_number: 10,
     title: 'Critical Connections (Tarjan Bridges)',
     difficulty: 'Hard',
@@ -1279,7 +1279,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-14',
+    problem_id: 'dsa-dsu-14',
     week_number: 10,
     title: 'Making A Large Island (DSU Component Sizes)',
     difficulty: 'Hard',
@@ -1308,7 +1308,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-15',
+    problem_id: 'dsa-dsu-15',
     week_number: 10,
     title: 'Most Stones Removed with Same Row or Column',
     difficulty: 'Medium',
@@ -1337,7 +1337,7 @@ def snakesAndLadders(board):
     ],
   },
   {
-    problem_id: 'dsa-w10-16',
+    problem_id: 'dsa-dsu-16',
     week_number: 10,
     title: 'Path with Maximum Probability',
     difficulty: 'Medium',
@@ -1409,7 +1409,7 @@ def maxProbability(n, edges, succProb, start, end):
     ],
   },
   {
-    problem_id: 'dsa-w10-17',
+    problem_id: 'dsa-dsu-17',
     week_number: 10,
     title: 'Evaluate Division',
     difficulty: 'Medium',
@@ -1496,7 +1496,7 @@ def calcEquation(equations, values, queries):
     ],
   },
   {
-    problem_id: 'dsa-w10-18',
+    problem_id: 'dsa-dsu-18',
     week_number: 10,
     title: 'Number of Connected Components in an Undirected Graph',
     difficulty: 'Medium',
@@ -1561,7 +1561,7 @@ def calcEquation(equations, values, queries):
     ],
   },
   {
-    problem_id: 'dsa-w10-19',
+    problem_id: 'dsa-dsu-19',
     week_number: 10,
     title: 'Smallest String With Swaps',
     difficulty: 'Medium',
@@ -1633,7 +1633,7 @@ def smallestStringWithSwaps(s, pairs):
     ],
   },
   {
-    problem_id: 'dsa-w10-20',
+    problem_id: 'dsa-dsu-20',
     week_number: 10,
     title: 'Course Schedule IV',
     difficulty: 'Medium',
@@ -1704,7 +1704,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
   // WEEK 11: Dynamic Programming (1D & 2D) (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w11-01',
+    problem_id: 'dsa-dp-01',
     week_number: 11,
     title: 'Climbing Stairs',
     difficulty: 'Easy',
@@ -1734,7 +1734,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-02',
+    problem_id: 'dsa-dp-02',
     week_number: 11,
     title: 'House Robber',
     difficulty: 'Medium',
@@ -1768,7 +1768,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-03',
+    problem_id: 'dsa-dp-03',
     week_number: 11,
     title: 'Coin Change (Minimum Coins)',
     difficulty: 'Medium',
@@ -1806,7 +1806,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-04',
+    problem_id: 'dsa-dp-04',
     week_number: 11,
     title: 'Partition Equal Subset Sum (0/1 Knapsack)',
     difficulty: 'Medium',
@@ -1836,7 +1836,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-05',
+    problem_id: 'dsa-dp-05',
     week_number: 11,
     title: '0/1 Knapsack (Classic Value Maximization)',
     difficulty: 'Medium',
@@ -1870,7 +1870,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-06',
+    problem_id: 'dsa-dp-06',
     week_number: 11,
     title: 'Longest Increasing Subsequence (LIS)',
     difficulty: 'Medium',
@@ -1899,7 +1899,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-07',
+    problem_id: 'dsa-dp-07',
     week_number: 11,
     title: 'Longest Common Subsequence (LCS)',
     difficulty: 'Medium',
@@ -1931,7 +1931,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-08',
+    problem_id: 'dsa-dp-08',
     week_number: 11,
     title: 'Unique Paths (Grid DP)',
     difficulty: 'Medium',
@@ -1963,7 +1963,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-09',
+    problem_id: 'dsa-dp-09',
     week_number: 11,
     title: 'Minimum Path Sum (Weighted Grid DP)',
     difficulty: 'Medium',
@@ -1992,7 +1992,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-10',
+    problem_id: 'dsa-dp-10',
     week_number: 11,
     title: 'Word Break (Prefix DP)',
     difficulty: 'Medium',
@@ -2026,7 +2026,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
   },
   // Week 11 Stretch (5)
   {
-    problem_id: 'dsa-w11-11',
+    problem_id: 'dsa-dp-11',
     week_number: 11,
     title: 'Edit Distance (Levenshtein)',
     difficulty: 'Medium',
@@ -2058,7 +2058,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-12',
+    problem_id: 'dsa-dp-12',
     week_number: 11,
     title: 'Coin Change II (Number of Combinations)',
     difficulty: 'Medium',
@@ -2090,7 +2090,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-13',
+    problem_id: 'dsa-dp-13',
     week_number: 11,
     title: 'Longest Palindromic Subsequence',
     difficulty: 'Medium',
@@ -2119,7 +2119,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-14',
+    problem_id: 'dsa-dp-14',
     week_number: 11,
     title: 'Decode Ways',
     difficulty: 'Medium',
@@ -2149,7 +2149,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-15',
+    problem_id: 'dsa-dp-15',
     week_number: 11,
     title: 'Burst Balloons (Interval / Matrix Chain DP)',
     difficulty: 'Hard',
@@ -2178,7 +2178,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-16',
+    problem_id: 'dsa-dp-16',
     week_number: 11,
     title: 'House Robber II',
     difficulty: 'Medium',
@@ -2231,7 +2231,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-17',
+    problem_id: 'dsa-dp-17',
     week_number: 11,
     title: 'Min Cost Climbing Stairs',
     difficulty: 'Easy',
@@ -2278,7 +2278,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-18',
+    problem_id: 'dsa-dp-18',
     week_number: 11,
     title: 'Unique Paths II',
     difficulty: 'Medium',
@@ -2331,7 +2331,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-19',
+    problem_id: 'dsa-dp-19',
     week_number: 11,
     title: 'Minimum Falling Path Sum',
     difficulty: 'Medium',
@@ -2387,7 +2387,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w11-20',
+    problem_id: 'dsa-dp-20',
     week_number: 11,
     title: 'Distinct Subsequences',
     difficulty: 'Hard',
@@ -2447,7 +2447,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
   // WEEK 12: Tries, Intervals & Mixed Revision (10 Core + 10 Stretch = 20)
   // =========================================================================
   {
-    problem_id: 'dsa-w12-01',
+    problem_id: 'dsa-adv-01',
     week_number: 12,
     title: 'Implement Trie (Prefix Tree)',
     difficulty: 'Medium',
@@ -2482,7 +2482,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-02',
+    problem_id: 'dsa-adv-02',
     week_number: 12,
     title: 'Insert Interval',
     difficulty: 'Medium',
@@ -2490,7 +2490,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     is_last_minute_100: true,
     pattern_tag: '3-Phase Sorted Interval Merge',
     pattern_trigger: 'Insert interval into sorted non-overlapping list -> 1) Emit intervals ending before new; 2) Merge overlapping into new; 3) Emit remaining.',
-    visualizer_type: 'heap_priority_queue',
+    visualizer_type: 'intervals_sweep',
     concept_summary: 'Already sorted input lets us insert and merge in O(N) without re-sorting.',
     description: 'Given sorted non-overlapping intervals and newInterval, insert and merge if necessary, returning sorted non-overlapping intervals.',
     constraints: ['0 <= intervals.length <= 10^4'],
@@ -2514,7 +2514,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-03',
+    problem_id: 'dsa-adv-03',
     week_number: 12,
     title: 'Design Add and Search Words (Trie + Wildcard DFS)',
     difficulty: 'Medium',
@@ -2543,7 +2543,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-04',
+    problem_id: 'dsa-adv-04',
     week_number: 12,
     title: 'Maximum XOR of Two Numbers in an Array (Bitwise Trie)',
     difficulty: 'Medium',
@@ -2572,7 +2572,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-05',
+    problem_id: 'dsa-adv-05',
     week_number: 12,
     title: 'Spiral Matrix (Cross-Topic Simulation)',
     difficulty: 'Medium',
@@ -2601,7 +2601,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-06',
+    problem_id: 'dsa-adv-06',
     week_number: 12,
     title: 'Rotate Image (90° Clockwise In-Place)',
     difficulty: 'Medium',
@@ -2630,7 +2630,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-07',
+    problem_id: 'dsa-adv-07',
     week_number: 12,
     title: 'Set Matrix Zeroes (O(1) Space Markers)',
     difficulty: 'Medium',
@@ -2659,7 +2659,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-08',
+    problem_id: 'dsa-adv-08',
     week_number: 12,
     title: 'Meeting Rooms II (Min Conference Rooms)',
     difficulty: 'Medium',
@@ -2667,7 +2667,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     is_last_minute_100: true,
     pattern_tag: 'Min-Heap End Times / Sweep Line',
     pattern_trigger: 'Minimum rooms for all meetings -> Sort by start; push end times into Min-Heap, pop if earliest end <= cur.start.',
-    visualizer_type: 'heap_priority_queue',
+    visualizer_type: 'intervals_sweep',
     concept_summary: 'Heap size at the end (or max active count in sweep line) equals minimum rooms required.',
     description: 'Given an array of meeting time intervals [start, end], return the minimum number of conference rooms required.',
     constraints: ['1 <= intervals.length <= 10^4'],
@@ -2688,7 +2688,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-09',
+    problem_id: 'dsa-adv-09',
     week_number: 12,
     title: 'Minimum Number of Arrows to Burst Balloons',
     difficulty: 'Medium',
@@ -2696,7 +2696,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     is_last_minute_100: false,
     pattern_tag: 'Greedy Interval Piercing (Sort by End)',
     pattern_trigger: 'Minimum points hitting every interval -> Sort by END; shoot arrow at current end, skip all intervals with start <= arrow.',
-    visualizer_type: 'heap_priority_queue',
+    visualizer_type: 'intervals_sweep',
     concept_summary: 'Identical greedy end-sorting principle as Activity Selection.',
     description: 'Given horizontal balloon spans [x_start, x_end], return the minimum number of vertical arrows required to burst all balloons.',
     constraints: ['1 <= points.length <= 10^5'],
@@ -2717,7 +2717,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-10',
+    problem_id: 'dsa-adv-10',
     week_number: 12,
     title: 'Interval List Intersections',
     difficulty: 'Medium',
@@ -2725,7 +2725,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     is_last_minute_100: false,
     pattern_tag: 'Two-Pointer Interval Intersection',
     pattern_trigger: 'Intersect two sorted interval lists -> Overlap = [max(s1, s2), min(e1, e2)] if lo <= hi; advance whichever ends first.',
-    visualizer_type: 'two_pointers_array',
+    visualizer_type: 'intervals_sweep',
     concept_summary: 'The interval with the smaller end time cannot overlap any later interval in the other list.',
     description: 'Given two lists of closed disjoint sorted intervals firstList and secondList, return the intersection of these two interval lists.',
     constraints: ['0 <= len <= 1000'],
@@ -2756,7 +2756,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
   },
   // Week 12 Stretch (5)
   {
-    problem_id: 'dsa-w12-11',
+    problem_id: 'dsa-adv-11',
     week_number: 12,
     title: 'Word Search II (Trie + Grid Backtracking)',
     difficulty: 'Hard',
@@ -2794,7 +2794,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-12',
+    problem_id: 'dsa-adv-12',
     week_number: 12,
     title: 'LFU Cache (Frequency Buckets + DLL)',
     difficulty: 'Hard',
@@ -2832,7 +2832,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-13',
+    problem_id: 'dsa-adv-13',
     week_number: 12,
     title: 'Longest Increasing Path in a Matrix (DAG + Memo)',
     difficulty: 'Hard',
@@ -2861,7 +2861,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-14',
+    problem_id: 'dsa-adv-14',
     week_number: 12,
     title: 'Design Search Autocomplete / Top Suggestions',
     difficulty: 'Medium',
@@ -2900,7 +2900,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-15',
+    problem_id: 'dsa-adv-15',
     week_number: 12,
     title: 'My Calendar I (Interval Overlap Check)',
     difficulty: 'Medium',
@@ -2908,7 +2908,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     is_last_minute_100: false,
     pattern_tag: 'Interval Overlap / Balanced BST',
     pattern_trigger: 'Two half-open events [s1, e1) and [s2, e2) overlap iff s1 < e2 && s2 < e1 -> Binary search / TreeMap floor & ceiling check.',
-    visualizer_type: 'heap_priority_queue',
+    visualizer_type: 'intervals_sweep',
     concept_summary: 'The canonical 1-line interval overlap predicate s1 < e2 && s2 < e1 works for all half-open intervals.',
     description: 'Given a sequence of booking requests [start, end), return a boolean array indicating whether each event can be booked without double booking.',
     constraints: ['1 <= bookings <= 1000'],
@@ -2929,7 +2929,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-16',
+    problem_id: 'dsa-adv-16',
     week_number: 12,
     title: 'Replace Words',
     difficulty: 'Medium',
@@ -2993,7 +2993,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-17',
+    problem_id: 'dsa-adv-17',
     week_number: 12,
     title: 'Meeting Rooms',
     difficulty: 'Easy',
@@ -3001,7 +3001,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     is_last_minute_100: false,
     pattern_tag: 'Interval Sort & Adjacent Overlap Check',
     pattern_trigger: 'Check if any pair of intervals overlaps -> Sort by start time and verify intervals[i][0] >= intervals[i-1][1].',
-    visualizer_type: 'heap_priority_queue',
+    visualizer_type: 'intervals_sweep',
     concept_summary: 'After sorting by start time, only adjacent intervals can create the earliest conflict.',
     description: 'Given an array of meeting time intervals intervals[i] = [start_i, end_i], return true if a person can attend all meetings without any overlap.',
     constraints: ['0 <= intervals.length <= 10^4', '0 <= start_i < end_i <= 10^6'],
@@ -3041,7 +3041,7 @@ def checkIfPrerequisite(numCourses, prerequisites, queries):
     ],
   },
   {
-    problem_id: 'dsa-w12-18',
+    problem_id: 'dsa-adv-18',
     week_number: 12,
     title: 'Car Pooling',
     difficulty: 'Medium',
@@ -3099,7 +3099,7 @@ def carPooling(trips, capacity):
     ],
   },
   {
-    problem_id: 'dsa-w12-19',
+    problem_id: 'dsa-adv-19',
     week_number: 12,
     title: 'Game of Life',
     difficulty: 'Medium',
@@ -3168,7 +3168,7 @@ def carPooling(trips, capacity):
     ],
   },
   {
-    problem_id: 'dsa-w12-20',
+    problem_id: 'dsa-adv-20',
     week_number: 12,
     title: 'Count Square Submatrices with All Ones',
     difficulty: 'Medium',

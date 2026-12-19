@@ -2,11 +2,26 @@ import type {
   Difficulty,
   DsaComparatorMode,
   DsaSignatureMeta,
+  ProblemFaq,
   ProblemRecord,
   SupportedLanguage,
   TestCase,
   VisualizerType,
 } from '../../../shared/types';
+
+export interface CompactApproachInput {
+  time: string;
+  space: string;
+  summary: string;
+  approachProse?: string;
+  algorithmSteps?: string[];
+  timeReason?: string;
+  spaceReason?: string;
+  cpp?: string;
+  java?: string;
+  python?: string;
+  javascript?: string;
+}
 
 export interface CompactProblemInput {
   problem_id: string;
@@ -25,13 +40,14 @@ export interface CompactProblemInput {
   examples: Array<{ input: string; output: string; explanation?: string }>;
   hints: [string, string, string];
   approaches: {
-    brute: { time: string; space: string; summary: string; cpp?: string; java?: string; python?: string };
-    better: { time: string; space: string; summary: string; cpp?: string; java?: string; python?: string };
-    optimal: { time: string; space: string; summary: string; cpp?: string; java?: string; python?: string };
+    brute: CompactApproachInput;
+    better: CompactApproachInput;
+    optimal: CompactApproachInput;
   };
   company_tags: string[];
   interview_followup: string;
   interview_variations?: string[];
+  faqs?: ProblemFaq[];
   function_name: string;
   params: Array<{ name: string; jsType?: string; pyType?: string; cppType: string; javaType: string }>;
   returnType: { cpp: string; java: string };
@@ -71,51 +87,23 @@ function buildStarterCode(input: CompactProblemInput): Record<SupportedLanguage,
   };
 }
 
-function fallbackApproachCode(
-  title: string,
-  tier: 'Brute Force' | 'Better' | 'Optimal',
-  summary: string,
-  fn: string,
-  cppSig: string,
-  javaSig: string,
-  pySig: string
-): { cpp: string; java: string; python: string } {
-  return {
-    cpp: `// ${title} — ${tier}\n// ${summary}\n${cppSig} {\n    // Core ${tier.toLowerCase()} implementation\n}`,
-    java: `// ${title} — ${tier}\n// ${summary}\n${javaSig} {\n    // Core ${tier.toLowerCase()} implementation\n}`,
-    python: `# ${title} — ${tier}\n# ${summary}\ndef ${fn}(${pySig}):\n    pass`,
-  };
-}
-
 export function makeProblem(input: CompactProblemInput): ProblemRecord {
-  const cppParams = input.params.map((p) => `${p.cppType} ${p.name}`).join(', ');
-  const javaParams = input.params.map((p) => `${p.javaType} ${p.name}`).join(', ');
-  const pyParams = input.params.map((p) => p.name).join(', ');
-  const cppSig = `${input.returnType.cpp} ${input.function_name}(${cppParams})`;
-  const javaSig = `public ${input.returnType.java} ${input.function_name}(${javaParams})`;
+  const makeTier = (src: CompactApproachInput) => {
+    const code: Partial<Record<SupportedLanguage, string>> = {};
+    if (src.python?.trim()) code.python = src.python;
+    if (src.cpp?.trim()) code.cpp = src.cpp;
+    if (src.java?.trim()) code.java = src.java;
+    if (src.javascript?.trim()) code.javascript = src.javascript;
 
-  const makeTier = (
-    tierName: 'Brute Force' | 'Better' | 'Optimal',
-    src: CompactProblemInput['approaches']['brute']
-  ) => {
-    const fb = fallbackApproachCode(
-      input.title,
-      tierName,
-      src.summary,
-      input.function_name,
-      cppSig,
-      javaSig,
-      pyParams
-    );
     return {
       time: src.time,
       space: src.space,
       summary: src.summary,
-      code: {
-        cpp: src.cpp ?? fb.cpp,
-        java: src.java ?? fb.java,
-        python: src.python ?? fb.python,
-      },
+      approachProse: src.approachProse,
+      algorithmSteps: src.algorithmSteps,
+      timeReason: src.timeReason,
+      spaceReason: src.spaceReason,
+      code,
     };
   };
 
@@ -153,9 +141,9 @@ export function makeProblem(input: CompactProblemInput): ProblemRecord {
     examples: input.examples,
     hints: input.hints,
     approaches: {
-      brute: makeTier('Brute Force', input.approaches.brute),
-      better: makeTier('Better', input.approaches.better),
-      optimal: makeTier('Optimal', input.approaches.optimal),
+      brute: makeTier(input.approaches.brute),
+      better: makeTier(input.approaches.better),
+      optimal: makeTier(input.approaches.optimal),
     },
     company_tags: input.company_tags,
     interview_followup: input.interview_followup,
@@ -163,6 +151,7 @@ export function makeProblem(input: CompactProblemInput): ProblemRecord {
       `Handle streaming or memory-bounded input for ${input.title}`,
       `Return all indices/paths instead of only the optimal scalar value`,
     ],
+    faqs: input.faqs,
     function_name: input.function_name,
     starter_code: buildStarterCode(input),
     test_cases: input.test_cases,

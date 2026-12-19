@@ -1,10 +1,10 @@
-import type { CheatSheet } from '../../../shared/types';
+import type { CheatSheet, CheatSheetId } from '../../../shared/types';
 
-export const CHEAT_SHEETS: Record<'week-1' | 'week-6' | 'week-12', CheatSheet> = {
-  'week-1': {
-    id: 'week-1',
+export const CHEAT_SHEETS: Record<CheatSheetId, CheatSheet> = {
+  foundations: {
+    id: 'foundations',
     week_number: 1,
-    title: 'Week 1 Revision Cheat Sheet',
+    title: 'Foundations & Complexity Cheat Sheet',
     subtitle: 'Complexity Table, Constraint-to-Algorithm Lookup & C++/Java/Python Syntax Guide',
     sections: [
       {
@@ -49,10 +49,10 @@ q = deque([start])`,
       },
     ],
   },
-  'week-6': {
-    id: 'week-6',
+  'core-patterns': {
+    id: 'core-patterns',
     week_number: 6,
-    title: 'Week 6 Revision Cheat Sheet',
+    title: 'Core Patterns & Templates Cheat Sheet',
     subtitle: 'Battle-Tested Templates: Binary Search, Sliding Window, Monotonic Stack & Backtracking',
     sections: [
       {
@@ -125,10 +125,10 @@ q = deque([start])`,
       },
     ],
   },
-  'week-12': {
-    id: 'week-12',
+  'advanced-dp-graphs': {
+    id: 'advanced-dp-graphs',
     week_number: 12,
-    title: 'Week 12 Final Placement Cheat Sheet',
+    title: 'Trees, Graphs & DP Decision Sheet',
     subtitle: 'Graph Algorithm Decision Matrix & 10 Classic DP State Transitions',
     sections: [
       {

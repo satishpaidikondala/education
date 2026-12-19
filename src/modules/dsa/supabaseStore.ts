@@ -1,16 +1,103 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { createAdminClient } from '../../lib/supabase/admin';
 import type {
-  MentorDoubtSnapshot,
   ProblemStatus,
   SupportedLanguage,
   UserProblemProgress,
 } from '../../shared/types';
-import { PROBLEM_MAP } from './data/problems';
+import { CURRICULUM_WEEKS } from './data/curriculum';
+import { getProblemById } from './data/problems';
 import {
   buildDashboardSummary,
   buildSpacedRepetitionQueue,
   computeNextRevisionState,
 } from './store';
+
+const TOPIC_THEME_MAP = new Map(CURRICULUM_WEEKS.map((w) => [w.week_number, w.theme]));
+
+function isForeignKeyError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === '23503') return true;
+  return /foreign key constraint|violates foreign key/i.test(error.message ?? '');
+}
+
+async function selfHealForeignKeyDependencies(
+  userClient: SupabaseClient,
+  userId: string,
+  problemId: string
+): Promise<boolean> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
+    console.warn('[supabaseStore] Missing SUPABASE_SERVICE_ROLE_KEY for FK self-healing');
+    return false;
+  }
+
+  try {
+    const admin = createAdminClient();
+    const {
+      data: { user },
+    } = await userClient.auth.getUser();
+
+    // 1. Ensure user profile row exists in public.profiles (prevents user_id FK violation)
+    const targetEmail =
+      user?.id === userId && user.email ? user.email : `${userId}@student.local`;
+    const fullName =
+      user?.id === userId && typeof user.user_metadata?.full_name === 'string'
+        ? user.user_metadata.full_name
+        : targetEmail.split('@')[0] || 'Student';
+
+    const { error: profErr } = await admin.from('profiles').upsert(
+      {
+        id: userId,
+        email: targetEmail,
+        full_name: fullName,
+        role: 'student',
+        is_active: true,
+      },
+      { onConflict: 'id', ignoreDuplicates: true }
+    );
+    if (profErr) {
+      console.error('[supabaseStore] profile self-heal failed:', profErr.message);
+    }
+
+    // 2. Ensure problem row exists in dsa_problems with current semantic problem_id
+    if (problemId) {
+      const prob = getProblemById(problemId);
+      if (prob) {
+        const topicTitle = TOPIC_THEME_MAP.get(prob.week_number) ?? `Topic ${prob.week_number}`;
+        const { error: probErr } = await admin.from('dsa_problems').upsert(
+          {
+            id: prob.problem_id,
+            week_number: prob.week_number,
+            topic_title: topicTitle,
+            title: prob.title,
+            difficulty: prob.difficulty,
+            is_core_120: prob.is_must_do,
+            is_top_100: prob.is_last_minute_100,
+            pattern_tag: prob.pattern_tag,
+            pattern_trigger: prob.pattern_trigger,
+            visualizer_type: prob.visualizer_type,
+            statement_md: prob.description,
+            constraints_md: prob.constraints.join('\n'),
+            hints: prob.hints,
+            approaches: prob.approaches,
+            test_cases: prob.test_cases,
+            company_tags: prob.company_tags,
+            interview_followup: prob.interview_followup,
+          },
+          { onConflict: 'id' }
+        );
+        if (probErr) {
+          console.error('[supabaseStore] dsa_problems self-heal failed:', probErr.message);
+          return false;
+        }
+      }
+    }
+    return true;
+  } catch (err) {
+    console.error('[supabaseStore] selfHealForeignKeyDependencies threw:', err);
+    return false;
+  }
+}
 
 interface ProgressRow {
   user_id: string;
@@ -27,24 +114,6 @@ interface ProgressRow {
   personal_notes?: string | null;
   last_error_tag?: string | null;
   attempts_count?: number | null;
-}
-
-interface MentorDoubtRow {
-  id: string;
-  user_id: string;
-  problem_id: string;
-  problem_title: string;
-  week_number: number;
-  language: SupportedLanguage;
-  code_snapshot: string;
-  failing_test_case: string | null;
-  error_output: string | null;
-  error_tag: string | null;
-  student_note: string;
-  status: 'queued' | 'in_class' | 'reviewed';
-  upvotes: number;
-  mentor_reply: string | null;
-  created_at: string;
 }
 
 function isMissingTableError(error: { code?: string; message?: string } | null | undefined): boolean {
@@ -72,43 +141,15 @@ function mapProgressRow(row: ProgressRow): UserProblemProgress {
   };
 }
 
-function mapDoubtRow(row: MentorDoubtRow): MentorDoubtSnapshot {
-  const prob = PROBLEM_MAP.get(row.problem_id);
-  return {
-    id: row.id,
-    user_id: row.user_id,
-    problem_id: row.problem_id,
-    problem_title: row.problem_title || prob?.title || row.problem_id,
-    week_number: row.week_number,
-    pattern_tag: prob?.pattern_tag ?? 'General DSA',
-    language: row.language,
-    code_snapshot: row.code_snapshot,
-    failing_test_case: row.failing_test_case ?? undefined,
-    error_output: row.error_output ?? undefined,
-    error_tag: row.error_tag ?? undefined,
-    upvotes: row.upvotes ?? 1,
-    student_note: row.student_note,
-    created_at: row.created_at,
-    status: row.status === 'reviewed' ? 'reviewed' : 'queued',
-    mentor_reply: row.mentor_reply ?? undefined,
-  };
-}
-
 export async function getSupabaseUserProgressBundle(supabase: SupabaseClient, userId: string) {
-  const [{ data: progRows, error: progError }, { data: studentRow }, { data: doubtRows }] =
-    await Promise.all([
-      supabase.from('user_dsa_progress').select('*').eq('user_id', userId),
-      supabase
-        .from('student_profiles')
-        .select('daily_streak, last_solved_date, lesson_progress')
-        .eq('user_id', userId)
-        .maybeSingle(),
-      supabase
-        .from('mentor_doubts')
-        .select('*')
-        .order('upvotes', { ascending: false })
-        .order('created_at', { ascending: false }),
-    ]);
+  const [{ data: progRows, error: progError }, { data: studentRow }] = await Promise.all([
+    supabase.from('user_dsa_progress').select('*').eq('user_id', userId),
+    supabase
+      .from('student_profiles')
+      .select('daily_streak, last_solved_date, lesson_progress')
+      .eq('user_id', userId)
+      .maybeSingle(),
+  ]);
 
   if (progError) {
     if (isMissingTableError(progError)) {
@@ -121,7 +162,6 @@ export async function getSupabaseUserProgressBundle(supabase: SupabaseClient, us
         summary: buildDashboardSummary({
           userId,
           progressMap: emptyProgress,
-          mentorQueue: [],
           streakDays: 0,
           lastActiveDate: null,
         }),
@@ -137,7 +177,6 @@ export async function getSupabaseUserProgressBundle(supabase: SupabaseClient, us
     progressMap[row.problem_id] = mapProgressRow(row);
   }
 
-  const mentorQueue = ((doubtRows ?? []) as MentorDoubtRow[]).map(mapDoubtRow);
   const streakDays = studentRow?.daily_streak ?? 0;
   const lastActiveDate = studentRow?.last_solved_date ?? null;
   const lessonProgress =
@@ -150,7 +189,6 @@ export async function getSupabaseUserProgressBundle(supabase: SupabaseClient, us
     summary: buildDashboardSummary({
       userId,
       progressMap,
-      mentorQueue,
       streakDays,
       lastActiveDate,
     }),
@@ -204,11 +242,52 @@ export async function upsertSupabaseProgress(
     updated_at: now.toISOString(),
   };
 
-  const { data: savedRow, error: upsertError } = await supabase
+  let { data: savedRow, error: upsertError } = await supabase
     .from('user_dsa_progress')
     .upsert(upsertPayload, { onConflict: 'user_id,problem_id' })
     .select('*')
     .single();
+
+  if (upsertError && isForeignKeyError(upsertError)) {
+    const healed = await selfHealForeignKeyDependencies(supabase, userId, input.problem_id);
+    if (healed) {
+      const retry = await supabase
+        .from('user_dsa_progress')
+        .upsert(upsertPayload, { onConflict: 'user_id,problem_id' })
+        .select('*')
+        .single();
+      savedRow = retry.data;
+      upsertError = retry.error;
+    }
+  }
+
+  if (upsertError && isMissingTableError(upsertError)) {
+    const nowIso = now.toISOString();
+    const fallbackProgress: UserProblemProgress = {
+      user_id: userId,
+      problem_id: input.problem_id,
+      status: input.status,
+      hints_used: upsertPayload.hints_used,
+      time_taken_sec: upsertPayload.time_taken_sec,
+      language: upsertPayload.last_language,
+      last_attempted_at: nowIso,
+      next_revision_due: nextRevisionDue,
+      revision_stage: revisionStage,
+      flagged_for_mentor: upsertPayload.flagged_for_mentor,
+      saved_code: savedCodeJson,
+    };
+    return {
+      updated: fallbackProgress,
+      summary: buildDashboardSummary({
+        userId,
+        progressMap: { [input.problem_id]: fallbackProgress },
+        streakDays: 0,
+        lastActiveDate: null,
+      }),
+      spaced_repetition: buildSpacedRepetitionQueue({ [input.problem_id]: fallbackProgress }),
+      lesson_progress: {},
+    };
+  }
 
   if (upsertError || !savedRow) {
     throw new Error(upsertError?.message || 'Failed to save progress.');
@@ -301,11 +380,43 @@ export async function patchSupabaseProblemDraft(
     updated_at: new Date().toISOString(),
   };
 
-  const { data: savedRow, error } = await supabase
+  let { data: savedRow, error } = await supabase
     .from('user_dsa_progress')
     .upsert(payload, { onConflict: 'user_id,problem_id' })
     .select('*')
     .single();
+
+  if (error && isForeignKeyError(error)) {
+    const healed = await selfHealForeignKeyDependencies(supabase, userId, input.problem_id);
+    if (healed) {
+      const retry = await supabase
+        .from('user_dsa_progress')
+        .upsert(payload, { onConflict: 'user_id,problem_id' })
+        .select('*')
+        .single();
+      savedRow = retry.data;
+      error = retry.error;
+    }
+  }
+
+  if (error && isMissingTableError(error)) {
+    return {
+      user_id: userId,
+      problem_id: input.problem_id,
+      status: prev?.status ?? 'unsolved',
+      hints_used: nextHints,
+      time_taken_sec: prev?.time_taken_sec ?? 0,
+      language: payload.last_language,
+      last_attempted_at: payload.updated_at,
+      next_revision_due: prev?.next_revision_due ?? null,
+      revision_stage: prev?.revision_stage ?? 0,
+      flagged_for_mentor: prev?.flagged_for_mentor ?? false,
+      saved_code: savedCodeJson,
+      personal_notes: payload.personal_notes,
+      last_error_tag: payload.last_error_tag ?? undefined,
+      attempts_count: payload.attempts_count,
+    };
+  }
 
   if (error || !savedRow) {
     throw new Error(error?.message || 'Failed to save problem draft.');
@@ -332,136 +443,31 @@ export async function toggleSupabaseLessonProgress(
   };
 
   const nowIso = new Date().toISOString();
-  const { error } = studentRow
-    ? await supabase
-        .from('student_profiles')
-        .update({ lesson_progress: next, updated_at: nowIso })
-        .eq('user_id', userId)
-    : await supabase.from('student_profiles').insert({
-        user_id: userId,
-        college_name: 'Not specified',
-        graduation_year: 2026,
-        target_role: 'SDE-1 (Product / Core)',
-        lesson_progress: next,
-        updated_at: nowIso,
-      });
+  const writeLesson = () =>
+    studentRow
+      ? supabase
+          .from('student_profiles')
+          .update({ lesson_progress: next, updated_at: nowIso })
+          .eq('user_id', userId)
+      : supabase.from('student_profiles').insert({
+          user_id: userId,
+          college_name: 'Not specified',
+          graduation_year: 2026,
+          target_role: 'SDE-1 (Product / Core)',
+          lesson_progress: next,
+          updated_at: nowIso,
+        });
+
+  let { error } = await writeLesson();
+  if (error && isForeignKeyError(error)) {
+    const healed = await selfHealForeignKeyDependencies(supabase, userId, '');
+    if (healed) {
+      ({ error } = await writeLesson());
+    }
+  }
   if (error && !isMissingTableError(error)) {
     throw new Error(error.message);
   }
 
   return next;
-}
-
-export async function getSupabaseMentorQueue(supabase: SupabaseClient): Promise<MentorDoubtSnapshot[]> {
-  const { data, error } = await supabase
-    .from('mentor_doubts')
-    .select('*')
-    .order('upvotes', { ascending: false })
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    if (isMissingTableError(error)) return [];
-    throw new Error(error.message);
-  }
-  return ((data ?? []) as MentorDoubtRow[]).map(mapDoubtRow);
-}
-
-export async function createSupabaseMentorDoubt(
-  supabase: SupabaseClient,
-  userId: string,
-  input: {
-    problem_id: string;
-    language: SupportedLanguage;
-    code_snapshot: string;
-    failing_test_case?: string;
-    error_output?: string;
-    error_tag?: string;
-    student_note: string;
-  }
-) {
-  const problem = PROBLEM_MAP.get(input.problem_id);
-  const { data, error } = await supabase
-    .from('mentor_doubts')
-    .insert({
-      user_id: userId,
-      problem_id: input.problem_id,
-      problem_title: problem?.title ?? input.problem_id,
-      week_number: problem?.week_number ?? 1,
-      language: input.language,
-      code_snapshot: input.code_snapshot,
-      failing_test_case: input.failing_test_case ?? null,
-      error_output: input.error_output ?? null,
-      error_tag: input.error_tag ?? null,
-      student_note: input.student_note.trim() || 'Need help debugging this edge case.',
-      status: 'queued',
-      upvotes: 1,
-    })
-    .select('*')
-    .single();
-
-  if (error || !data) {
-    throw new Error(error?.message || 'Failed to flag doubt.');
-  }
-
-  await supabase
-    .from('user_dsa_progress')
-    .upsert(
-      {
-        user_id: userId,
-        problem_id: input.problem_id,
-        flagged_for_mentor: true,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id,problem_id' }
-    );
-
-  const bundle = await getSupabaseUserProgressBundle(supabase, userId);
-  return {
-    snapshot: mapDoubtRow(data as MentorDoubtRow),
-    summary: bundle.summary,
-  };
-}
-
-export async function upvoteSupabaseMentorDoubt(
-  supabase: SupabaseClient,
-  doubtId: string
-): Promise<MentorDoubtSnapshot | null> {
-  const { data, error } = await supabase.rpc('increment_doubt_upvote', {
-    target_doubt_id: doubtId,
-  });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-  const row = Array.isArray(data) ? data[0] : data;
-  return row ? mapDoubtRow(row as MentorDoubtRow) : null;
-}
-
-export async function resolveSupabaseMentorDoubt(
-  supabase: SupabaseClient,
-  userId: string,
-  doubtId: string,
-  mentorReply: string
-) {
-  const { data, error } = await supabase
-    .from('mentor_doubts')
-    .update({
-      status: 'reviewed',
-      mentor_reply: mentorReply,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq('id', doubtId)
-    .select('*')
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-  if (!data) return null;
-
-  const bundle = await getSupabaseUserProgressBundle(supabase, userId);
-  return {
-    snapshot: mapDoubtRow(data as MentorDoubtRow),
-    summary: bundle.summary,
-  };
 }

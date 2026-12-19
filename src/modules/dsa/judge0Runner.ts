@@ -181,6 +181,20 @@ export async function executeProblemCode(input: {
     ? input.problem.test_cases
     : input.problem.test_cases.filter((t) => !t.isHidden);
 
+  if (process.env.NODE_ENV === 'production' && !process.env.JUDGE0_API_URL?.trim()) {
+    return {
+      engine: 'local-sandbox',
+      status: 'Compilation Error',
+      passed_count: 0,
+      total_count: testCases.length,
+      runtime_ms: 0,
+      memory_kb: 0,
+      results: [],
+      compile_output:
+        'Host execution is disabled in production without an isolated Judge0 CE sandbox. Configure JUDGE0_API_URL and JUDGE0_AUTH_TOKEN.',
+    };
+  }
+
   if (input.language === 'javascript' || input.language === 'python') {
     return runLocallyBatch(input.problem, input.language, input.code, testCases);
   }
