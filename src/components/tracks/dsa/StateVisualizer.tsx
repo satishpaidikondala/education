@@ -1,622 +1,653 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Cpu,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
 import type { VisualizerType } from '@shared/types';
+import {
+  buildVisualizerFrames,
+  type DryRunExampleInput,
+  type PointerColor,
+} from '@/lib/dsa/visualizer-frames';
 
-interface StepFrame {
-  caption: string;
-  items?: (string | number)[];
-  pointers?: Record<string, number>;
-  highlightRange?: [number, number];
-  discardedMask?: boolean[];
-  auxLabel?: string;
-  auxData?: string;
-  grid?: Array<Array<{ val: string; state: 'empty' | 'wall' | 'queued' | 'visited' | 'current' }>>;
-  treeNodes?: Array<{
-    id: string;
-    label: string;
-    x: number;
-    y: number;
-    parentId?: string;
-    active?: boolean;
-    done?: boolean;
-  }>;
-  callStack?: string[];
-  stackTitle?: string;
-  dpCells?: Array<{ label: string; value: string | number; active?: boolean; dep?: boolean }>;
+export interface VisualizerJumpRequest {
+  algoStep: number;
+  seq: number;
 }
 
-function buildFrames(type: VisualizerType): StepFrame[] {
-  if (type === 'sliding_window_array') {
-    const chars = ['a', 'b', 'c', 'a', 'b', 'c', 'b', 'b'];
-    return [
-      {
-        caption: 'Init: left = 0, right = 0, lastSeen = {}, best = 0.',
-        items: chars,
-        pointers: { L: 0, R: 0 },
-        highlightRange: [0, 0],
-        auxLabel: 'Window State',
-        auxData: 'seen={a:0} | len=1 | best=1',
-      },
-      {
-        caption: 'Expand right=1 ("b"): unique in window [0..1].',
-        items: chars,
-        pointers: { L: 0, R: 1 },
-        highlightRange: [0, 1],
-        auxLabel: 'Window State',
-        auxData: 'seen={a:0, b:1} | len=2 | best=2',
-      },
-      {
-        caption: 'Expand right=2 ("c"): unique in window [0..2]. best = 3 ("abc").',
-        items: chars,
-        pointers: { L: 0, R: 2 },
-        highlightRange: [0, 2],
-        auxLabel: 'Window State',
-        auxData: 'seen={a:0, b:1, c:2} | len=3 | best=3',
-      },
-      {
-        caption: 'Duplicate "a" at right=3 (lastSeen["a"]=0 >= left=0): jump left = 0 + 1 = 1.',
-        items: chars,
-        pointers: { L: 1, R: 3 },
-        highlightRange: [1, 3],
-        auxLabel: 'Window State',
-        auxData: 'seen={a:3, b:1, c:2} | len=3 | best=3',
-      },
-      {
-        caption: 'Duplicate "b" at right=4 (lastSeen["b"]=1 >= left=1): jump left = 1 + 1 = 2.',
-        items: chars,
-        pointers: { L: 2, R: 4 },
-        highlightRange: [2, 4],
-        auxLabel: 'Window State',
-        auxData: 'seen={a:3, b:4, c:2} | len=3 | best=3',
-      },
-      {
-        caption: 'Duplicate "b" at right=6 (lastSeen["b"]=4 >= left=3): jump left = 5.',
-        items: chars,
-        pointers: { L: 5, R: 6 },
-        highlightRange: [5, 6],
-        auxLabel: 'Window State',
-        auxData: 'seen={a:3, b:6, c:5} | len=2 | best=3',
-      },
-    ];
-  }
-
-  if (type === 'binary_search_bounds') {
-    const arr = [1, 3, 5, 7, 9, 11, 13, 15];
-    return [
-      {
-        caption: 'Search target = 11 in [low=0, high=7]. mid = 3 (val=7 < 11).',
-        items: arr,
-        pointers: { low: 0, mid: 3, high: 7 },
-        discardedMask: arr.map(() => false),
-        auxLabel: 'Decision',
-        auxData: '7 < 11 => discard left half, set low = mid + 1 = 4',
-      },
-      {
-        caption: 'Interval narrowed to [low=4, high=7]. mid = 5 (val=11 == 11).',
-        items: arr,
-        pointers: { low: 4, mid: 5, high: 7 },
-        discardedMask: arr.map((_, i) => i < 4),
-        auxLabel: 'Decision',
-        auxData: 'nums[5] == 11 => Match found at index 5',
-      },
-      {
-        caption: 'Boundary check (target=12): low=5, high=7 -> mid=6 (13 > 12) => high=5.',
-        items: arr,
-        pointers: { low: 5, mid: 6, high: 7 },
-        discardedMask: arr.map((_, i) => i < 5),
-        auxLabel: 'Bound Safety',
-        auxData: 'Closed bounds [low, high] with mid ± 1 avoid infinite loops.',
-      },
-    ];
-  }
-
-  if (type === 'tree_traversal') {
-    const nodes = [
-      { id: '3', label: '3', x: 180, y: 26 },
-      { id: '9', label: '9', x: 95, y: 88, parentId: '3' },
-      { id: '20', label: '20', x: 265, y: 88, parentId: '3' },
-      { id: '15', label: '15', x: 220, y: 152, parentId: '20' },
-      { id: '7', label: '7', x: 310, y: 152, parentId: '20' },
-    ];
-    return [
-      {
-        caption: 'Level 0 (BFS Queue): Visit root [3], enqueue children 9 and 20.',
-        treeNodes: nodes.map((n) => ({ ...n, active: n.id === '3' })),
-        stackTitle: 'Queue / Levels',
-        callStack: ['Queue: [3]', 'Levels: [[3]]'],
-      },
-      {
-        caption: 'Level 1: Pop 9 and 20, enqueue 15 and 7 from node 20.',
-        treeNodes: nodes.map((n) => ({
-          ...n,
-          active: n.id === '9' || n.id === '20',
-          done: n.id === '3',
-        })),
-        stackTitle: 'Queue / Levels',
-        callStack: ['Queue: [15, 7]', 'Levels: [[3], [9, 20]]'],
-      },
-      {
-        caption: 'Level 2: Pop remaining leaves [15, 7]. Traversal complete.',
-        treeNodes: nodes.map((n) => ({
-          ...n,
-          active: n.id === '15' || n.id === '7',
-          done: ['3', '9', '20'].includes(n.id),
-        })),
-        stackTitle: 'Queue / Levels',
-        callStack: ['Queue: []', 'Levels: [[3], [9, 20], [15, 7]]'],
-      },
-    ];
-  }
-
-  if (type === 'recursion_tree') {
-    const nodes = [
-      { id: 'r', label: '[] (i=0)', x: 180, y: 26 },
-      { id: '1', label: '[1] (i=1)', x: 95, y: 88, parentId: 'r' },
-      { id: 'n1', label: '[] (i=1)', x: 265, y: 88, parentId: 'r' },
-      { id: '12', label: '[1,2]', x: 52, y: 152, parentId: '1' },
-      { id: '1x', label: '[1]', x: 138, y: 152, parentId: '1' },
-      { id: '2', label: '[2]', x: 222, y: 152, parentId: 'n1' },
-      { id: 'e', label: '[]', x: 308, y: 152, parentId: 'n1' },
-    ];
-    return [
-      {
-        caption: 'Choose -> Explore -> Unchoose: enter root dfs(0) with path=[].',
-        treeNodes: nodes.map((n) => ({ ...n, active: n.id === 'r' })),
-        stackTitle: 'Call Stack',
-        callStack: ['dfs(i=0, path=[])'],
-      },
-      {
-        caption: 'Pick nums[0]=1 -> push 1, recurse dfs(1).',
-        treeNodes: nodes.map((n) => ({ ...n, active: n.id === '1', done: n.id === 'r' })),
-        stackTitle: 'Call Stack',
-        callStack: ['dfs(i=0, path=[])', 'dfs(i=1, path=[1])'],
-      },
-      {
-        caption: 'Pick nums[1]=2 -> leaf [1,2] recorded. Next pop 2.',
-        treeNodes: nodes.map((n) => ({
-          ...n,
-          active: n.id === '12',
-          done: n.id === 'r' || n.id === '1',
-        })),
-        stackTitle: 'Call Stack',
-        callStack: ['dfs(i=0, path=[])', 'dfs(i=1, path=[1])', 'dfs(i=2, path=[1,2])'],
-      },
-      {
-        caption: 'Backtrack to i=1, skip 2 -> leaf [1] recorded.',
-        treeNodes: nodes.map((n) => ({
-          ...n,
-          active: n.id === '1x',
-          done: ['r', '1', '12'].includes(n.id),
-        })),
-        stackTitle: 'Call Stack',
-        callStack: ['dfs(i=0, path=[])', 'dfs(i=1, path=[1])'],
-      },
-      {
-        caption: 'Unchoose 1 at root -> explore right subtree [2] and [].',
-        treeNodes: nodes.map((n) => ({
-          ...n,
-          active: n.id === 'n1' || n.id === '2',
-          done: ['r', '1', '12', '1x'].includes(n.id),
-        })),
-        stackTitle: 'Call Stack',
-        callStack: ['dfs(i=0, path=[])', 'dfs(i=2, path=[2])'],
-      },
-    ];
-  }
-
-  if (type === 'graph_bfs_dfs') {
-    const mk = (states: Record<string, 'wall' | 'queued' | 'visited' | 'current'>) =>
-      [0, 1, 2, 3].map((r) =>
-        [0, 1, 2, 3].map((c) => {
-          const key = `${r},${c}`;
-          const isWall = key === '0,2' || key === '1,2' || key === '2,1';
-          return {
-            val: isWall ? '#' : `${r},${c}`,
-            state: isWall ? 'wall' : (states[key] ?? 'empty'),
-          };
-        })
-      );
-
-    return [
-      {
-        caption: 'Wave 0: Enqueue source cell (0,0) and mark visited immediately.',
-        grid: mk({ '0,0': 'current' }),
-        auxLabel: 'BFS Queue',
-        auxData: '[(0,0)] • dist=0',
-      },
-      {
-        caption: 'Wave 1: Pop (0,0), enqueue 4-adjacent open neighbors (1,0) and (0,1).',
-        grid: mk({ '0,0': 'visited', '1,0': 'queued', '0,1': 'queued' }),
-        auxLabel: 'BFS Queue',
-        auxData: '[(1,0), (0,1)] • dist=1',
-      },
-      {
-        caption: 'Wave 2: Pop (1,0) and (0,1); expand to (2,0) and (1,1).',
-        grid: mk({
-          '0,0': 'visited',
-          '1,0': 'visited',
-          '0,1': 'visited',
-          '2,0': 'current',
-          '1,1': 'queued',
-        }),
-        auxLabel: 'BFS Queue',
-        auxData: '[(2,0), (1,1)] • dist=2',
-      },
-      {
-        caption: 'Wave 3: Frontier reaches (3,0), propagating around wall #.',
-        grid: mk({
-          '0,0': 'visited',
-          '1,0': 'visited',
-          '0,1': 'visited',
-          '2,0': 'visited',
-          '1,1': 'visited',
-          '3,0': 'current',
-        }),
-        auxLabel: 'BFS Queue',
-        auxData: '[(3,0)] • dist=3',
-      },
-    ];
-  }
-
-  if (type === 'dp_table') {
-    const coins = 'coins=[1, 2, 5], amount=6';
-    return [
-      {
-        caption: `Base case (${coins}): dp[0] = 0 coins needed to sum to 0.`,
-        dpCells: [0, 1, 2, 3, 4, 5, 6].map((i) => ({
-          label: `dp[${i}]`,
-          value: i === 0 ? 0 : '∞',
-          active: i === 0,
-        })),
-      },
-      {
-        caption: 'Compute dp[1..2]: dp[1] = 1, dp[2] = min(1+dp[1], 1+dp[0]) = 1.',
-        dpCells: [
-          { label: 'dp[0]', value: 0, dep: true },
-          { label: 'dp[1]', value: 1 },
-          { label: 'dp[2]', value: 1, active: true },
-          { label: 'dp[3]', value: '∞' },
-          { label: 'dp[4]', value: '∞' },
-          { label: 'dp[5]', value: '∞' },
-          { label: 'dp[6]', value: '∞' },
-        ],
-      },
-      {
-        caption: 'Compute dp[5] = 1, then dp[6] = min(1+dp[5], 1+dp[4], 1+dp[1]) = 2.',
-        dpCells: [
-          { label: 'dp[0]', value: 0 },
-          { label: 'dp[1]', value: 1, dep: true },
-          { label: 'dp[2]', value: 1 },
-          { label: 'dp[3]', value: 2 },
-          { label: 'dp[4]', value: 2 },
-          { label: 'dp[5]', value: 1, dep: true },
-          { label: 'dp[6]', value: 2, active: true },
-        ],
-      },
-    ];
-  }
-
-  if (type === 'linked_list_stack') {
-    const temps = [73, 74, 75, 71, 69, 72];
-    return [
-      {
-        caption: 'Monotonic Decreasing Stack: push idx 0 (73°).',
-        items: temps,
-        pointers: { i: 0 },
-        auxLabel: 'Stack',
-        auxData: '[0(73)] | ans=[0,0,0,0,0,0]',
-      },
-      {
-        caption: 'i=1 (74° > 73°): pop 0 => ans[0] = 1; push 1.',
-        items: temps,
-        pointers: { i: 1 },
-        auxLabel: 'Stack',
-        auxData: '[1(74)] | ans=[1,0,0,0,0,0]',
-      },
-      {
-        caption: 'i=3,4 (71°, 69°): strictly cooler -> push onto stack.',
-        items: temps,
-        pointers: { i: 4 },
-        auxLabel: 'Stack',
-        auxData: '[2(75), 3(71), 4(69)] | ans=[1,1,0,0,0,0]',
-      },
-      {
-        caption: 'i=5 (72°): pops 4 -> ans[4]=1, pops 3 -> ans[3]=2.',
-        items: temps,
-        pointers: { i: 5 },
-        auxLabel: 'Stack',
-        auxData: '[2(75), 5(72)] | ans=[1,1,0,2,1,0]',
-      },
-    ];
-  }
-
-  if (type === 'heap_priority_queue') {
-    return [
-      {
-        caption: 'Sort intervals by start time: [[1,3], [2,6], [8,10], [15,18]].',
-        items: ['[1,3]', '[2,6]', '[8,10]', '[15,18]'],
-        pointers: { cur: 0 },
-        auxLabel: 'Merged',
-        auxData: '[[1,3]]',
-      },
-      {
-        caption: '[2,6] overlaps [1,3] (2 <= 3) -> extend end = 6.',
-        items: ['[1,3]', '[2,6]', '[8,10]', '[15,18]'],
-        pointers: { cur: 1 },
-        auxLabel: 'Merged',
-        auxData: '[[1,6]]',
-      },
-      {
-        caption: '[8,10] does not overlap [1,6] (8 > 6) -> push new interval.',
-        items: ['[1,3]', '[2,6]', '[8,10]', '[15,18]'],
-        pointers: { cur: 2 },
-        auxLabel: 'Merged',
-        auxData: '[[1,6], [8,10]]',
-      },
-    ];
-  }
-
-  const vals = [-2, 1, -3, 4, -1, 2, 1];
-  return [
-    {
-      caption: 'Step 1: Initialize pointers at start of array.',
-      items: vals,
-      pointers: { L: 0, R: 1 },
-      highlightRange: [0, 1],
-      auxLabel: 'State',
-      auxData: 'cur=-2 -> reset at +1',
-    },
-    {
-      caption: 'Step 2: Advance pointers maintaining invariant across [3..6].',
-      items: vals,
-      pointers: { L: 3, R: 6 },
-      highlightRange: [3, 6],
-      auxLabel: 'State',
-      auxData: 'sum([4,-1,2,1]) = 6',
-    },
-  ];
+interface StateVisualizerProps {
+  visualizerType: VisualizerType;
+  patternTag: string;
+  problemTitle: string;
+  examples?: DryRunExampleInput[];
+  algorithmSteps?: string[];
+  stepJumpRequest?: VisualizerJumpRequest | null;
+  onActiveAlgoStepChange?: (algoStepIdx: number) => void;
+  hideTraceList?: boolean;
+  bruteTime?: string;
+  optimalTime?: string;
 }
 
-export function StateVisualizer({ visualizerType }: { visualizerType: VisualizerType }) {
-  const frames = useMemo(() => buildFrames(visualizerType), [visualizerType]);
-  const [step, setStep] = useState(0);
+const POINTER_COLOR_CLASSES: Record<PointerColor, string> = {
+  blue: 'bg-blue-600 text-white dark:bg-blue-500',
+  emerald: 'bg-emerald-600 text-white dark:bg-emerald-500',
+  amber: 'bg-amber-500 text-white dark:bg-amber-500',
+  rose: 'bg-rose-600 text-white dark:bg-rose-500',
+};
+
+export function StateVisualizer({
+  visualizerType,
+  patternTag,
+  problemTitle,
+  examples,
+  algorithmSteps,
+  stepJumpRequest,
+  onActiveAlgoStepChange,
+  hideTraceList = false,
+  bruteTime,
+  optimalTime,
+}: StateVisualizerProps) {
+  const { sourceMode, inputSummary, frames } = useMemo(
+    () => buildVisualizerFrames(visualizerType, problemTitle, examples),
+    [visualizerType, problemTitle, examples]
+  );
+
+  const [stepIdx, setStepIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [speedMultiplier, setSpeedMultiplier] = useState<0.75 | 1 | 1.5>(1);
+  const lastJumpSeqRef = useRef<number>(0);
+
+  const updateStep = (next: number) => {
+    const clamped = Math.min(Math.max(0, next), Math.max(0, frames.length - 1));
+    setStepIdx(clamped);
+  };
 
   useEffect(() => {
-    setStep(0);
+    setStepIdx(0);
     setPlaying(false);
-  }, [visualizerType]);
+  }, [visualizerType, problemTitle]);
+
+  useEffect(() => {
+    if (!stepJumpRequest || stepJumpRequest.seq === lastJumpSeqRef.current) return;
+    lastJumpSeqRef.current = stepJumpRequest.seq;
+    const targetFrameIdx = frames.findIndex(
+      (f) => f.algoStepIndex === stepJumpRequest.algoStep
+    );
+    const next =
+      targetFrameIdx >= 0
+        ? targetFrameIdx
+        : Math.min(stepJumpRequest.algoStep, Math.max(0, frames.length - 1));
+    setPlaying(false);
+    setStepIdx(next);
+  }, [stepJumpRequest, frames]);
+
+  const safeIdx = Math.min(stepIdx, Math.max(0, frames.length - 1));
+  const frame = frames[safeIdx];
 
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => {
-      setStep((s) => {
-        if (s + 1 >= frames.length) {
-          setPlaying(false);
-          return s;
-        }
-        return s + 1;
-      });
-    }, 1500);
-    return () => clearInterval(timer);
-  }, [playing, frames.length]);
+    if (safeIdx >= frames.length - 1) {
+      setPlaying(false);
+      return;
+    }
+    const delayMs = Math.round(1450 / speedMultiplier);
+    const timer = setTimeout(() => {
+      setStepIdx((prev) => Math.min(frames.length - 1, prev + 1));
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, [playing, safeIdx, frames.length, speedMultiplier]);
 
-  const frame = frames[Math.min(step, frames.length - 1)];
+  const activeAlgoStep =
+    algorithmSteps && algorithmSteps.length > 0 && frame
+      ? Math.min(
+          frame.algoStepIndex ?? Math.min(safeIdx, algorithmSteps.length - 1),
+          algorithmSteps.length - 1
+        )
+      : -1;
+
+  useEffect(() => {
+    if (activeAlgoStep >= 0) {
+      onActiveAlgoStepChange?.(activeAlgoStep);
+    }
+  }, [activeAlgoStep, onActiveAlgoStepChange]);
+
+  if (!frame) return null;
+
+  const intervalMin =
+    frame.intervals && frame.intervals.length > 0
+      ? Math.min(...frame.intervals.map((it) => it.start))
+      : 0;
+  const intervalMax =
+    frame.intervals && frame.intervals.length > 0
+      ? Math.max(...frame.intervals.map((it) => it.end), intervalMin + 1)
+      : 1;
+  const intervalSpan = Math.max(1, intervalMax - intervalMin);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div
+      tabIndex={0}
+      aria-label={`Interactive dry-run visualizer for ${problemTitle}`}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          setPlaying(false);
+          updateStep(safeIdx - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          setPlaying(false);
+          updateStep(safeIdx + 1);
+        }
+      }}
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 motion-reduce:transition-none dark:border-white/10 dark:bg-[#0F1624] dark:shadow-none"
+    >
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">
-            Interactive Dry-Run
-          </span>
-          <p className="mt-0.5 text-xs text-slate-700">{frame.caption}</p>
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+            <Cpu className="h-3.5 w-3.5" />
+            <span>Dry-Run Visualizer</span>
+            <span
+              className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold normal-case tracking-normal ${
+                sourceMode === 'example'
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
+              }`}
+            >
+              {sourceMode === 'example' ? 'Problem Example Trace' : 'Pattern Model Trace'}
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+            {patternTag}
+          </p>
         </div>
 
         <div className="flex items-center gap-1.5">
           <button
+            type="button"
+            onClick={() =>
+              setSpeedMultiplier((s) => (s === 1 ? 1.5 : s === 1.5 ? 0.75 : 1))
+            }
+            title="Playback speed"
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+          >
+            {speedMultiplier}x
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setPlaying(false);
-              setStep(0);
+              updateStep(stepIdx - 1);
             }}
-            className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 hover:bg-slate-100"
-            title="Reset"
+            disabled={safeIdx === 0}
+            aria-label="Previous step"
+            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-35 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (playing) {
+                setPlaying(false);
+                return;
+              }
+              if (safeIdx >= frames.length - 1) {
+                setStepIdx(0);
+              }
+              setPlaying(true);
+            }}
+            className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-blue-700"
+          >
+            {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+            <span>
+              {playing ? 'Pause' : safeIdx >= frames.length - 1 ? 'Replay' : 'Play'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPlaying(false);
+              updateStep(stepIdx + 1);
+            }}
+            disabled={safeIdx >= frames.length - 1}
+            aria-label="Next step"
+            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-35 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPlaying(false);
+              updateStep(0);
+            }}
+            aria-label="Reset visualizer"
+            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
-          <button
-            onClick={() => {
-              setPlaying(false);
-              setStep((s) => Math.max(0, s - 1));
-            }}
-            disabled={step === 0}
-            className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
-            title="Previous Step"
-          >
-            <SkipBack className="h-3.5 w-3.5" />
-          </button>
-          <button
-            onClick={() => {
-              if (step >= frames.length - 1) setStep(0);
-              setPlaying((p) => !p);
-            }}
-            className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-          >
-            {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
-            {playing ? 'Pause' : 'Play'}
-          </button>
-          <button
-            onClick={() => {
-              setPlaying(false);
-              setStep((s) => Math.min(frames.length - 1, s + 1));
-            }}
-            disabled={step >= frames.length - 1}
-            className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
-            title="Next Step"
-          >
-            <SkipForward className="h-3.5 w-3.5" />
-          </button>
-          <span className="ml-1 font-mono text-[11px] text-slate-500 tabular-nums">
-            {step + 1}/{frames.length}
-          </span>
         </div>
       </div>
 
-      {frame.items && (
-        <div className="flex flex-wrap items-center justify-center gap-2 py-4">
-          {frame.items.map((item, idx) => {
-            const activePointers = Object.entries(frame.pointers ?? {})
-              .filter(([, pIdx]) => pIdx === idx)
-              .map(([name]) => name);
-            const inWindow =
-              frame.highlightRange &&
-              idx >= frame.highlightRange[0] &&
-              idx <= frame.highlightRange[1];
-            const discarded = frame.discardedMask?.[idx];
+      {/* Problem Input Summary & Action Callout */}
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-1.5 font-mono text-[11px] dark:border-white/10 dark:bg-[#0B101B]">
+        <span className="truncate text-slate-700 dark:text-slate-200">{inputSummary}</span>
+        {bruteTime && optimalTime && (
+          <span className="shrink-0 font-semibold text-blue-700 dark:text-blue-300">
+            {bruteTime} → {optimalTime}
+          </span>
+        )}
+      </div>
 
-            return (
-              <div key={idx} className="flex flex-col items-center gap-1">
-                <div className="h-4 text-[10px] font-bold text-blue-600">
-                  {activePointers.join(',')}
-                </div>
-                <div
-                  className={`flex h-11 min-w-11 items-center justify-center rounded-lg border px-2 font-mono text-sm font-bold transition-all ${
-                    discarded
-                      ? 'border-slate-200 bg-slate-100 text-slate-400 opacity-50'
-                      : inWindow || activePointers.length > 0
-                        ? 'border-blue-500 bg-blue-50 text-blue-900 shadow-2xs'
-                        : 'border-slate-200 bg-slate-50 text-slate-800'
-                  }`}
-                >
-                  {String(item)}
-                </div>
-                <span className="font-mono text-[10px] text-slate-400">{idx}</span>
-              </div>
-            );
-          })}
+      {frame.actionLabel && (
+        <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50/80 px-3 py-1 text-[11px] font-semibold text-blue-800 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-200">
+          Action: {frame.actionLabel}
         </div>
       )}
 
-      {frame.treeNodes && (
-        <div className="grid items-center gap-3 py-2 md:grid-cols-3">
-          <svg
-            viewBox="0 0 360 185"
-            className="h-44 w-full rounded-xl border border-slate-200 bg-slate-50 md:col-span-2"
-          >
-            {frame.treeNodes.map((node) => {
-              if (!node.parentId) return null;
-              const parent = frame.treeNodes!.find((n) => n.id === node.parentId);
-              if (!parent) return null;
+      {/* Visual Canvas */}
+      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-[#0B101B]">
+        {/* Array / String Cells */}
+        {frame.cells && (
+          <div className="overflow-x-auto pb-1">
+            <div className="mx-auto flex w-max flex-col items-center">
+              <div className="flex items-end justify-center gap-2 pt-7">
+                {frame.cells.map((cell, idx) => {
+                  const cellPointers = (frame.pointers ?? []).filter((p) => p.index === idx);
+                  const isArcEndpoint =
+                    frame.comparisonArc &&
+                    (frame.comparisonArc.fromIndex === idx || frame.comparisonArc.toIndex === idx);
+                  const cellClass =
+                    cell.highlight === 'match'
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-400/80 dark:bg-emerald-500/20 dark:text-emerald-200'
+                      : cell.highlight === 'sorted_prefix'
+                        ? 'border-teal-400 bg-teal-50/70 text-teal-900 dark:border-teal-400/60 dark:bg-teal-500/15 dark:text-teal-200'
+                        : cell.highlight === 'pivot'
+                          ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-400/70 dark:bg-amber-500/20 dark:text-amber-200'
+                          : cell.highlight === 'active'
+                            ? 'border-blue-500 bg-blue-50 text-blue-900 dark:border-blue-400 dark:bg-blue-500/25 dark:text-white'
+                            : cell.highlight === 'window'
+                              ? 'border-blue-200 bg-blue-50/60 text-blue-800 dark:border-blue-400/35 dark:bg-blue-500/10 dark:text-blue-200'
+                              : cell.highlight === 'muted'
+                                ? 'border-slate-200 bg-white text-slate-400 opacity-55 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-500'
+                                : 'border-slate-200 bg-white text-slate-800 dark:border-white/15 dark:bg-white/5 dark:text-slate-200';
+
+                  return (
+                    <div key={idx} className="relative flex flex-col items-center gap-1">
+                      {cellPointers.length > 0 && (
+                        <div className="absolute -top-6 flex gap-1">
+                          {cellPointers.map((pt) => (
+                            <span
+                              key={pt.label}
+                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold shadow-2xs ${
+                                POINTER_COLOR_CLASSES[pt.color]
+                              }`}
+                            >
+                              {pt.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl border font-mono text-xs font-bold transition-all ${cellClass} ${
+                          isArcEndpoint ? 'ring-2 ring-blue-400/40 dark:ring-blue-400/30' : ''
+                        }`}
+                      >
+                        {cell.value}
+                      </div>
+                      <span className="font-mono text-[10px] text-slate-400">{idx}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {frame.comparisonArc && frame.cells.length > 0 && (() => {
+                const n = frame.cells!.length;
+                const totalW = Math.max(40, n * 48 - 8);
+                const x1 = Math.min(Math.max(0, frame.comparisonArc.fromIndex), n - 1) * 48 + 20;
+                const x2 = Math.min(Math.max(0, frame.comparisonArc.toIndex), n - 1) * 48 + 20;
+                const midX = (x1 + x2) / 2;
+                const arcColor =
+                  frame.comparisonArc.kind === 'swap' ? '#F59E0B' : '#2563EB';
+                const isSame = x1 === x2;
+                return (
+                  <div className="mt-1 flex flex-col items-center">
+                    <svg
+                      width={totalW}
+                      height={isSame ? 20 : 30}
+                      viewBox={`0 0 ${totalW} ${isSame ? 20 : 30}`}
+                      className="overflow-visible"
+                      aria-hidden="true"
+                    >
+                      {isSame ? (
+                        <circle cx={x1} cy={8} r={4} fill={arcColor} />
+                      ) : (
+                        <>
+                          <path
+                            d={`M ${x1} 3 Q ${midX} 29 ${x2} 3`}
+                            fill="none"
+                            stroke={arcColor}
+                            strokeWidth={2}
+                            strokeDasharray={frame.comparisonArc.kind === 'compare' ? '4 3' : undefined}
+                          />
+                          <circle cx={x1} cy={3} r={3} fill={arcColor} />
+                          <circle cx={x2} cy={3} r={3} fill={arcColor} />
+                        </>
+                      )}
+                    </svg>
+                    {frame.comparisonArc.label && (
+                      <span
+                        className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                          frame.comparisonArc.kind === 'swap'
+                            ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                            : 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
+                        }`}
+                      >
+                        {frame.comparisonArc.label}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap justify-center gap-3 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded border border-blue-500 bg-blue-100" />
+                Active
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded border border-emerald-500 bg-emerald-100" />
+                Match / Fixed
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded border border-teal-400 bg-teal-100" />
+                Processed Prefix
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded border border-slate-300 bg-white opacity-60" />
+                Pruned / Muted
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* 2D Grid Matrix Visualizer */}
+        {frame.gridCells && (
+          <div className="flex flex-col items-center gap-1.5 overflow-x-auto">
+            {frame.gridCells.map((row, rIdx) => (
+              <div key={rIdx} className="flex gap-1.5">
+                {row.map((cell, cIdx) => {
+                  const gridCls =
+                    cell.state === 'visiting'
+                      ? 'border-blue-500 bg-blue-600 text-white'
+                      : cell.state === 'visited'
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
+                        : cell.state === 'land'
+                          ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200'
+                          : 'border-slate-200 bg-slate-100 text-slate-400 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-500';
+                  return (
+                    <div
+                      key={cIdx}
+                      className={`flex h-9 w-9 items-center justify-center rounded-lg border font-mono text-xs font-bold transition ${gridCls}`}
+                    >
+                      {cell.value}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Auxiliary Key-Value Structure (HashMap / Bit Register) */}
+        {frame.auxEntries && frame.auxEntries.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 border-t border-slate-200/70 pt-3 dark:border-white/10">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {frame.auxTitle ?? 'State'}:
+            </span>
+            {frame.auxEntries.map((entry, idx) => (
+              <span
+                key={`${entry.key}-${idx}`}
+                className={`rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                  entry.highlight
+                    ? 'border-blue-400 bg-blue-50 text-blue-800 dark:border-blue-400/60 dark:bg-blue-500/20 dark:text-blue-200'
+                    : 'border-slate-200 bg-white text-slate-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-300'
+                }`}
+              >
+                {entry.key}: {entry.val}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Interval Timeline Bars */}
+        {frame.intervals && frame.intervals.length > 0 && (
+          <div className="space-y-2">
+            {frame.intervals.map((iv, idx) => {
+              const leftPct = ((iv.start - intervalMin) / intervalSpan) * 100;
+              const widthPct = Math.max(8, ((iv.end - iv.start) / intervalSpan) * 100);
+              const barColor =
+                iv.state === 'active'
+                  ? 'bg-blue-600 text-white'
+                  : iv.state === 'merged'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-300 text-slate-800 dark:bg-white/15 dark:text-slate-200';
+              return (
+                <div key={idx} className="relative h-6 rounded-lg bg-slate-200/60 dark:bg-white/5">
+                  <div
+                    style={{
+                      left: `${Math.min(leftPct, 90)}%`,
+                      width: `${Math.min(widthPct, 100 - Math.min(leftPct, 90))}%`,
+                    }}
+                    className={`absolute top-0.5 bottom-0.5 flex items-center justify-center rounded-md px-1.5 font-mono text-[10px] font-bold transition-all ${barColor}`}
+                  >
+                    [{iv.start},{iv.end}]
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Stack / Min-Heap Display */}
+        {frame.stackItems && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 border-t border-slate-200/70 pt-3 dark:border-white/10">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Structure:
+            </span>
+            {frame.stackItems.map((item, idx) => (
+              <span
+                key={idx}
+                className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-700 dark:border-blue-400/35 dark:bg-blue-500/15 dark:text-blue-200"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* DP Table */}
+        {frame.dpGrid && (
+          <div className="mt-2 flex flex-col items-center gap-2 overflow-x-auto">
+            {frame.dpGrid.map((row, rIdx) => (
+              <div key={rIdx} className="flex gap-1.5">
+                {row.map((cell, cIdx) => (
+                  <div key={cIdx} className="flex flex-col items-center gap-0.5">
+                    <div
+                      className={`flex h-9 w-9 items-center justify-center rounded-lg border font-mono text-xs font-bold transition ${
+                        cell.active
+                          ? 'border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-400 dark:bg-blue-500/25 dark:text-white'
+                          : 'border-slate-200 bg-white text-slate-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200'
+                      }`}
+                    >
+                      {cell.value}
+                    </div>
+                    <span className="font-mono text-[10px] text-slate-400">{cIdx}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Tree / Graph SVG */}
+        {frame.nodes && frame.edges && (
+          <svg viewBox="0 0 320 185" className="mx-auto h-44 w-full max-w-[320px]">
+            {frame.edges.map((edge, idx) => {
+              const fromNode = frame.nodes!.find((n) => n.id === edge.from);
+              const toNode = frame.nodes!.find((n) => n.id === edge.to);
+              if (!fromNode || !toNode) return null;
               return (
                 <line
-                  key={`${parent.id}-${node.id}`}
-                  x1={parent.x}
-                  y1={parent.y + 14}
-                  x2={node.x}
-                  y2={node.y - 14}
-                  stroke="#cbd5e1"
-                  strokeWidth="2"
+                  key={idx}
+                  x1={fromNode.x}
+                  y1={fromNode.y}
+                  x2={toNode.x}
+                  y2={toNode.y}
+                  stroke={edge.active ? '#2563EB' : '#94A3B8'}
+                  strokeOpacity={edge.active ? 0.95 : 0.45}
+                  strokeWidth={edge.active ? 2.5 : 1.5}
                 />
               );
             })}
-            {frame.treeNodes.map((node) => (
-              <g key={node.id}>
-                <rect
-                  x={node.x - 32}
-                  y={node.y - 14}
-                  width="64"
-                  height="28"
-                  rx="8"
-                  fill={node.active ? '#2563eb' : node.done ? '#ecfdf5' : '#ffffff'}
-                  stroke={node.active ? '#1d4ed8' : node.done ? '#10b981' : '#cbd5e1'}
-                  strokeWidth="1.5"
-                />
-                <text
-                  x={node.x}
-                  y={node.y + 4}
-                  textAnchor="middle"
-                  fill={node.active ? '#ffffff' : node.done ? '#065f46' : '#0f172a'}
-                  fontSize="10"
-                  fontFamily="monospace"
-                >
-                  {node.label}
-                </text>
-              </g>
-            ))}
+            {frame.nodes.map((node) => {
+              const fill =
+                node.state === 'visiting'
+                  ? '#2563EB'
+                  : node.state === 'visited'
+                    ? '#10B981'
+                    : '#F8FAFC';
+              const stroke =
+                node.state === 'visiting'
+                  ? '#1D4ED8'
+                  : node.state === 'visited'
+                    ? '#059669'
+                    : '#94A3B8';
+              const textFill = node.state === 'unvisited' ? '#0F172A' : '#FFFFFF';
+
+              return (
+                <g key={node.id}>
+                  <circle
+                    cx={node.x}
+                    cy={node.y}
+                    r={18}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={2}
+                  />
+                  <text
+                    x={node.x}
+                    y={node.y + 4}
+                    textAnchor="middle"
+                    fill={textFill}
+                    fontSize="11"
+                    fontWeight="bold"
+                    fontFamily="monospace"
+                  >
+                    {node.label}
+                  </text>
+                </g>
+              );
+            })}
           </svg>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <div className="mb-2 text-[11px] font-semibold uppercase text-slate-500">
-              {frame.stackTitle ?? 'Call Stack'}
-            </div>
-            <div className="flex flex-col-reverse gap-1.5">
-              {(frame.callStack ?? []).map((cf, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 font-mono text-[11px] text-blue-800"
-                >
-                  {cf}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {frame.grid && (
-        <div className="flex justify-center py-3">
-          <div className="grid grid-cols-4 gap-1.5">
-            {frame.grid.flatMap((row, r) =>
-              row.map((cell, c) => (
-                <div
-                  key={`${r}-${c}`}
-                  className={`flex h-11 w-11 items-center justify-center rounded-lg border font-mono text-xs font-bold transition-all ${
-                    cell.state === 'wall'
-                      ? 'border-slate-300 bg-slate-200 text-slate-500'
-                      : cell.state === 'current'
-                        ? 'border-blue-600 bg-blue-600 text-white'
-                        : cell.state === 'queued'
-                          ? 'border-blue-300 bg-blue-50 text-blue-700'
-                          : cell.state === 'visited'
-                            ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                            : 'border-slate-200 bg-slate-50 text-slate-500'
-                  }`}
-                >
-                  {cell.val}
-                </div>
-              ))
+      {/* Variables Strip & Step Explanation */}
+      <div className="mt-3 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(frame.variables).map(([k, v]) => (
+              <span
+                key={k}
+                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+              >
+                <span className="font-semibold text-blue-600 dark:text-blue-400">{k}</span>={String(v)}
+              </span>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
+            {frames.length > 1 && frames.length <= 10 && (
+              <div className="flex items-center gap-0.5">
+                {frames.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => {
+                      setPlaying(false);
+                      updateStep(i);
+                    }}
+                    aria-label={`Jump to step ${i + 1}`}
+                    className={`h-5 min-w-[20px] rounded px-1 font-mono text-[10px] font-semibold transition ${
+                      i === safeIdx
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
             )}
+            <span className="ml-1 font-mono text-[11px] text-slate-400 tabular-nums">
+              Step {safeIdx + 1}/{frames.length}
+            </span>
           </div>
         </div>
-      )}
 
-      {frame.dpCells && (
-        <div className="flex flex-wrap justify-center gap-2 py-4">
-          {frame.dpCells.map((cell) => (
-            <div
-              key={cell.label}
-              className={`rounded-xl border px-3 py-2 text-center font-mono transition ${
-                cell.active
-                  ? 'border-blue-500 bg-blue-50 text-blue-900'
-                  : cell.dep
-                    ? 'border-amber-300 bg-amber-50 text-amber-800'
-                    : 'border-slate-200 bg-slate-50 text-slate-700'
-              }`}
-            >
-              <div className="text-[10px] text-slate-500">{cell.label}</div>
-              <div className="mt-0.5 text-sm font-bold">{cell.value}</div>
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700 dark:border-white/10 dark:bg-[#0B101B] dark:text-slate-200">
+          {frame.description}
+        </p>
+
+        {/* Algorithm Step Synchronization Strip */}
+        {algorithmSteps && algorithmSteps.length > 0 && activeAlgoStep >= 0 && (
+          hideTraceList ? (
+            <div className="flex items-center gap-2 rounded-lg border border-blue-200/80 bg-blue-50/70 px-3 py-1.5 text-[11px] font-medium text-blue-900 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-200">
+              <span className="shrink-0 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-300">
+                Algo Step {activeAlgoStep + 1}:
+              </span>
+              <span className="truncate">{algorithmSteps[activeAlgoStep]}</span>
             </div>
-          ))}
-        </div>
-      )}
-
-      {frame.auxData && (
-        <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-          <span className="font-semibold text-slate-500">{frame.auxLabel}:</span>
-          <span className="font-mono font-medium text-blue-700">{frame.auxData}</span>
-        </div>
-      )}
+          ) : (
+            <div className="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-white/10 dark:bg-[#0B101B]">
+              <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Synchronized Algorithm Trace
+              </div>
+              <ol className="space-y-1">
+                {algorithmSteps.map((stepText, idx) => {
+                  const isActive = idx === activeAlgoStep;
+                  return (
+                    <li
+                      key={idx}
+                      className={`rounded-lg px-2 py-1 text-[11px] leading-snug transition ${
+                        isActive
+                          ? 'border-l-2 border-blue-600 bg-blue-50 font-semibold text-blue-900 dark:bg-blue-500/15 dark:text-blue-200'
+                          : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      <span className="mr-1.5 font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                        {idx + 1}.
+                      </span>
+                      {stepText}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )
+        )}
+      </div>
     </div>
   );
 }

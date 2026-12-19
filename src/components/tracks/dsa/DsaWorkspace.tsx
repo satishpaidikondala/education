@@ -1,7 +1,8 @@
 'use client';
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { Code2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Code2, Database, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { useStudioKeyboard } from '@/hooks/useStudioKeyboard';
 import type {
   ProblemRecord,
   ProblemStatus,
@@ -15,6 +16,15 @@ import {
   updateLessonProgress,
   updateProblemProgress,
 } from '@/lib/api/dsa-client';
+import {
+  SIDEBAR_PHASES,
+  filterDsaProblems,
+  getLessonStorageKey,
+  hasActiveGlobalFilter,
+  isProblemDueForRevision,
+  type CheatSheetId,
+  type DsaFilterCriteria,
+} from '@/lib/dsa/catalog-utils';
 import { CheatSheetDrawer } from './CheatSheetDrawer';
 import { RoadmapView } from './RoadmapView';
 
@@ -22,14 +32,34 @@ const ProblemStudio = lazy(() =>
   import('./ProblemStudio').then((m) => ({ default: m.ProblemStudio }))
 );
 
-const LESSON_STORAGE_KEY = 'dsa_lesson_progress_v1';
+interface DsaWorkspaceProps {
+  userId?: string;
+  initialWeeks?: WeekCurriculum[];
+  initialProblems?: ProblemRecord[];
+  initialProgress?: Record<string, UserProblemProgress>;
+  initialLessonProgress?: Record<string, boolean>;
+  initialDbWarning?: string | null;
+}
 
-export function DsaWorkspace() {
+export function DsaWorkspace({
+  userId,
+  initialWeeks,
+  initialProblems,
+  initialProgress,
+  initialLessonProgress,
+  initialDbWarning = null,
+}: DsaWorkspaceProps = {}) {
+  const hasInitialData = Boolean(initialWeeks && initialProblems);
+  const lessonStorageKey = getLessonStorageKey(userId);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [weeks, setWeeks] = useState<WeekCurriculum[]>([]);
-  const [problems, setProblems] = useState<ProblemRecord[]>([]);
-  const [progress, setProgress] = useState<Record<string, UserProblemProgress>>({});
-  const [lessonProgress, setLessonProgress] = useState<Record<string, boolean>>({});
+  const [weeks, setWeeks] = useState<WeekCurriculum[]>(initialWeeks ?? []);
+  const [problems, setProblems] = useState<ProblemRecord[]>(initialProblems ?? []);
+  const [progress, setProgress] = useState<Record<string, UserProblemProgress>>(
+    initialProgress ?? {}
+  );
+  const [lessonProgress, setLessonProgress] = useState<Record<string, boolean>>(
+    initialLessonProgress ?? {}
+  );
 
   const [selectedTopic, setSelectedTopic] = useState<number>(1);
   const [workspaceView, setWorkspaceView] = useState<'problems' | 'lessons'>('problems');
@@ -37,17 +67,48 @@ export function DsaWorkspace() {
   // Global cross-topic & deep-link filters
   const [top100Only, setTop100Only] = useState(false);
   const [unsolvedOnly, setUnsolvedOnly] = useState(false);
+  const [dueRevisionOnly, setDueRevisionOnly] = useState(false);
   const [quotaFilter, setQuotaFilter] = useState<'core' | 'stretch' | null>(null);
   const [difficultyFilter, setDifficultyFilter] = useState<'Easy' | 'Medium' | 'Hard' | null>(null);
-  const [sheetFilter, setSheetFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const [activeProblemId, setActiveProblemId] = useState<string | null>(null);
+  const [studioInitialTab, setStudioInitialTab] = useState<'pattern' | 'code'>('pattern');
+  const [studioLaunchSeq, setStudioLaunchSeq] = useState(0);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
-  const [cheatSheetId, setCheatSheetId] = useState<'week-1' | 'week-6' | 'week-12'>('week-1');
-  const [loading, setLoading] = useState(true);
+  const [cheatSheetId, setCheatSheetId] = useState<CheatSheetId>('foundations');
+  const [loading, setLoading] = useState(!hasInitialData);
   const [error, setError] = useState<string | null>(null);
-  const [dbWarning, setDbWarning] = useState<string | null>(null);
+  const [dbWarning, setDbWarning] = useState<string | null>(initialDbWarning);
+  const [syncInfoOpen, setSyncInfoOpen] = useState(false);
+
+  const applyDeepLinkParams = useCallback((sourceProblems: ProblemRecord[]) => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const targetProblemId = params.get('problemId') ?? params.get('problem');
+    const filter = params.get('filter');
+    const targetWeek = Number(params.get('week'));
+
+    if (filter === 'top_100') {
+      setTop100Only(true);
+    } else if (filter === 'unsolved') {
+      setUnsolvedOnly(true);
+    } else if (filter === 'revision') {
+      setDueRevisionOnly(true);
+    }
+
+    if (!Number.isNaN(targetWeek) && targetWeek >= 1 && targetWeek <= 12) {
+      setSelectedTopic(targetWeek);
+    }
+
+    if (targetProblemId) {
+      const found = sourceProblems.find((p) => p.problem_id === targetProblemId);
+      if (found) {
+        setSelectedTopic(found.week_number);
+        setActiveProblemId(found.problem_id);
+      }
+    }
+  }, []);
 
   const loadAll = useCallback(async () => {
     try {
@@ -64,7 +125,7 @@ export function DsaWorkspace() {
       let resolvedLessons = prog.lesson_progress ?? {};
       if (Object.keys(resolvedLessons).length === 0 && typeof window !== 'undefined') {
         try {
-          const cached = window.localStorage.getItem(LESSON_STORAGE_KEY);
+          const cached = window.localStorage.getItem(lessonStorageKey);
           if (cached) {
             resolvedLessons = JSON.parse(cached) as Record<string, boolean>;
           }
@@ -73,60 +134,57 @@ export function DsaWorkspace() {
         }
       }
       setLessonProgress(resolvedLessons);
-
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        const targetProblemId = params.get('problemId') ?? params.get('problem');
-        const filter = params.get('filter');
-        const targetWeek = Number(params.get('week'));
-
-        if (filter === 'top_100') {
-          setTop100Only(true);
-        } else if (filter === 'unsolved') {
-          setUnsolvedOnly(true);
-        }
-
-        if (!Number.isNaN(targetWeek) && targetWeek >= 1 && targetWeek <= 12) {
-          setSelectedTopic(targetWeek);
-        }
-
-        if (targetProblemId) {
-          const found = probs.problems.find((p) => p.problem_id === targetProblemId);
-          if (found) {
-            setSelectedTopic(found.week_number);
-            setActiveProblemId(found.problem_id);
-          }
-        }
-      }
-
+      applyDeepLinkParams(probs.problems);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load workspace');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyDeepLinkParams, lessonStorageKey]);
 
   useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setCheatSheetOpen(false);
+    if (hasInitialData) {
+      if (
+        initialProblems &&
+        Object.keys(initialLessonProgress ?? {}).length === 0 &&
+        typeof window !== 'undefined'
+      ) {
+        try {
+          const cached = window.localStorage.getItem(lessonStorageKey);
+          if (cached) {
+            setLessonProgress(JSON.parse(cached) as Record<string, boolean>);
+          }
+        } catch {
+          // ignore localStorage read errors
+        }
       }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+      if (initialProblems) {
+        applyDeepLinkParams(initialProblems);
+      }
+      return;
+    }
+    void loadAll();
+  }, [
+    applyDeepLinkParams,
+    hasInitialData,
+    initialLessonProgress,
+    initialProblems,
+    lessonStorageKey,
+    loadAll,
+  ]);
+
+  useStudioKeyboard({
+    enabled: cheatSheetOpen,
+    onClose: () => setCheatSheetOpen(false),
+  });
 
   const resetAllFilters = useCallback(() => {
     setTop100Only(false);
     setUnsolvedOnly(false);
+    setDueRevisionOnly(false);
     setQuotaFilter(null);
     setDifficultyFilter(null);
-    setSheetFilter(null);
     setSearchQuery('');
   }, []);
 
@@ -176,48 +234,44 @@ export function DsaWorkspace() {
   const masteryPct =
     problems.length > 0 ? Math.round((globalMasteredCount / problems.length) * 100) : 0;
 
-  const isGlobalFilterActive = Boolean(
-    top100Only || quotaFilter || difficultyFilter || sheetFilter || searchQuery.trim()
+  const dueRevisionCount = useMemo(
+    () => problems.filter((p) => isProblemDueForRevision(progress[p.problem_id])).length,
+    [problems, progress]
   );
 
-  const displayedProblems = useMemo(() => {
-    const sourceList = isGlobalFilterActive
-      ? problems
-      : problems.filter((p) => p.week_number === selectedTopic);
+  const filterCriteria: DsaFilterCriteria = useMemo(
+    () => ({
+      selectedTopic,
+      top100Only,
+      unsolvedOnly,
+      dueRevisionOnly,
+      quotaFilter,
+      difficultyFilter,
+      searchQuery,
+    }),
+    [
+      selectedTopic,
+      top100Only,
+      unsolvedOnly,
+      dueRevisionOnly,
+      quotaFilter,
+      difficultyFilter,
+      searchQuery,
+    ]
+  );
 
-    return sourceList.filter((p) => {
-      const st = progress[p.problem_id]?.status ?? 'unsolved';
-      if (top100Only && !p.is_last_minute_100) return false;
-      if (unsolvedOnly && st !== 'unsolved') return false;
-      if (quotaFilter === 'core' && !p.is_must_do) return false;
-      if (quotaFilter === 'stretch' && p.is_must_do) return false;
-      if (difficultyFilter && p.difficulty !== difficultyFilter) return false;
-      if (sheetFilter && !(p.sheet_sources ?? []).includes(sheetFilter)) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const topicName = (topicThemeMap.get(p.week_number) ?? '').toLowerCase();
-        const hit =
-          p.title.toLowerCase().includes(q) ||
-          p.pattern_tag.toLowerCase().includes(q) ||
-          p.pattern_trigger.toLowerCase().includes(q) ||
-          topicName.includes(q);
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [
-    isGlobalFilterActive,
-    problems,
-    progress,
-    selectedTopic,
-    top100Only,
-    unsolvedOnly,
-    quotaFilter,
-    difficultyFilter,
-    sheetFilter,
-    searchQuery,
-    topicThemeMap,
-  ]);
+  const isGlobalFilterActive = hasActiveGlobalFilter(filterCriteria);
+
+  const displayedProblems = useMemo(
+    () =>
+      filterDsaProblems({
+        problems,
+        progress,
+        topicThemeMap,
+        criteria: filterCriteria,
+      }),
+    [problems, progress, topicThemeMap, filterCriteria]
+  );
 
   const studioList = displayedProblems.some((p) => p.problem_id === activeProblemId)
     ? displayedProblems
@@ -229,9 +283,11 @@ export function DsaWorkspace() {
   );
   const activeProblem = activeStudioIndex >= 0 ? studioList[activeStudioIndex] : null;
 
-  const handleOpenProblem = (problemId: string) => {
+  const handleOpenProblem = (problemId: string, tab: 'pattern' | 'code' = 'pattern') => {
     const target = problems.find((p) => p.problem_id === problemId);
     if (target) setSelectedTopic(target.week_number);
+    setStudioInitialTab(tab);
+    setStudioLaunchSeq((n) => n + 1);
     setActiveProblemId(problemId);
   };
 
@@ -239,8 +295,43 @@ export function DsaWorkspace() {
     problem_id: string;
     status: ProblemStatus;
   }) => {
-    const res = await updateProblemProgress(payload);
-    setProgress((prev) => ({ ...prev, [payload.problem_id]: res.updated }));
+    const prevSnapshot = progress[payload.problem_id];
+    const nowIso = new Date().toISOString();
+    setProgress((prev) => ({
+      ...prev,
+      [payload.problem_id]: {
+        user_id: prevSnapshot?.user_id ?? userId ?? 'demo-local',
+        problem_id: payload.problem_id,
+        status: payload.status,
+        hints_used: prevSnapshot?.hints_used ?? 0,
+        time_taken_sec: prevSnapshot?.time_taken_sec ?? 0,
+        language: prevSnapshot?.language ?? 'python',
+        last_attempted_at: nowIso,
+        next_revision_due: prevSnapshot?.next_revision_due ?? null,
+        revision_stage: prevSnapshot?.revision_stage ?? 0,
+        flagged_for_mentor: prevSnapshot?.flagged_for_mentor ?? false,
+        saved_code: prevSnapshot?.saved_code,
+        personal_notes: prevSnapshot?.personal_notes,
+        last_error_tag: prevSnapshot?.last_error_tag,
+        attempts_count: prevSnapshot?.attempts_count,
+      },
+    }));
+
+    try {
+      const res = await updateProblemProgress(payload);
+      setProgress((prev) => ({ ...prev, [payload.problem_id]: res.updated }));
+      setDbWarning(null);
+    } catch (err) {
+      setProgress((prev) => {
+        const next = { ...prev };
+        if (prevSnapshot) next[payload.problem_id] = prevSnapshot;
+        else delete next[payload.problem_id];
+        return next;
+      });
+      setDbWarning(
+        err instanceof Error ? err.message : 'Unable to save progress right now. Please try again.'
+      );
+    }
   };
 
   const handleToggleLesson = async (lessonId: string) => {
@@ -249,7 +340,7 @@ export function DsaWorkspace() {
       const updated = { ...prev, [lessonId]: nextCompleted };
       if (typeof window !== 'undefined') {
         try {
-          window.localStorage.setItem(LESSON_STORAGE_KEY, JSON.stringify(updated));
+          window.localStorage.setItem(lessonStorageKey, JSON.stringify(updated));
         } catch {
           // ignore localStorage write errors
         }
@@ -267,14 +358,14 @@ export function DsaWorkspace() {
     }
   };
 
-  const handleOpenCheatSheet = (id: 'week-1' | 'week-6' | 'week-12') => {
+  const handleOpenCheatSheet = (id: CheatSheetId) => {
     setCheatSheetId(id);
     setCheatSheetOpen(true);
   };
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-slate-500 dark:bg-[#090D16] dark:text-slate-400">
+      <div className="flex min-h-[calc(100vh-54px)] items-center justify-center bg-[#F8FAFC] text-sm text-slate-500 dark:bg-[#090D16] dark:text-slate-400">
         Loading DSA Pattern Roadmap...
       </div>
     );
@@ -282,11 +373,11 @@ export function DsaWorkspace() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#F8FAFC] p-6 text-center dark:bg-[#090D16]">
+      <div className="flex min-h-[calc(100vh-54px)] flex-col items-center justify-center gap-3 bg-[#F8FAFC] p-6 text-center dark:bg-[#090D16]">
         <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
         <button
           onClick={() => void loadAll()}
-          className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+          className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
         >
           Retry
         </button>
@@ -295,16 +386,16 @@ export function DsaWorkspace() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#090D16] dark:text-slate-100">
-      {/* Redesigned Track Sub-Header */}
-      <div className="border-b border-slate-200/90 bg-white dark:border-white/10 dark:bg-[#0F1624]">
-        <div className="mx-auto flex max-w-[1560px] flex-wrap items-center justify-between gap-4 px-5 py-3">
-          <div className="flex items-center gap-3">
+    <div className="min-h-[calc(100vh-54px)] bg-[#F8FAFC] text-slate-900 dark:bg-[#090D16] dark:text-slate-100">
+      {/* Compact Single-Line Track Header Bar (<= 52px) */}
+      <div className="relative border-b border-slate-200/90 bg-white dark:border-white/10 dark:bg-[#0F1624]">
+        <div className="mx-auto flex max-w-[1560px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSidebarOpen((v) => !v)}
               title={sidebarOpen ? 'Collapse Topics' : 'Expand Topics'}
-              className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
             >
               {sidebarOpen ? (
                 <PanelLeftClose className="h-4 w-4" />
@@ -313,36 +404,66 @@ export function DsaWorkspace() {
               )}
             </button>
 
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs dark:bg-indigo-500">
-              <Code2 className="h-4 w-4" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
+              <Code2 className="h-3.5 w-3.5" />
             </div>
 
-            <div>
-              <h1 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base dark:text-white">
-                Track 01: 12-Week DSA Mastery
+            <div className="flex min-w-0 items-baseline gap-2">
+              <h1 className="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                DSA Curriculum
               </h1>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Problem &amp; Pattern Blueprints • Direct LeetCode Execution
-              </p>
+              <span className="hidden text-xs text-slate-400 md:inline dark:text-slate-500">
+                Split-Pane Workbench • Dry-Run Visualizer • Live Test Suite
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2.5 sm:flex">
-              <div className="h-2 w-28 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+          <div className="flex items-center gap-2.5">
+            {dbWarning && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setSyncInfoOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+                  title="Inspect storage sync details"
+                >
+                  <Database className="h-3 w-3 text-amber-500" />
+                  <span>Local Sync</span>
+                </button>
+                {syncInfoOpen && (
+                  <div className="absolute right-0 top-9 z-30 w-80 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 shadow-lg dark:border-amber-400/30 dark:bg-[#171D2B] dark:text-amber-200">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold">Storage Sync Notice</span>
+                      <button
+                        type="button"
+                        onClick={() => setSyncInfoOpen(false)}
+                        aria-label="Dismiss sync notice"
+                        className="rounded p-0.5 hover:bg-amber-200/50 dark:hover:bg-white/10"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p className="mt-1 leading-relaxed">{dbWarning}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="hidden items-center gap-2 sm:flex">
+              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all"
+                  className="h-full rounded-full bg-blue-600 transition-all dark:bg-blue-500"
                   style={{ width: `${masteryPct}%` }}
                 />
               </div>
-              <span className="font-mono text-xs font-semibold text-slate-600 tabular-nums dark:text-slate-300">
+              <span className="font-mono text-[11px] font-semibold text-slate-500 tabular-nums dark:text-slate-400">
                 {masteryPct}%
               </span>
             </div>
 
             <span
               title={`${globalMasteredCount} mastered independently`}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 tabular-nums dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 tabular-nums dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
             >
               {globalMasteredCount} / {problems.length} Solved
             </span>
@@ -350,75 +471,71 @@ export function DsaWorkspace() {
         </div>
       </div>
 
-      {dbWarning && (
-        <div className="mx-auto mt-3 max-w-[1560px] px-5">
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200">
-            {dbWarning}
-          </div>
-        </div>
-      )}
-
       {/* 2-Zone Shell: Curriculum Sidebar + Focused Problem List */}
       <div className="mx-auto flex max-w-[1560px]">
         {sidebarOpen && (
-          <aside className="sticky top-[52px] hidden h-[calc(100vh-52px)] w-64 shrink-0 overflow-y-auto border-r border-slate-200/80 bg-white px-3 py-4 md:block dark:border-white/10 dark:bg-[#0F1624]/80">
+          <aside className="sticky top-[54px] hidden h-[calc(100vh-54px)] w-64 shrink-0 overflow-y-auto border-r border-slate-200/80 bg-white px-3 py-4 md:block dark:border-white/10 dark:bg-[#0F1624]">
             <p className="mb-2.5 px-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              12-Week Topics
+              Topics
             </p>
 
-            <nav className="space-y-1">
-              {weeks.map((w) => {
-                const st = topicStats.get(w.week_number) ?? {
-                  mastered: 0,
-                  solved: 0,
-                  total: 20,
-                };
-                const isSelected = !isGlobalFilterActive && w.week_number === selectedTopic;
-                const allMastered = st.total > 0 && st.mastered === st.total;
-
+            <nav className="space-y-4">
+              {SIDEBAR_PHASES.map((phase) => {
+                const phaseWeeks = weeks.filter((w) =>
+                  phase.topicNumbers.includes(w.week_number)
+                );
+                if (phaseWeeks.length === 0) return null;
                 return (
-                  <button
-                    key={w.week_number}
-                    type="button"
-                    onClick={() => handleSelectTopic(w.week_number)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition ${
-                      isSelected
-                        ? 'bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
-                        : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span
-                        className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
-                          isSelected
-                            ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/25 dark:text-indigo-200'
-                            : 'bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400'
-                        }`}
-                      >
-                        W{String(w.week_number).padStart(2, '0')}
-                      </span>
-                      <span className="truncate">{w.theme}</span>
-                    </div>
+                  <div key={phase.id}>
+                    <p className="mb-1 px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      {phase.title}
+                    </p>
+                    <div className="space-y-0.5">
+                      {phaseWeeks.map((w) => {
+                        const st = topicStats.get(w.week_number) ?? {
+                          mastered: 0,
+                          solved: 0,
+                          total: 20,
+                        };
+                        const isSelected = !isGlobalFilterActive && w.week_number === selectedTopic;
+                        const allMastered = st.total > 0 && st.mastered === st.total;
 
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span className="font-mono text-[11px] text-slate-400 tabular-nums">
-                        {st.solved}/{st.total}
-                      </span>
-                      {allMastered && (
-                        <span
-                          title="Topic mastered"
-                          className="h-2 w-2 rounded-full bg-emerald-500"
-                        />
-                      )}
+                        return (
+                          <button
+                            key={w.week_number}
+                            type="button"
+                            onClick={() => handleSelectTopic(w.week_number)}
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition ${
+                              isSelected
+                                ? 'bg-blue-50 font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-200'
+                                : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
+                            }`}
+                          >
+                            <span className="truncate">{w.theme}</span>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                                {st.solved}/{st.total}
+                              </span>
+                              {allMastered && (
+                                <span
+                                  title="Topic mastered"
+                                  className="h-2 w-2 rounded-full bg-emerald-500"
+                                />
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </nav>
           </aside>
         )}
 
-        <main className="min-w-0 flex-1 p-5">
+        <main className="min-w-0 flex-1 p-3.5 sm:p-4">
           <RoadmapView
             weeks={weeks}
             problems={problems}
@@ -431,14 +548,31 @@ export function DsaWorkspace() {
             studioOpen={Boolean(activeProblem)}
             isGlobalFilterActive={isGlobalFilterActive}
             top100Only={top100Only}
+            unsolvedOnly={unsolvedOnly}
+            dueRevisionOnly={dueRevisionOnly}
+            dueRevisionCount={dueRevisionCount}
             quotaFilter={quotaFilter}
             difficultyFilter={difficultyFilter}
-            sheetFilter={sheetFilter}
             searchQuery={searchQuery}
             onToggleTop100={() => setTop100Only((v) => !v)}
+            onToggleUnsolved={() => {
+              setUnsolvedOnly((v) => {
+                if (!v) setDueRevisionOnly(false);
+                return !v;
+              });
+            }}
+            onToggleDueRevision={() => {
+              setDueRevisionOnly((v) => {
+                if (!v) setUnsolvedOnly(false);
+                return !v;
+              });
+            }}
+            onClearStatusFilters={() => {
+              setUnsolvedOnly(false);
+              setDueRevisionOnly(false);
+            }}
             onChangeQuota={setQuotaFilter}
             onChangeDifficulty={setDifficultyFilter}
-            onChangeSheet={setSheetFilter}
             onChangeSearch={setSearchQuery}
             onResetFilters={resetAllFilters}
             onSelectTopic={handleSelectTopic}
@@ -455,39 +589,45 @@ export function DsaWorkspace() {
 
       {/* Focused Full-Screen Problem & Pattern View */}
       {activeProblem && (
-        <div className="fixed inset-0 z-50 flex h-screen w-screen flex-col bg-[#F8FAFC] dark:bg-[#090D16]">
-          <Suspense
-            fallback={
-              <div className="flex flex-1 items-center justify-center text-xs text-slate-500 dark:text-slate-400">
-                Loading Problem &amp; Pattern...
-              </div>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#F8FAFC] text-xs text-slate-500 dark:bg-[#090D16] dark:text-slate-400">
+              Loading Problem Studio...
+            </div>
+          }
+        >
+          <ProblemStudio
+            userId={userId}
+            problem={activeProblem}
+            progress={progress[activeProblem.problem_id]}
+            initialTab={studioInitialTab}
+            launchSeq={studioLaunchSeq}
+            hasPrev={activeStudioIndex > 0}
+            hasNext={activeStudioIndex >= 0 && activeStudioIndex < studioList.length - 1}
+            escapeEnabled={!cheatSheetOpen}
+            onPrevProblem={() => {
+              if (activeStudioIndex > 0) {
+                const prevProb = studioList[activeStudioIndex - 1];
+                setSelectedTopic(prevProb.week_number);
+                setActiveProblemId(prevProb.problem_id);
+              }
+            }}
+            onNextProblem={() => {
+              if (activeStudioIndex >= 0 && activeStudioIndex < studioList.length - 1) {
+                const nextProb = studioList[activeStudioIndex + 1];
+                setSelectedTopic(nextProb.week_number);
+                setActiveProblemId(nextProb.problem_id);
+              }
+            }}
+            onSelectProblem={handleOpenProblem}
+            onBack={() => setActiveProblemId(null)}
+            onOpenCheatSheet={handleOpenCheatSheet}
+            onSaveProgress={handleSaveProgress}
+            onProgressUpdated={(updated) =>
+              setProgress((prev) => ({ ...prev, [updated.problem_id]: updated }))
             }
-          >
-            <ProblemStudio
-              problem={activeProblem}
-              progress={progress[activeProblem.problem_id]}
-              hasPrev={activeStudioIndex > 0}
-              hasNext={activeStudioIndex >= 0 && activeStudioIndex < studioList.length - 1}
-              onPrevProblem={() => {
-                if (activeStudioIndex > 0) {
-                  const prevProb = studioList[activeStudioIndex - 1];
-                  setSelectedTopic(prevProb.week_number);
-                  setActiveProblemId(prevProb.problem_id);
-                }
-              }}
-              onNextProblem={() => {
-                if (activeStudioIndex >= 0 && activeStudioIndex < studioList.length - 1) {
-                  const nextProb = studioList[activeStudioIndex + 1];
-                  setSelectedTopic(nextProb.week_number);
-                  setActiveProblemId(nextProb.problem_id);
-                }
-              }}
-              onBack={() => setActiveProblemId(null)}
-              onOpenCheatSheet={handleOpenCheatSheet}
-              onSaveProgress={handleSaveProgress}
-            />
-          </Suspense>
-        </div>
+          />
+        </Suspense>
       )}
 
       <CheatSheetDrawer
