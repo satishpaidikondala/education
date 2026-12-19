@@ -2,11 +2,8 @@
 
 import { useState } from 'react';
 import {
-  ArrowLeft,
   BookOpen,
   Briefcase,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Sparkles,
   Zap,
@@ -17,6 +14,10 @@ import type {
   InterviewPuzzle,
   UserAptitudeProgress,
 } from '@/modules/aptitude/types';
+import {
+  UnifiedStudioShell,
+  type StudioNavItem,
+} from '@/components/shared/UnifiedStudioShell';
 import { Tab1FormulaCard } from './studio-tabs/Tab1FormulaCard';
 import { Tab2ShortcutWalkthrough } from './studio-tabs/Tab2ShortcutWalkthrough';
 import { Tab3TimedSpeedArena } from './studio-tabs/Tab3TimedSpeedArena';
@@ -38,11 +39,7 @@ interface AptitudeStudioModalProps {
   onProgressUpdated: (updated: UserAptitudeProgress) => void;
 }
 
-const STUDIO_NAV: Array<{
-  id: AptitudeStudioSection;
-  label: string;
-  icon: typeof Sparkles;
-}> = [
+const STUDIO_NAV: ReadonlyArray<StudioNavItem<AptitudeStudioSection>> = [
   { id: 'formula', label: 'Formula & Cue', icon: Sparkles },
   { id: 'shortcut', label: '30s Shortcut', icon: Zap },
   { id: 'arena', label: 'Timed Arena', icon: Clock },
@@ -83,115 +80,60 @@ export function AptitudeStudioModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex h-screen w-screen flex-col bg-[#F8FAFC] text-slate-900">
-      {/* Studio Top Bar */}
-      <header className="flex h-13 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-5">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Topics
-          </button>
-
-          <div className="hidden h-4 w-px bg-slate-200 sm:block" />
-
-          <div className="truncate">
-            <span className="text-xs font-bold text-slate-900">
-              Week {question.week_number} • {question.topic}
-            </span>
-            <span className="ml-2 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-              {question.difficulty}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenCheatSheet()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <BookOpen className="h-3.5 w-3.5 text-blue-600" />
-            Formula Sheet
-          </button>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={!hasPrev}
-              onClick={onPrev}
-              aria-label="Previous question"
-              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              disabled={!hasNext}
-              onClick={onNext}
-              aria-label="Next question"
-              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Body: Vertical Left Sub-Bar + Content Pane */}
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white p-2.5 md:w-52 md:flex-col md:border-r md:border-b-0">
-          {STUDIO_NAV.map((item) => {
-            const Icon = item.icon;
-            const active = section === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSection(item.id)}
-                className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
-                  active
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <Icon className={`h-4 w-4 ${active ? 'text-blue-600' : 'text-slate-400'}`} />
-                {item.label}
-              </button>
-            );
-          })}
-        </aside>
-
-        <main className="min-h-0 flex-1 overflow-y-auto">
-          {section === 'formula' && (
-            <Tab1FormulaCard
-              question={question}
-              onStartArena={() => setSection('arena')}
-            />
-          )}
-          {section === 'shortcut' && (
-            <Tab2ShortcutWalkthrough
-              question={question}
-              initialNotes={progress?.personal_notes ?? ''}
-              onSaveNotes={(notes) => patchProgress({ personalNotes: notes })}
-            />
-          )}
-          {section === 'arena' && (
-            <Tab3TimedSpeedArena
-              question={question}
-              progress={progress}
-              onAttemptSubmitted={onProgressUpdated}
-              onTogglePass2={(nextFlag) => patchProgress({ markedForPass2: nextFlag })}
-            />
-          )}
-          {section === 'company' && (
-            <Tab4CompanyContext question={question} linkedPuzzle={linkedPuzzle} />
-          )}
-        </main>
-      </div>
-    </div>
+    <UnifiedStudioShell
+      dialogLabel={`Aptitude studio: Week ${question.week_number} ${question.topic}`}
+      backLabel="Back to Topics"
+      onBack={onBack}
+      title={`Week ${question.week_number} • ${question.topic}`}
+      badges={
+        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-white/5 dark:text-slate-300">
+          {question.difficulty}
+        </span>
+      }
+      hasPrev={hasPrev}
+      hasNext={hasNext}
+      onPrev={onPrev}
+      onNext={onNext}
+      prevAriaLabel="Previous question"
+      nextAriaLabel="Next question"
+      navItems={STUDIO_NAV}
+      activeNav={section}
+      onSelectNav={setSection}
+      headerActions={
+        <button
+          type="button"
+          onClick={() => onOpenCheatSheet()}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+        >
+          <BookOpen className="h-3.5 w-3.5 text-blue-600 dark:text-indigo-400" />
+          Formula Sheet
+        </button>
+      }
+    >
+      {section === 'formula' && (
+        <Tab1FormulaCard
+          question={question}
+          onStartArena={() => setSection('arena')}
+        />
+      )}
+      {section === 'shortcut' && (
+        <Tab2ShortcutWalkthrough
+          question={question}
+          initialNotes={progress?.personal_notes ?? ''}
+          onSaveNotes={(notes) => patchProgress({ personalNotes: notes })}
+        />
+      )}
+      {section === 'arena' && (
+        <Tab3TimedSpeedArena
+          question={question}
+          progress={progress}
+          onAttemptSubmitted={onProgressUpdated}
+          onTogglePass2={(nextFlag) => patchProgress({ markedForPass2: nextFlag })}
+        />
+      )}
+      {section === 'company' && (
+        <Tab4CompanyContext question={question} linkedPuzzle={linkedPuzzle} />
+      )}
+    </UnifiedStudioShell>
   );
 }

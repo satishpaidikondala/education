@@ -219,7 +219,7 @@ export async function runRoleCapstoneVerification(params: {
 
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'PlacementPrep-Track05-Auditor',
+    'User-Agent': 'CodeVerse-Track05-Auditor',
   };
   if (process.env.GITHUB_READ_TOKEN?.trim()) {
     headers.Authorization = `Bearer ${process.env.GITHUB_READ_TOKEN.trim()}`;

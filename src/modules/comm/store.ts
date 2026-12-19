@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeJsonAtomicSync } from '../../lib/fs/atomic-json';
 import type {
   CefrBenchmarkRecord,
   CommAttemptRecord,
@@ -41,9 +42,5 @@ export function loadLocalCommDb(): CommLocalDb {
 }
 
 export function saveLocalCommDb(next: CommLocalDb): void {
-  const dir = path.dirname(COMM_DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  fs.writeFileSync(COMM_DB_PATH, JSON.stringify(next, null, 2), 'utf8');
+  writeJsonAtomicSync(COMM_DB_PATH, next);
 }

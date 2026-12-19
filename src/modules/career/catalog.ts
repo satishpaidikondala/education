@@ -260,7 +260,7 @@ export const PLACEMENT_MOCK_TESTS: MockAssessmentSpec[] = [
     target_tier: 'Product SDE-1',
     duration_minutes: 75,
     mcq_questions: CORE_MOCK_MCQS,
-    coding_problem_ids: ['dsa-w1-01', 'dsa-w2-01'],
+    coding_problem_ids: ['dsa-fnd-01', 'dsa-arr-01'],
   },
   {
     id: 'mock-service-digital',
@@ -268,7 +268,7 @@ export const PLACEMENT_MOCK_TESTS: MockAssessmentSpec[] = [
     target_tier: 'Service Digital/Prime',
     duration_minutes: 75,
     mcq_questions: CORE_MOCK_MCQS,
-    coding_problem_ids: ['dsa-w1-02', 'dsa-w1-04'],
+    coding_problem_ids: ['dsa-fnd-02', 'dsa-fnd-04'],
   },
   {
     id: 'mock-startup-core',
@@ -276,7 +276,7 @@ export const PLACEMENT_MOCK_TESTS: MockAssessmentSpec[] = [
     target_tier: 'Startup Core',
     duration_minutes: 75,
     mcq_questions: CORE_MOCK_MCQS,
-    coding_problem_ids: ['dsa-w3-01', 'dsa-w4-01'],
+    coding_problem_ids: ['dsa-str-01', 'dsa-bs-01'],
   },
 ];
 

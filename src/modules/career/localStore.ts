@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeJsonAtomicSync } from '../../lib/fs/atomic-json';
 
 export interface HrStarDraft {
   s: string;
@@ -72,9 +73,5 @@ export function loadLocalCareerDb(): CareerLocalDb {
 }
 
 export function saveLocalCareerDb(next: CareerLocalDb): void {
-  const dir = path.dirname(CAREER_DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  fs.writeFileSync(CAREER_DB_PATH, JSON.stringify(next, null, 2), 'utf8');
+  writeJsonAtomicSync(CAREER_DB_PATH, next);
 }

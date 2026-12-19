@@ -13,6 +13,9 @@ export type ProblemStatus =
   | 'needs_revision';
 
 export type VisualizerType =
+  | 'hashing_map'
+  | 'bit_xor'
+  | 'intervals_sweep'
   | 'sliding_window_array'
   | 'binary_search_bounds'
   | 'recursion_tree'
@@ -27,11 +30,16 @@ export interface ApproachSpec {
   time: string;
   space: string;
   summary: string;
-  code: {
-    cpp: string;
-    java: string;
-    python: string;
-  };
+  approachProse?: string;
+  algorithmSteps?: string[];
+  timeReason?: string;
+  spaceReason?: string;
+  code: Partial<Record<SupportedLanguage, string>>;
+}
+
+export interface ProblemFaq {
+  question: string;
+  answer: string;
 }
 
 export interface TestCase {
@@ -72,6 +80,7 @@ export interface ProblemRecord {
   company_tags: string[];
   interview_followup: string;
   interview_variations: string[];
+  faqs?: ProblemFaq[];
   function_name: string;
   starter_code: Record<SupportedLanguage, string>;
   test_cases: TestCase[];
@@ -80,6 +89,8 @@ export interface ProblemRecord {
   signature_meta?: DsaSignatureMeta;
   order_index?: number;
 }
+
+export type CheatSheetId = 'foundations' | 'core-patterns' | 'advanced-dp-graphs';
 
 export interface WeekCurriculum {
   week_number: number;
@@ -90,13 +101,13 @@ export interface WeekCurriculum {
     stretch: number;
   };
   estimated_hours: string;
-  weekend_mentor_focus: string;
-  cheat_sheet_id?: 'week-1' | 'week-6' | 'week-12';
+  core_focus: string;
+  cheat_sheet_id?: CheatSheetId;
   unlock_dependencies: number[];
 }
 
 export interface CheatSheet {
-  id: 'week-1' | 'week-6' | 'week-12';
+  id: CheatSheetId;
   week_number: number;
   title: string;
   subtitle: string;
@@ -125,25 +136,6 @@ export interface UserProblemProgress {
   personal_notes?: string;
   last_error_tag?: string;
   attempts_count?: number;
-}
-
-export interface MentorDoubtSnapshot {
-  id: string;
-  user_id: string;
-  problem_id: string;
-  problem_title: string;
-  week_number: number;
-  pattern_tag: string;
-  language: SupportedLanguage;
-  code_snapshot: string;
-  failing_test_case?: string;
-  error_output?: string;
-  error_tag?: string;
-  upvotes: number;
-  student_note: string;
-  created_at: string;
-  status: 'queued' | 'reviewed';
-  mentor_reply?: string;
 }
 
 export interface ExecutionTestResult {
@@ -179,7 +171,6 @@ export interface StudentDashboardSummary {
   total_solved_stretch: number;
   total_stretch: number;
   due_revisions_count: number;
-  flagged_doubts_count: number;
   pattern_mastery: Array<{
     pattern: string;
     week_numbers: number[];

@@ -136,7 +136,7 @@ export function Tab3SqlArena({
     if (typeof Worker !== 'undefined') {
       try {
         workerRef.current = new Worker(
-          new URL('../../../workers/sql-sandbox.worker.ts', import.meta.url)
+          new URL('../../../../workers/sql-sandbox.worker.ts', import.meta.url)
         );
       } catch {
         workerRef.current = null;

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeJsonAtomicSync } from '../../lib/fs/atomic-json';
 import type {
   UserAptitudeAttempt,
   UserAptitudeMock,
@@ -38,9 +39,5 @@ export function loadLocalAptitudeDb(): AptitudeLocalDb {
 }
 
 export function saveLocalAptitudeDb(next: AptitudeLocalDb): void {
-  const dir = path.dirname(APTITUDE_DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  fs.writeFileSync(APTITUDE_DB_PATH, JSON.stringify(next, null, 2), 'utf8');
+  writeJsonAtomicSync(APTITUDE_DB_PATH, next);
 }
