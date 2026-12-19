@@ -33,7 +33,7 @@ test('admin bulk CMS validation: enforces driver_harness and at least 1 sample t
   const validPayload = {
     problems: [
       {
-        id: 'dsa-w1-99',
+        id: 'dsa-fnd-99',
         week_number: 1,
         topic_title: 'Complexity & Foundations',
         title: 'Pair Sum Demo',

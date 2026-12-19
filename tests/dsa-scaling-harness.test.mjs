@@ -30,8 +30,8 @@ test('comparator: exact vs unordered_array output matching', () => {
 });
 
 test('batch harness generator: emits runnable C++, Java, Python, and JS drivers', () => {
-  const twoSum = PROBLEM_MAP.get('dsa-w1-01');
-  assert.ok(twoSum, 'dsa-w1-01 should exist');
+  const twoSum = PROBLEM_MAP.get('dsa-fnd-01');
+  assert.ok(twoSum, 'dsa-fnd-01 should exist');
   assert.ok(twoSum.signature_meta && twoSum.signature_meta.params.length === 2);
   assert.ok((twoSum.sheet_sources ?? []).includes('striver-a2z'));
   assert.ok((twoSum.sheet_sources ?? []).includes('risingbrain-100'));
