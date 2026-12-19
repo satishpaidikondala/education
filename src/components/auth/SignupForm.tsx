@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, Lock, Mail, Sparkles, User } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { signupSchema } from '@/lib/validations/auth-onboarding';
+import { signupSchema } from '@/lib/validations/auth';
 import { AuthShell } from './AuthShell';
 import { GoogleOAuthButton } from './GoogleOAuthButton';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';

@@ -118,10 +118,16 @@ export async function POST(request: Request) {
   }
 
   if (parsed.data.language === 'python' && !stdout && !stderr) {
-    const localRes = await executePythonHarnessLocal(combinedSource);
-    stdout = localRes.stdout;
-    stderr = localRes.stderr;
-    exitCode = localRes.exitCode;
+    if (process.env.NODE_ENV === 'production' && !judge0Url) {
+      stderr =
+        'Sandboxed Judge0 CE worker is unavailable in production (JUDGE0_API_URL is not configured).';
+      exitCode = 1;
+    } else {
+      const localRes = await executePythonHarnessLocal(combinedSource);
+      stdout = localRes.stdout;
+      stderr = localRes.stderr;
+      exitCode = localRes.exitCode;
+    }
   } else if (parsed.data.language !== 'python' && !judge0Url) {
     stderr =
       'Local Judge0 CE container is offline — switch to Python 3 in Demo Mode or set JUDGE0_API_URL for Java/C++ execution.';

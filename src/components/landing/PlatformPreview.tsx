@@ -15,10 +15,10 @@ const PLATFORM_PILLARS = [
     icon: Terminal,
     accent:
       'text-indigo-600 bg-indigo-50 border-indigo-200 dark:text-indigo-400 dark:bg-indigo-500/15 dark:border-indigo-400/25',
-    title: '4-Tab Problem Studio + Judge0',
+    title: 'Pattern Studio + Judge0 Mocks',
     description:
-      'Study the pattern concept, reveal 3 progressive hints without spoilers, walk through visual dry runs, and run C++, Java, Python, or JS code against sample + hidden tests.',
-    highlight: 'Multi-language isolated sandbox',
+      'Study pattern recognition triggers, dry-run visualizers, and worked examples beside LeetCode practice—then pass hidden tests inside Judge0-backed placement mocks.',
+    highlight: 'Automated spaced repetition',
   },
   {
     icon: Flame,
@@ -64,7 +64,7 @@ export function PlatformPreview() {
             One Operating System for Placements—No Tab Chaos
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
-            Every diagnostic, coding submission, GitHub capstone audit, and timed placement mock
+            Every pattern solve, timed aptitude drill, GitHub capstone audit, and locked placement mock
             feeds one unified readiness score.
           </p>
         </div>

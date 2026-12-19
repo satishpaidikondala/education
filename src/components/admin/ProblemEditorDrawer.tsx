@@ -215,7 +215,7 @@ export function ProblemEditorDrawer({
                   required
                   value={id}
                   onChange={(e) => setId(e.target.value)}
-                  placeholder="dsa-w1-16"
+                  placeholder="dsa-fnd-16"
                   className="w-full rounded-xl border border-slate-200 px-3 py-2"
                 />
               </div>

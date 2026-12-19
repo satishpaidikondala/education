@@ -135,7 +135,7 @@ export async function runAutomatedCapstoneAudit(params: {
 
   const ghHeaders: Record<string, string> = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'PlacementPrep-Capstone-Auditor',
+    'User-Agent': 'CodeVerse-Capstone-Auditor',
   };
   if (process.env.GITHUB_READ_TOKEN?.trim()) {
     ghHeaders.Authorization = `Bearer ${process.env.GITHUB_READ_TOKEN.trim()}`;

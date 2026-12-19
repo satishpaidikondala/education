@@ -35,11 +35,11 @@ const SLIDES: readonly RoadmapSlide[] = [
     weeks: 'Weeks 1–6',
     title: 'Baseline & 12-Week DSA Mastery',
     subtitle:
-      'Calibrate your daily study load with our 3-step diagnostic, then build pattern mastery inside a 4-Tab Problem Studio with live multi-language Judge0 grading.',
+      'Calibrate your weekly target by role and pace, then build pattern mastery inside a Hybrid Problem Studio with live multi-language Judge0 grading.',
     deliverables: [
-      '3-step onboarding diagnostic tuned to target role & hours/week',
-      '240 structured DSA problems (180+ Core & Stretch across 12 weeks)',
-      '4-Tab Problem Studio (Concept, Hints, Judge0 Sandbox, Solutions)',
+      'Guided study plan tuned to target role & weekly commitment',
+      '240 structured DSA problems (120 Core & 120 Stretch across 12 weeks)',
+      'Hybrid Problem Studio (Pattern Triggers, 3 Hints, Judge0 Arena & LeetCode Sync)',
       'Daily Asia/Kolkata (IST) streak tracking & spaced-repetition queue',
     ],
     badge: 'Foundation & Algorithms',
@@ -100,7 +100,7 @@ function SlidePreview({ slideIndex }: { slideIndex: number }) {
             <div className="flex items-center gap-2">
               <Code2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
               <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
-                4-Tab Problem Studio
+                Hybrid Problem Studio
               </span>
             </div>
             <span className="rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -110,17 +110,17 @@ function SlidePreview({ slideIndex }: { slideIndex: number }) {
 
           <div className="mt-3.5 grid grid-cols-4 gap-1.5 rounded-lg border border-slate-200 bg-white p-1 text-center text-[11px] font-semibold dark:border-white/10 dark:bg-white/[0.03]">
             <span className="rounded-md bg-indigo-600 px-2 py-1 text-white dark:bg-indigo-500">
-              Concept
+              Pattern
             </span>
-            <span className="rounded-md px-2 py-1 text-slate-500 dark:text-slate-400">3 Hints</span>
-            <span className="rounded-md px-2 py-1 text-slate-500 dark:text-slate-400">Dry Run</span>
-            <span className="rounded-md px-2 py-1 text-slate-500 dark:text-slate-400">Optimal</span>
+            <span className="rounded-md px-2 py-1 text-slate-500 dark:text-slate-400">Visualizer</span>
+            <span className="rounded-md px-2 py-1 text-slate-500 dark:text-slate-400">Code &amp; Test</span>
+            <span className="rounded-md px-2 py-1 text-slate-500 dark:text-slate-400">LeetCode</span>
           </div>
 
           <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-[#0F1624]">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-900 dark:text-white">
-                DSA-W3-04 • Search Rotated Array
+                DSA-BS-03 • Search Rotated Array
               </span>
               <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                 Medium
@@ -378,7 +378,7 @@ export function RoadmapCarousel() {
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
               Click any phase or use the left/right arrow keys to inspect each milestone from Day 1
-              diagnostic through verified job offers.
+              setup through verified job offers.
             </p>
           </div>
 

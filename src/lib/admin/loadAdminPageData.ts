@@ -104,7 +104,7 @@ export const DEMO_ADMIN_USERS: AdminUserRow[] = [
     is_active: true,
     last_active_at: new Date().toISOString(),
     created_at: new Date().toISOString(),
-    college_name: 'PlacementPrep HQ',
+    college_name: 'CodeVerse HQ',
     graduation_year: 2024,
     skill_level: 'advanced',
     target_role: 'Platform Admin',

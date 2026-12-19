@@ -1,18 +1,5 @@
 import { z } from 'zod';
 
-export const SKILL_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
-
-export const TARGET_ROLES = [
-  'SDE-1 (Product / Core)',
-  'Full-Stack Web',
-  'Java Backend',
-  'Python & GenAI',
-  'Cloud & DevOps',
-  'Data Analyst',
-] as const;
-
-export const GRADUATION_YEARS = [2025, 2026, 2027, 2028, 2029] as const;
-
 export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')

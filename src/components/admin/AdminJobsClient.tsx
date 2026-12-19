@@ -33,8 +33,8 @@ export function AdminJobsClient({
   const [mockTitle, setMockTitle] = useState('');
   const [mockTier, setMockTier] = useState('Product SDE-1');
   const [mockDuration, setMockDuration] = useState(75);
-  const [mockProb1, setMockProb1] = useState('dsa-w1-01');
-  const [mockProb2, setMockProb2] = useState('dsa-w2-01');
+  const [mockProb1, setMockProb1] = useState('dsa-fnd-01');
+  const [mockProb2, setMockProb2] = useState('dsa-arr-01');
   const [savingMock, setSavingMock] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

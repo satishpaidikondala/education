@@ -1,7 +1,9 @@
 import { redirect } from 'next/navigation';
 import { ConsistencyHeatmap } from '@/components/student/ConsistencyHeatmap';
 import { DailyGoalBanner } from '@/components/student/DailyGoalBanner';
+import { MultiTrackReadinessGrid } from '@/components/student/MultiTrackReadinessGrid';
 import { PlacementMilestoneCard } from '@/components/student/PlacementMilestoneCard';
+import { SpacedRepetitionQueueCard } from '@/components/student/SpacedRepetitionQueueCard';
 import { Track01MasteryCard } from '@/components/student/Track01MasteryCard';
 import {
   getFirstProblemFallback,
@@ -32,15 +34,21 @@ export default async function StudentDashboardPage() {
           stats={data.dsa_stats}
           weakestPattern={data.weakest_pattern}
         />
-        <ConsistencyHeatmap
-          cells={data.heatmap}
-          solvedLast30Days={data.solved_last_30_days}
-        />
+        <SpacedRepetitionQueueCard items={data.due_queue ?? []} />
         <PlacementMilestoneCard
           stats={data.dsa_stats}
           capstonesVerified={data.capstones_verified}
         />
       </div>
+
+      {data.track_cards && data.track_cards.length > 0 && (
+        <MultiTrackReadinessGrid cards={data.track_cards} />
+      )}
+
+      <ConsistencyHeatmap
+        cells={data.heatmap}
+        solvedLast30Days={data.solved_last_30_days}
+      />
     </div>
   );
 }

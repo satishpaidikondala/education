@@ -26,7 +26,7 @@ export function createDemoSessionForMode(mode: 'student' | 'admin'): DemoSession
       onboardingCompleted: true,
       fullName: 'Demo Admin',
       email: 'admin@demo.local',
-      collegeName: 'PlacementPrep HQ',
+      collegeName: 'CodeVerse HQ',
       graduationYear: 2024,
       skillLevel: 'advanced',
       targetRole: 'Platform Admin',

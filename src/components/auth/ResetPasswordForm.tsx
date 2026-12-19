@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, Lock, Mail } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { passwordSchema } from '@/lib/validations/auth-onboarding';
+import { passwordSchema } from '@/lib/validations/auth';
 import { AuthShell } from './AuthShell';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 

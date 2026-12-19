@@ -3,10 +3,29 @@ import type { ReactNode } from 'react';
 import './globals.css';
 import { Providers } from './providers';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://codeverse.dev';
+
 export const metadata: Metadata = {
-  title: 'CodeVerse — Placement-Ready Engineer in 12 Weeks',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'CodeVerse — Placement-Ready Engineer in 12 Weeks',
+    template: '%s | CodeVerse',
+  },
   description:
-    '12-week Track 01 DSA Mastery, Capstone Self-Verification, and Placement Readiness Platform.',
+    '12-week Track 01 DSA Mastery (240 problems), Core CS sandboxes, Capstone Self-Verification, and Placement Readiness Platform.',
+  openGraph: {
+    type: 'website',
+    siteName: 'CodeVerse',
+    title: 'CodeVerse — Placement-Ready Engineer in 12 Weeks',
+    description:
+      'Self-paced campus & off-campus placement readiness across 240 DSA problems, Core CS sandboxes, verified capstones, and placement mocks.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CodeVerse — Placement-Ready Engineer in 12 Weeks',
+    description:
+      'Structured 12-week DSA mastery, Core CS sandboxes, GitHub capstone verification, and placement mocks.',
+  },
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var k='codeverse-theme';var s=localStorage.getItem(k);var t=(s==='light'||s==='dark')?s:'dark';var r=document.documentElement;r.classList.toggle('dark',t==='dark');r.dataset.theme=t;r.style.colorScheme=t;}catch(e){document.documentElement.classList.add('dark');}})();`;

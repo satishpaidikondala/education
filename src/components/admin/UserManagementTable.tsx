@@ -159,7 +159,7 @@ export function UserManagementTable({
             <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <th className="px-4 py-3">User</th>
               <th className="px-4 py-3">College &amp; Role</th>
-              <th className="px-4 py-3">Diagnostic</th>
+              <th className="px-4 py-3">Baseline</th>
               <th className="px-4 py-3">Track 01</th>
               <th className="px-4 py-3">Capstones</th>
               <th className="px-4 py-3">Status</th>

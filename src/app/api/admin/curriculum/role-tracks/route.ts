@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { recordAdminAuditLog } from '@/lib/admin/audit';
+import { resolveAdminDbClient } from '@/lib/admin/users';
 import { resolveApiSession } from '@/lib/supabase/api-auth';
 import { ROLE_TRACK_BY_ID } from '@/modules/role-tracks/data/tracks';
 import { loadLocalRoleTracksDb, saveLocalRoleTracksDb } from '@/modules/role-tracks/store';
@@ -71,7 +73,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ upserted: items.length, mode: 'local' });
   }
 
-  const { error } = await ctx.supabase.from('role_milestones').upsert(
+  const db = resolveAdminDbClient(ctx.supabase);
+  const { error } = await db.from('role_milestones').upsert(
     items.map((m) => ({
       milestone_id: m.milestone_id,
       track_id: m.track_id,
@@ -93,6 +96,15 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await recordAdminAuditLog({
+    db,
+    actorId: ctx.userId,
+    action: 'ROLE_MILESTONES_UPSERT',
+    targetTable: 'role_milestones',
+    targetId: items.length === 1 ? items[0]!.milestone_id : 'bulk',
+    metadata: { count: items.length },
+  });
 
   return NextResponse.json({ upserted: items.length, mode: 'supabase' });
 }

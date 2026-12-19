@@ -23,17 +23,16 @@ export function Footer() {
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
                 Jump straight into the workspace via Demo Student mode or sign in with your account
-                to run your baseline diagnostic, solve in the Judge0 arena, and audit your GitHub
-                capstone today.
+                to master 240 DSA patterns, pass timed mocks, and audit your GitHub capstone today.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3.5">
               <Link
-                href="/login"
+                href="/signup"
                 className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:-translate-y-0.5 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
               >
-                <span>Launch Demo &amp; Start Diagnostic</span>
+                <span>Get Started Free</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <a
